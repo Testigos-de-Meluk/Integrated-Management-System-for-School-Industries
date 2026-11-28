@@ -40,7 +40,7 @@ backend/
 | `quotations` | `/api/quotations/` | Price-range estimation, PDF, review, approval, rejection | Done |
 | `work_orders` | `/api/work-orders/` | O.T. generation from approved quotations and status lifecycle | Done (5a) |
 | `accounting_export` | `/api/accounting-export/` | Export queue of work orders and Odoo export batches (sale order import `.xlsx`) | Done (5c queue, 5d batches) |
-| `backups` | `/api/backups/` | Scheduled full/differential backups, inventory, verified restore | Skeleton |
+| `backups` | `/api/backups/` | Daily encrypted full/differential backups, inventory, verification, download | Done (6a); restore in 6b |
 | `price_history` | `/api/price-history/` | WhatsApp chat import and review of price samples | Skeleton |
 
 A *Skeleton* module only has its package layout, permission and empty `urlpatterns`: it has no

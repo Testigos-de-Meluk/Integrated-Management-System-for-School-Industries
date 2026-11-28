@@ -22,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/cotizaciones", label: "Cotizaciones", permission: "QUOTATION_MANAGE" },
   { to: "/ordenes-trabajo", label: "Órdenes de trabajo", permission: "WORK_ORDER_MANAGE" },
   { to: "/exportacion-odoo", label: "Exportación a Odoo", permission: "EXPORT_QUEUE_MANAGE" },
+  { to: "/respaldos", label: "Respaldos", permission: "BACKUP_MANAGE" },
   { to: "/cuentas", label: "Cuentas y permisos", permission: "USER_MANAGE" },
 ];
 

@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router";
 import { AppLayout } from "@/app/AppLayout";
 import { RequireAuth, RequirePermission } from "@/app/guards";
 import { LoginPage } from "@/features/auth/LoginPage";
+import { BackupsPage } from "@/features/backups/BackupsPage";
 import { ExportQueuePage } from "@/features/export-queue/ExportQueuePage";
 import { CustomerProfilePage } from "@/features/customers/CustomerProfilePage";
 import { CustomersPage } from "@/features/customers/CustomersPage";
@@ -89,6 +90,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="EXPORT_QUEUE_MANAGE">
             <ExportQueuePage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "/respaldos",
+        element: (
+          <RequirePermission permission="BACKUP_MANAGE">
+            <BackupsPage />
           </RequirePermission>
         ),
       },

@@ -172,6 +172,10 @@ development. The priority this semester is showing it deployed to the course, at
   the last one of each month monthly (7 daily, 4 weekly, 12 monthly).
 - **Integrity:** SHA-256 of the encrypted file, verified for the new backup every day, for all backups
   once a week, before every download or restore, and on demand.
+- **Implemented (6a, November 2026):** file names `IMSI-respaldo-YYYYMMDD-HHMMSS-completo.enc` /
+  `…-diferencial.enc`; the scheduler checks every quarter hour whether a backup covers the last
+  18:00 (at most 3 attempts per missed 18:00, one failure email); type labels are recomputed after
+  each backup, so the latest backup of the current month shows as "Mensual" until a newer one exists.
 - **Restore** with the isolated environment (FR-01-09, US 1.13, US 1.14) is step 6b.
 
 ---
@@ -288,7 +292,7 @@ samples keep no personal data (Law 1581 of 2012).
 | NFR-03-01, NFR-03-02 | Kept | — |
 | NFR-04-01 | **Changed** | The system runs on a **cloud virtual machine**, not on the company's local network (the company has no server). The 99 % availability target, automatic restart of the services and maintenance outside business hours are kept. |
 | NFR-04-02 | **Changed** | "transitioning Work Orders to 'Conciliada'" is kept. "Generating Siigo export batches" now means generating **Odoo** export batches; it marks the **work orders** as exported ("Registrada en Odoo"). |
-| NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations vs. WhatsApp samples). |
+| NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations vs. WhatsApp samples), the export file formatter and the backup storage (local folder today, cloud later). |
 | NFR-05-02 | Kept | — |
 | NFR-06-01 | Kept | — |
 | NFR-06-02 | **Changed** | The accounting system is **Odoo Community 20** (it replaces Siigo Pyme 10.1, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). The export file follows Odoo's sale order import: an **`.xlsx`** workbook whose row 1 holds Odoo's technical field names, one row per item. CSV/TXT and the UTF-8 encoding rule no longer apply (Excel files carry their own encoding). The import into a real Odoo is tested by hand by the team. |

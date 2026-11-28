@@ -8,6 +8,8 @@ import hashlib
 import os
 from pathlib import Path
 
+from celery.schedules import crontab
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -208,8 +210,20 @@ CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ACKS_LATE = True
-# Periodic tasks (e.g. the 18:00 daily backup, FR-01-07) are registered here by their modules.
-CELERY_BEAT_SCHEDULE: dict = {}
+# Periodic tasks registered by the modules.
+CELERY_BEAT_SCHEDULE: dict = {
+    # FR-01-07: the 18:00 backup. Checked every quarter hour: it runs at 18:00 and, if the machine
+    # was off then, as soon as it is on again (the task does nothing when a backup covers 18:00).
+    "backups-run-if-due": {
+        "task": "modules.backups.infrastructure.tasks.run_backup_if_due",
+        "schedule": crontab(minute="*/15"),
+    },
+    # FR-01-08 (step 6a): every backup is verified once a week, Sunday 19:00.
+    "backups-verify-all": {
+        "task": "modules.backups.infrastructure.tasks.verify_all_backups",
+        "schedule": crontab(hour=19, minute=0, day_of_week=0),
+    },
+}
 
 # --- Email ------------------------------------------------------------------------------------
 
@@ -247,6 +261,16 @@ FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173")
 # --- Files ------------------------------------------------------------------------------------
 
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media")))
+
+# --- Backups (FR-01-07, NFR-01-03; step 6a) ---------------------------------------------------
+
+# Local folder of the machine that runs IMSI (a named Docker volume in docker-compose.yml).
+BACKUP_DIR = Path(env("BACKUP_DIR", "/backups"))
+# AES-256 key, base64 of 32 random bytes. Generate one with:
+#   python -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())"
+# Keep a second copy OUTSIDE the system (the Administrador keeps it): without it no backup can be
+# restored. Empty → derived from SECRET_KEY (acceptable only in development).
+BACKUP_ENCRYPTION_KEY = env("BACKUP_ENCRYPTION_KEY", "")
 
 # --- Logging (stdout, so `docker compose logs` shows everything) ------------------------------
 

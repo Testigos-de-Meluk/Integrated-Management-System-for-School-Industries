@@ -292,24 +292,33 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   will run on a **cloud virtual machine** with the same Docker Compose, free: tentative **Azure
   for Students** (confirm when deploying; fallbacks Oracle Always Free or a Cloudflare Tunnel from a
   team laptop). Priority: show it deployed to the course.
-- **Backups (6a, decided; Andrés in charge):** only the PostgreSQL database (no files are stored
-  outside it). Full = `pg_dump`; differential = binary diff (`xdelta3`) against its full base;
-  the **first backup of each month is full**. Stored in a **local folder** (configurable in
-  `.env`) behind a `BackupStorage` port (`LocalFolderBackupStorage`; cloud can be added later);
-  no external device (confirmed by the company; accepted risk: losing the machine loses both).
-  AES-256-GCM with `BACKUP_ENCRYPTION_KEY` in `.env` (never in the repo or next to the backups);
-  the **Administrador** keeps a second copy of the key outside the system. Daily at 18:00 Bogotá
-  (Celery Beat), weekends and holidays included; a missed backup runs when the system starts.
-  "Respaldar ahora" button (US 1.24, audited). Every backup is created DAILY; at purge time the
-  last of each week becomes WEEKLY and the last of each month MONTHLY (7/4/12); never purge a
-  full base a retained differential needs. SHA-256 of the encrypted file: verify the new backup
-  daily, all backups weekly, before every download/restore and with a "Verificar" button; a
-  failure marks it "Corrupto" and emails the Administradores. Failure email "Fallo en la
-  ejecución del respaldo automático del [Fecha]"; failed backups are not in the inventory but
-  are audited. Downloads deliver the encrypted file as stored. Restore with the sandbox = 6b.
+- **Backups (6a, done; Andrés):** `backups` module, API `/api/backups/` (`BACKUP_MANAGE`): GET
+  inventory (filters date range, size MB, type, integrity; newest first), POST = "Respaldar ahora"
+  (US 1.24; failure returned as `BACKUP_FAILED`, not raised, so its audit is kept; 409
+  `BACKUP_IN_PROGRESS` while another runs — PostgreSQL advisory lock), `<id>/verify/`, `<id>/file/`
+  (verifies first; a corrupted one answers 409 `BACKUP_CORRUPTED`, returned so "Corrupto" is kept).
+  Only the PostgreSQL database. Full = `pg_dump` plain SQL gzipped; differential = `xdelta3` of the
+  dump against the month's full base (the **first backup of each month is full**, also a new full if
+  the base fails its hash). Then AES-256-GCM (`IMSIBK1` + nonce + ciphertext; key
+  `BACKUP_ENCRYPTION_KEY`, base64 32 bytes, empty = derived from SECRET_KEY in dev only; the
+  **Administrador** keeps a copy outside the system), SHA-256 of the encrypted bytes, written to
+  `BACKUP_DIR` (named volume `backups` at `/backups`) through `BackupStorage`
+  (`LocalFolderStorage`), read back and verified, then the retention plan: every backup starts
+  DAILY; all of the last 7 days kept, last of each of the last 4 weeks WEEKLY, last of each of the
+  last 12 months MONTHLY (labels are recomputed after each backup, so today's latest shows as
+  MONTHLY until a newer one exists); purged files are audited DELETED; a base needed by a kept
+  differential is never purged (also `on_delete=PROTECT`). Files `IMSI-respaldo-YYYYMMDD-HHMMSS-
+  completo|diferencial.enc` (Bogotá). Celery Beat: `run_backup_if_due` every quarter hour (backs up
+  only if nothing covers the last 18:00 Bogotá, so it also catches up after the machine was off; at
+  most 3 attempts per slot, one email "Fallo en la ejecución del respaldo automático del [Fecha]"
+  to the active Administradores/Superadministradores via the new `user_accounts`
+  `AdministratorDirectory` inbound port) and `verify_all_backups` Sundays 19:00. A newly corrupted
+  backup is audited and emailed once. Backend image: `postgresql-client-16` from the PostgreSQL apt
+  repository (same major as the server) and `xdelta3`. Frontend `/respaldos` (menu "Respaldos").
+  Restore with the sandbox = 6b.
 - Patterns required by NFR-05-01: Factory (`Entity.register`), Singleton (`lru_cache`
   composition roots, `event_bus`), Observer (events), Strategy (price estimators, dispatch-date
-  estimator, export file formatter).
+  estimator, export file formatter, backup storage).
 
 ## Roadmap (implementation order chosen by the user: option D)
 
@@ -321,7 +330,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
 | 3 | Customers and commercial notes | Done |
 | 4 | Chatbot (hybrid assistant) + Quotations | Done (4a public assistant, 4b admin review, 4c AI: free text + AI price estimate) |
 | 5 | Odoo export queue + Work orders | Done (5a work orders + numbering, 5b dispatch median + 360 history, 5c export queue, 5d Odoo export batches) |
-| 6 | Backups + WhatsApp price history import | **Next**: 6a backups (decided, Andrés), 6b restore with the sandbox, 6c WhatsApp import |
+| 6 | Backups + WhatsApp price history import | **In progress**: 6a backups done; next 6b restore with the sandbox, then 6c WhatsApp import |
 
 The first push/PR happens when the user decides (first release with several modules working).
 
@@ -338,8 +347,8 @@ The first push/PR happens when the user decides (first release with several modu
   pay-as-you-go provider (OpenCode Zen or OpenRouter) before any real deployment.
 - Dashboard, weekly report and audit-log screens: define during development.
 - **Production settings module** (`config/settings/prod.py`, before any real deployment; audit
-  N-01…N-03): refuse to start without `JWT_SIGNING_KEY` and `TOTP_ENCRYPTION_KEY` (today both are
-  silently derived from `SECRET_KEY`), `DEBUG=False`, `REFRESH_COOKIE_SECURE=True`, hide
+  N-01…N-03): refuse to start without `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY` and `BACKUP_ENCRYPTION_KEY`
+  (today all three are silently derived from `SECRET_KEY`), `DEBUG=False`, `REFRESH_COOKIE_SECURE=True`, hide
   `/api/docs/`, `/api/redoc/` and `/api/schema/`, and make the entrypoints (`manage.py`,
   `wsgi.py`, `asgi.py`, `celery.py`) not default to `dev` there. Also cap the login password at
   72 bytes (bcrypt limit; the policy already does it for new passwords).
