@@ -288,6 +288,25 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `order_line/product_uom_qty`; one row per item, order fields only on its first row; no prices.
   Frontend: "Generar archivo para Odoo" (confirmation, then downloads), tab "Lotes exportados"
   (re-download with the duplicate warning, import instructions).
+- **No company server; deployment (corrections 3.5):** Industrias Escolares has no server. IMSI
+  will run on a **cloud virtual machine** with the same Docker Compose, free: tentative **Azure
+  for Students** (confirm when deploying; fallbacks Oracle Always Free or a Cloudflare Tunnel from a
+  team laptop). Priority: show it deployed to the course.
+- **Backups (6a, decided; Andrés in charge):** only the PostgreSQL database (no files are stored
+  outside it). Full = `pg_dump`; differential = binary diff (`xdelta3`) against its full base;
+  the **first backup of each month is full**. Stored in a **local folder** (configurable in
+  `.env`) behind a `BackupStorage` port (`LocalFolderBackupStorage`; cloud can be added later);
+  no external device (confirmed by the company; accepted risk: losing the machine loses both).
+  AES-256-GCM with `BACKUP_ENCRYPTION_KEY` in `.env` (never in the repo or next to the backups);
+  the **Administrador** keeps a second copy of the key outside the system. Daily at 18:00 Bogotá
+  (Celery Beat), weekends and holidays included; a missed backup runs when the system starts.
+  "Respaldar ahora" button (US 1.24, audited). Every backup is created DAILY; at purge time the
+  last of each week becomes WEEKLY and the last of each month MONTHLY (7/4/12); never purge a
+  full base a retained differential needs. SHA-256 of the encrypted file: verify the new backup
+  daily, all backups weekly, before every download/restore and with a "Verificar" button; a
+  failure marks it "Corrupto" and emails the Administradores. Failure email "Fallo en la
+  ejecución del respaldo automático del [Fecha]"; failed backups are not in the inventory but
+  are audited. Downloads deliver the encrypted file as stored. Restore with the sandbox = 6b.
 - Patterns required by NFR-05-01: Factory (`Entity.register`), Singleton (`lru_cache`
   composition roots, `event_bus`), Observer (events), Strategy (price estimators, dispatch-date
   estimator, export file formatter).
@@ -302,13 +321,16 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
 | 3 | Customers and commercial notes | Done |
 | 4 | Chatbot (hybrid assistant) + Quotations | Done (4a public assistant, 4b admin review, 4c AI: free text + AI price estimate) |
 | 5 | Odoo export queue + Work orders | Done (5a work orders + numbering, 5b dispatch median + 360 history, 5c export queue, 5d Odoo export batches) |
-| 6 | Backups + WhatsApp price history import | Pending |
+| 6 | Backups + WhatsApp price history import | **Next**: 6a backups (decided, Andrés), 6b restore with the sandbox, 6c WhatsApp import |
 
 The first push/PR happens when the user decides (first release with several modules working).
 
 ## Pending items — remind the user at the right time
 
-- **Sandbox restore adapter** (isolated environment for backup tests, FR-01-09): before step 6.
+- **Sandbox restore adapter** (isolated environment for backup tests, FR-01-09): define before 6b.
+- **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
+  (built frontend, reverse proxy with Let's Encrypt HTTPS), real email account, plus the
+  production settings module and database roles listed below.
 - **Postman collection** (can be imported from `/api/schema/`): later.
 - **WhatsApp screenshots**: confirm whether the AI provider can read images (else OCR or `.txt`);
   the WhatsApp samples should also feed `PriceHistory.reference_samples` (AI price references).

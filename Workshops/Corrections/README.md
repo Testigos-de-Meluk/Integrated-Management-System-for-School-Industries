@@ -36,7 +36,7 @@ explicitly what **changes** and what **is kept**.
 | 7 | VAT, 30 % advance, manufacturing specs | **Out of scope.** Not stored, not calculated. |
 | 8 | Audit log | Redesigned to meet NFR-08-01 and RN-M1-05 (actor type, IP, old/new values, reason, result). |
 | 9 | Roles | Responsibilities follow the architecture diagram only. Superadministrador and Administrador share the same permissions in the current scope. |
-| 10 | Backups | First backup is full, then differential. Retention: 7 daily, 4 weekly, 12 monthly. |
+| 10 | Backups | First backup of each month is full, the others differential. Retention: 7 daily, 4 weekly, 12 monthly. **Only the database** is backed up, encrypted (AES-256), in a **local folder** of the machine that runs IMSI (no external device: confirmed by Industrias Escolares). New "Respaldar ahora" action. See [3.5](#35-no-company-server-backups-and-deployment). |
 | 11 | Dispatch date | Historical **median only**, computed from the real dispatch date recorded on each O.T. |
 | 12 | Virtual assistant | **Hybrid guided assistant** (guided steps + optional free-text description interpreted by AI). Conversations are not stored. |
 | 13 | WhatsApp price history | **New feature:** import of exported WhatsApp chats (`.txt` or screenshots) to seed price estimations. |
@@ -45,6 +45,7 @@ explicitly what **changes** and what **is kept**.
 | 16 | Document numbers | Quotations `COT-YYYYMMDD-NNNNN`, work orders `OT-YYYYMMDD-NNNNN`: creation date plus a **global** 5-digit consecutive per document type that never restarts (e.g. `OT-20261127-00042`). |
 | 17 | Work order cycle | Pendiente → Registrada en Odoo (only by generating the export file) → Conciliada (real dispatch date). Only a "Pendiente" O.T. can be edited. Any O.T. that is not "Anulada" can be annulled, with a reason. |
 | 18 | Accounting system | **Odoo Community 20 replaces Siigo Pyme 10.1** (decision of Industrias Escolares with the team, November 2026). Every "Siigo" in the Workshop 1/2 deliverables now means Odoo: IMSI exports work orders as an Odoo **sale order import file (.xlsx)** that is imported by hand. See [3.4](#34-accounting-system-odoo-replaces-siigo-pyme). |
+| 19 | Deployment | **Industrias Escolares has no server.** IMSI will be deployed on a **cloud virtual machine** running the same Docker Compose setup; tentative platform **Azure for Students** (free credit, no credit card), to be confirmed when deploying. See [3.5](#35-no-company-server-backups-and-deployment). |
 
 ---
 
@@ -83,6 +84,7 @@ explicitly what **changes** and what **is kept**.
 | Free-text description in the virtual assistant (hybrid assistant) | FR-02-05, US 2.41 |
 | WhatsApp price history import | FR-02-24, US 2.42, US 2.43 |
 | Real dispatch date on the O.T. | FR-02-06, FR-02-23, US 2.40 |
+| Manual backup ("Respaldar ahora") | FR-01-08, US 1.24 |
 
 ### 3.3 Screens defined later
 
@@ -134,6 +136,44 @@ and the **Ventas** (Sales) app installed.
 - Electronic invoicing (DIAN) is outside IMSI's scope. As far as the team knows, in Odoo it belongs to the
   paid Enterprise edition (not confirmed).
 
+### 3.5 No company server: backups and deployment
+
+**Context (for the deliverables):** the Workshop 1/2 documents assume a central company server. Industrias
+Escolares **has no server** (only two desktop computers and a laptop, Wi-Fi network), and it confirmed
+(November 2026) that USB drives and external disks are no longer an option for backups, and that the copies
+do not need to be in an external location.
+
+**Deployment.** IMSI will run on a **cloud virtual machine** with the same Docker Compose setup used in
+development. The priority this semester is showing it deployed to the course, at **no cost**:
+
+| Option | Result |
+|---|---|
+| **Azure for Students** | **Tentative choice**: free credit for students (about USD 100 for 12 months, no credit card; verified with the university email). When the credit runs out the subscription is disabled, with no charge. The machine gets a free public name, so HTTPS works with a free Let's Encrypt certificate. To be confirmed when deploying. |
+| Oracle Cloud Always Free | Fallback: free forever on paper, but in 2026 its free limits were reportedly halved, new machines often fail for lack of capacity, idle machines can be reclaimed, and it asks for a card to verify identity. |
+| Cloudflare Tunnel from a team laptop | Fallback for the presentation day: a free public HTTPS address, but it depends on that laptop being on. |
+| Render, Railway, Koyeb (free plans) | Rejected: no background workers (Celery) or the free database expires. |
+
+**Backups (step 6a decisions):**
+
+- **Only the database** is backed up: IMSI stores no files outside it (quotation PDFs are generated on
+  demand; Odoo export files are inside the database).
+- **Differential:** `pg_dump` for the full backup; each differential stores only the binary difference
+  (`xdelta3`) against its full base. The **first backup of each month is full**.
+- **Where:** a **local folder** of the machine that runs IMSI, configurable in `.env`, behind the port
+  `BackupStorage` so a cloud storage can be added later without touching the rest. **Accepted risk:** if
+  that machine is lost, the system and its backups are lost together; the Administrador can download
+  copies (US 1.12) and keep them elsewhere.
+- **Encryption:** AES-256-GCM; key in `.env` (`BACKUP_ENCRYPTION_KEY`), never in the repository nor next to
+  the backups; a **second copy of the key is kept by the Administrador** outside the system. Without the
+  key no backup can be restored.
+- **Schedule:** every day at 18:00 (Bogotá), weekends and holidays included; a missed backup (machine
+  off) runs when the system starts again. New **"Respaldar ahora"** button (US 1.24).
+- **Types:** every backup is created as daily; at purge time the last one of each week becomes weekly and
+  the last one of each month monthly (7 daily, 4 weekly, 12 monthly).
+- **Integrity:** SHA-256 of the encrypted file, verified for the new backup every day, for all backups
+  once a week, before every download or restore, and on demand.
+- **Restore** with the isolated environment (FR-01-09, US 1.13, US 1.14) is step 6b.
+
 ---
 
 ## 4. Analysis (Workshop 1)
@@ -149,8 +189,9 @@ and the **Ventas** (Sales) app installed.
 | FR-01-03 | **Changed** | An incorrect TOTP code counts as a failed attempt for FR-01-14. |
 | FR-01-04 | **Changed** | Permission set updated (see [4.4](#44-permissions)). Superadministrador and Administrador hold the same permissions in the current scope. |
 | FR-01-05, FR-01-06 | Kept | Implemented through the `Session` entity and the `SessionRepository` port (see [5.3](#53-architecture-diagram)). **Closing is final:** every session write is conditional on the session still being active, so a request that was already in progress (activity, token renewal) can never reopen a session closed by a logout or by a new login on another device (security audit 2026-11-26, F-01/F-02). |
-| FR-01-07 | **Changed** | Retention clarified: **7 daily, 4 weekly (one per week of the last month), 12 monthly**. The first backup is **full**; each following backup is **differential** (stores only what changed since its full base). Purging must never delete a full backup that a retained differential depends on. |
-| FR-01-08 … FR-01-13 | Kept | Accessible to Administrador and Superadministrador, as written. |
+| FR-01-07 | **Changed** | Every day at **18:00 (Bogotá)**, weekends and holidays included; if the machine was off at that time, the missed backup runs as soon as the system starts again. Covers **only the PostgreSQL database** (quotation PDFs are generated on demand and never stored; Odoo export files live inside the database). The **first backup of each month is full**; the others are **differential** (only what changed since that full base). Stored encrypted in a **local folder** of the machine that runs IMSI (no external device). Retention: **7 daily, 4 weekly (one per week of the last month), 12 monthly**; every backup is created as daily, and at purge time the last one of each week becomes weekly and the last one of each month monthly. Purging must never delete a full backup that a retained differential depends on. The failure email is kept. |
+| FR-01-08 | **Changed** | Also: a **"Respaldar ahora"** button (Administrador and Superadministrador) that runs a backup at once, audited (US 1.24). Integrity (SHA-256 of the encrypted file, computed when it is created) is re-verified: the new backup every day, **all backups once a week**, always **before downloading or restoring**, and on demand with a "Verificar" button. A failed verification marks the backup "Corrupto" and sends an email to the Administradores and Superadministradores. |
+| FR-01-09 … FR-01-13 | Kept | Accessible to Administrador and Superadministrador, as written. |
 | **FR-01-14** | **New** | **Temporary account lockout.** After **3 consecutive failed authentication attempts** (wrong password or wrong TOTP code) the system locks the account for **15 minutes**, records `ACCOUNT_LOCKED` in the audit log and shows the message of FR-01-01. A successful login resets the counter. An Administrador or Superadministrador can unlock the account manually from user management. **Implementation notes (security audit 2026-11-26):** the lock is enforced at every step, including linking the authenticator; an email with **no account** gets exactly the same answers at the same attempts, so the lockout message does not reveal which emails are registered (F-03a); every login step is also **rate-limited per IP address** (F-04), with the message "Demasiados intentos desde esta conexión. Intente de nuevo en N segundos.". **Accepted trade-off (F-03b):** because the lock is checked before the password, anyone who knows an email can lock that account for 15 minutes; it is the cost of this requirement, mitigated by the per-IP limit and the manual unlock (US 1.23). |
 
 #### Module 2 — Commercial Management and Virtual Assistant
@@ -239,11 +280,13 @@ samples keep no personal data (Law 1581 of 2012).
 
 | ID | Status | Change |
 |---|---|---|
-| NFR-01-01 … NFR-01-03 | Kept | — |
+| NFR-01-01 | **Changed** | HTTPS is provided on the cloud virtual machine with a free Let's Encrypt certificate (see [3.5](#35-no-company-server-backups-and-deployment)). |
+| NFR-01-02 | Kept | — |
+| NFR-01-03 | **Changed** | "Origin server" means the machine that runs IMSI. Backups are encrypted with **AES-256-GCM** before being written; the key lives in `.env` (`BACKUP_ENCRYPTION_KEY`), never in the repository nor next to the backups, and a **second copy of the key is kept by the Administrador** outside the system (for example in a password manager or a sealed envelope). Backups stay in a local folder (no transfer to an external location). |
 | NFR-02-01 | Kept | — |
 | NRF-02-02 | **Changed** | ID typo fixed: **NFR-02-02**. "Conversational sessions" means concurrent assistant users; there are no WebSocket sessions (see [6.1](#61-backend)). |
 | NFR-03-01, NFR-03-02 | Kept | — |
-| NFR-04-01 | Kept | — |
+| NFR-04-01 | **Changed** | The system runs on a **cloud virtual machine**, not on the company's local network (the company has no server). The 99 % availability target, automatic restart of the services and maintenance outside business hours are kept. |
 | NFR-04-02 | **Changed** | "transitioning Work Orders to 'Conciliada'" is kept. "Generating Siigo export batches" now means generating **Odoo** export batches; it marks the **work orders** as exported ("Registrada en Odoo"). |
 | NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations vs. WhatsApp samples). |
 | NFR-05-02 | Kept | — |
@@ -259,10 +302,11 @@ samples keep no personal data (Law 1581 of 2012).
 |---|---|---|
 | US 1.1 | **Changed** | New criterion 1.1.8: given a locked account, the system denies access with the lockout message even if the credentials are correct. |
 | US 1.3 | **Changed** | New criterion 1.3.5: a wrong TOTP code counts as a failed attempt. |
-| US 1.7 | **Changed** | Criterion 1.7.1: the first execution creates a full backup; the following ones are differential. |
+| US 1.7 | **Changed** | Criterion 1.7.1: the first backup of each month is full; the others are differential. If the machine was off at 18:00, the backup runs when it starts again. Criterion 1.7.2: the file includes **only the PostgreSQL database**. Criterion 1.7.3: it is saved encrypted in a **local folder** of the machine that runs IMSI. |
 | US 1.8 | **Changed** | Criterion 1.8.2: keeps 4 weekly backups, one per week of the last month. |
 | **US 1.22** | **New** | *As a system user, I want my account to be locked temporarily after repeated failed attempts so that nobody can guess my credentials.* Criteria: (1) 3 consecutive failures lock the account for 15 minutes; (2) during the lock, login is denied with the lockout message; (3) after 15 minutes login works again; (4) a successful login resets the counter; (5) the lock is recorded in the audit log. |
 | **US 1.23** | **New** | *As an Administrador, I want to unlock a locked account so that an employee can work again without waiting.* Criteria: (1) user management shows locked accounts; (2) unlocking resets the counter and `locked_until`; (3) the action is audited; (4) the Operador cannot unlock ("No tiene permisos para realizar esta acción"). |
+| **US 1.24** | **New** | *As an Administrador, I want to run a backup at once so that I can protect the data before a risky change or show the process.* Criteria: (1) the "Respaldar ahora" button starts a backup immediately; (2) it follows the same rules as the scheduled backup (full or differential, encryption, SHA-256, retention); (3) the result appears in the inventory, or the failure email is sent; (4) the action is audited; (5) the Operador cannot run it ("No tiene permisos para realizar esta acción"). |
 | US 2.7 | **Changed** | Criterion 2.7.3 also accepts products proposed from free text, which must be confirmed by the customer (see US 2.41). |
 | US 2.11 | **Changed** | Criterion 2.11.2: "real delivery times" = business days from `approved_at` to `actual_dispatch_date` (FR-02-06), using the buckets and minimum samples of FR-02-06. |
 | US 2.18 | **Changed** | New criterion 2.18.6: an inactive customer can be reactivated; it becomes available again for new quotations and orders. |
@@ -317,7 +361,7 @@ of `WORK_ORDER_MANAGE`; it does not grant `QUOTATION_MANAGE`.
 | External Customer / Requester | Uses the public virtual assistant. No account. |
 | Operator (internal user) | Customers and notes, catalog (read-only), export queue, work orders. |
 | System Admin (Superadministrador and Administrador) | Everything the Operador does, plus quotation review, catalog editing, user accounts, backups, audit log and WhatsApp import. |
-| Cron / Task Scheduler | Triggers the daily backup. |
+| Cron / Task Scheduler | Triggers the daily backup and the weekly verification (Celery Beat). |
 
 **Business rules**
 
@@ -326,7 +370,7 @@ of `WORK_ORDER_MANAGE`; it does not grant `QUOTATION_MANAGE`.
 | RN-M1-01 | Kept | — |
 | RN-M1-02 | **Changed** | The lock after 3 failed attempts lasts **15 minutes** (temporary). |
 | RN-M1-03 | Kept | — |
-| RN-M1-04 | **Changed** | Retention per FR-01-07. If the external storage is unavailable at 18:00 the backup fails and the failure email is sent (FR-01-07). |
+| RN-M1-04 | **Changed** | Retention per FR-01-07. If the backup folder is unavailable (or the backup fails for any other reason) the failure email is sent (FR-01-07). |
 | RN-M1-05 | Kept | Implemented by the new `AUDIT_ENTRY`. |
 | RN-M2-01 | Kept | — |
 | RN-M2-02 | Kept | The final price is stored per item (`final_unit_price`). |
@@ -355,7 +399,7 @@ The class diagram file is not regenerated. These are the changes to apply when i
 | 1 · `User` | Add `failedLoginAttempts`, `lastFailedLoginAt`, `lockedUntil`, `registerFailedAttempt()`, `isLocked(now)`, `unlock()`. |
 | 1 · `SessionRepository` (new interface) | `save`, `findActive(userId)`, `terminateAllFor(userId, reason)`. The static `Session.terminateAllFor` moves here. |
 | 2 · `Permission` | Add `AUDIT_LOG_VIEW`, `PRICE_HISTORY_IMPORT`. |
-| 3 · `BackupFile` | Add `kind: BackupKind {FULL, DIFFERENTIAL}` and `baseBackup: BackupFile`. `BackupPolicy.weeklyDays = 30` is read as "4 weekly copies". |
+| 3 · `BackupFile` | Add `kind: BackupKind {FULL, DIFFERENTIAL}`, `baseBackup: BackupFile`, `lastVerifiedAt` and `createdBy: User` (null for the scheduled backup). `BackupPolicy.weeklyDays = 30` is read as "4 weekly copies". New port `BackupStorage` (adapter `LocalFolderBackupStorage`; a cloud adapter can be added later) and `BackupService.backupNow(by)`. |
 | 6 · `CommercialNote` | Add `updatedBy: User`. |
 | 7 · `Quotation` | Add `quotationNumber` (`COT-YYYYMMDD-NNNNN`), `finalTotal: Money`, `approvedAt`, `approvedBy`. `approve()` requires a final price per item. |
 | 7 · `QuotationItem` | Add `finalUnitPrice: Money`. |
@@ -385,6 +429,7 @@ PostgreSQL as the single database.
 | `Session` + `SessionRepository` + `PostgresSessionRepository` | **Added.** See the note below. |
 | Price history import module | **Added:** controller, `PriceHistoryImportService`, ports `PriceSampleExtractor` and `PriceSampleRepository`, adapter `DeepSeekPriceSampleExtractor`. |
 | Isolated restore environment (sandbox) | **Missing adapter**, see [Open items](#7-open-items). |
+| Deployment node | The "application server" is a **cloud virtual machine** (tentatively Azure for Students) running the Docker Compose services, with a reverse proxy that provides HTTPS. Backups go to a local folder of that machine through the `BackupStorage` port. |
 | Clients | The web clients are a React SPA (see [6.2](#62-frontend)). |
 | Dispatch history | The quotations module reads real dispatches through the work orders inbound port `DispatchHistory` (port `DispatchSamples` in quotations); `MedianDispatchDateEstimator` is the Strategy of FR-02-06. Business days and Colombian holidays live in the shared kernel (`/api/calendar/holidays/` for the screens). |
 | Customer 360 history | The customers module reads quotations (`CustomerQuotations`) and work orders (`CustomerWorkOrders`) through inbound ports; the profile shows them in two tabs, each paginated. |
@@ -409,7 +454,7 @@ The PNG mockups are not edited. When they conflict with this document, the follo
 | Export Siigo (now "Exportación a Odoo") | The rows are **work orders** (no amounts). Ignore steps 3–4 (manual load confirmation with a Siigo reference; there is none for Odoo either). Generating the batch moves the O.T.s to "Registrada en Odoo". Two tabs: "Pendientes de exportar" (the queue, with selection kept across pages and filters) and "Lotes exportados" (each batch with date, user and O.T.s; its file can be downloaded again with the warning that importing it again in Odoo duplicates the sale orders; an O.T. annulled after export is flagged "Anulada después de exportar"). Menu entry and title "Exportación a Odoo" (route `/exportacion-odoo`). |
 | Catalog | "Precios comerciales" subtitle and "Lista vigente" filter (no official prices). The internal historical range column is kept, visible to internal users only. |
 | Other views | Reconciliation screen, risk concentration alert, "Cambio de precio" log example, and dashboard items about reconciliation. |
-| Backups | Kept. |
+| Backups | Kept, plus a "Respaldar ahora" button and a "Verificar" action per backup. |
 
 ### 5.5 Relational database model
 
@@ -420,7 +465,7 @@ The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Update
 | `ROLE_PERMISSION` | New permissions `AUDIT_LOG_VIEW`, `PRICE_HISTORY_IMPORT`. |
 | `APP_USER` | New `failed_login_attempts`, `last_failed_login_at`, `locked_until`. |
 | `AUDIT_ENTRY` | **Redesigned:** `occurred_at` (timestamptz), `actor_type`, nullable `user_id` (CHECK: required when `actor_type = USER`), `actor_label`, `source_ip`, `old_values`/`new_values` (jsonb), `reason`, `result`. Actions add `DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED`. |
-| `BACKUP_FILE` | New `kind` (FULL / DIFFERENTIAL) and self-reference `base_backup_id`. |
+| `BACKUP_FILE` | New `kind` (FULL / DIFFERENTIAL), self-reference `base_backup_id`, `last_verified_at` and nullable `created_by` (manual backups). `storage_path` is a path inside the local backup folder. |
 | `RESTORE_PROCESS` | New status `CANCELLED` (user declines final confirmation, US 1.14.3). |
 | `COMMERCIAL_NOTE` | New `updated_by`. |
 | `QUOTATION` | New `quotation_number` (`COT-YYYYMMDD-NNNNN`), `final_total`, `approved_at`, `approved_by` (plus an `approved_by_name` snapshot). The stored estimated and final totals let the review tray filter by amount (US 2.26.4). |
@@ -448,7 +493,7 @@ The `.bpmn` files are not regenerated. Changes to apply when they are next edite
 |---|---|
 | M1_03 Session Control | Kept. |
 | M1_04 Role-Based Access Control | Kept. |
-| M1_05 Automated Backup | Subprocess: "full if no base exists, otherwise differential". |
+| M1_05 Automated Backup | Two start events: the 18:00 timer (or the first start after a missed one) and "Respaldar ahora". Subprocess: "full if it is the first backup of the month, otherwise differential". "Store in external device" becomes "Store encrypted in the local backup folder". After storing, verify the new backup; a weekly timer verifies all of them. |
 | M2_01 Quote Request and Approval | Optional step "Describe needs in free text → AI proposes items → customer confirms". "Approve" requires final unit prices. The message "Add the order to the processing queue" is **removed**: the queue is fed by work orders (M2_03). |
 | M2_02 Siigo Pyme Export | Renamed **M2_02 Odoo Export**: the external participant is Odoo Community 20. "orders" means **work orders**; "Generate flat file" becomes "Generate Odoo import file (.xlsx)", followed by "Mark O.T.s as Registrada en Odoo". The manual import in Odoo stays outside the system. |
 | M2_03 Work Order Management | "Register" becomes "Generate O.T. from approved quotation" (with "customer linked and active?" gateway), followed by "Add the O.T. to the export queue". Edit only while "Pendiente". "Registrada en Odoo" comes from M2_02. Moving to "Conciliada" requires entering the real dispatch date. Annul from any status except "Anulada" (warning if already exported). |
@@ -500,13 +545,15 @@ React Hook Form + Zod, Tailwind CSS + shadcn/ui.
 
 ### 6.3 Hosting
 
-Hosting is not a requirement this semester.
+**Changed (November 2026):** Industrias Escolares has **no server**, and the team must show the system
+deployed. See [3.5](#35-no-company-server-backups-and-deployment).
 
-- **Decision: local first.** The whole system (frontend, backend, workers, database) runs together on one
+- **Development: local.** The whole system (frontend, backend, workers, database) runs together on one
   machine with Docker Compose. Every team member runs it locally during development.
-- **Optional, later:** the same Compose setup can be copied to a rented Linux server (VPS) for demos.
-  Platforms designed for a single service (Render, Railway, etc.) are not a good fit because the system has
-  several services.
+- **Deployment: a cloud virtual machine, free.** The same Compose setup runs on a Linux virtual machine.
+  Tentative platform: **Azure for Students** (to be confirmed when deploying). Platforms designed for a
+  single service (Render, Railway, Koyeb, etc.) are not a good fit: the system has several services,
+  including background workers, and their free plans sleep or delete the database.
 - **GitHub Pages is not used.** It only hosts static files, so it could serve the built React app but **not**
   the backend (Django, Celery, PostgreSQL, Redis), which needs a machine that runs processes. Keeping
   everything on one host avoids cross-origin (CORS) setup and SPA routing workarounds.
@@ -524,4 +571,5 @@ Hosting is not a requirement this semester.
 | 5 | Confirm whether the AI provider can read screenshots for WhatsApp import; if not, use OCR before extraction or accept `.txt` only. | Before implementing FR-02-24 |
 | 6 | Postman collection for the API (can be imported from the OpenAPI schema at `/api/schema/`). | Later |
 | 8 | Dispatch-date estimation options: let the user choose the history window (today fixed at 365 days) and evaluate other estimators besides the median (e.g. percentiles, weighting recent dispatches). | Later |
+| 9 | Deployment: confirm **Azure for Students** (credit amount and virtual machine size when signing up) or fall back to Oracle Cloud Always Free / a Cloudflare Tunnel from a team laptop; production Compose file (built frontend, reverse proxy with HTTPS), real email account (e.g. Gmail app password or Brevo). | Deployment step |
 | 7 | Production configuration: a settings module that refuses to start without `JWT_SIGNING_KEY` / `TOTP_ENCRYPTION_KEY`, with `DEBUG` off, the refresh cookie `Secure` and `/api/docs/` hidden; and the non-owner database role of NFR-08-01 (security audit 2026-11-26, N-01…N-03). | Before any real deployment |
