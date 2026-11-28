@@ -127,8 +127,10 @@ and the **Ventas** (Sales) app installed.
 - **Neutral name in the code:** the status is `REGISTERED_IN_ACCOUNTING`, shown as "Registrada en Odoo", so
   a future change of accounting system only changes labels and the file formatter (Strategy
   `OrderFileFormatter`).
-- **Not covered by IMSI's automated tests:** the import into a real Odoo. The team tests it by hand with the
-  version above; if Odoo does not recognize a column, only the formatter changes.
+- **Import tested by hand** (not by IMSI's automated tests): the first IMSI file was imported into Odoo
+  20 Community successfully (November 2026). During the import Odoo offers to create the customers and
+  products it does not find, so creating them beforehand is optional. If a later Odoo version stops
+  recognizing a column, only the formatter changes.
 - Electronic invoicing (DIAN) is outside IMSI's scope. As far as the team knows, in Odoo it belongs to the
   paid Enterprise edition (not confirmed).
 
@@ -516,7 +518,7 @@ Hosting is not a requirement this semester.
 | # | Item | When |
 |---|---|---|
 | 1 | Add the **isolated restore environment (sandbox)** adapter to the architecture (FR-01-09, US 1.13). | Before implementing backups |
-| 2 | ~~Siigo Pyme flat-file format.~~ **Resolved:** Odoo Community 20 replaces Siigo Pyme; the file is Odoo's sale order import (`.xlsx`, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). Still to do by the team: a manual import test in Odoo 20 with the first IMSI file. | Done (manual test pending) |
+| 2 | ~~Siigo Pyme flat-file format.~~ **Resolved:** Odoo Community 20 replaces Siigo Pyme; the file is Odoo's sale order import (`.xlsx`, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). Manual import test in Odoo 20 Community: **passed** (November 2026); Odoo also offers to create the customers and products that do not exist yet. | Done |
 | 3 | ~~Docker setup and development workflow.~~ Done: see the root `README.md`. | Done |
 | 4 | Dashboard, weekly report and audit log screens. | During development |
 | 5 | Confirm whether the AI provider can read screenshots for WhatsApp import; if not, use OCR before extraction or accept `.txt` only. | Before implementing FR-02-24 |

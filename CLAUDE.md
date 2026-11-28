@@ -212,8 +212,9 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   Community for Windows, installer `odoo_setup_20.0.20261128.exe` (same build for everybody),
   database with country Colombia and the Ventas app. Integration **by file** (no API), imported
   by hand in Odoo (Ventas → Pedidos → Importar registros); customers (same name) and products
-  (internal reference = IMSI code) are created by hand in Odoo; the team tests the import
-  themselves (no Odoo in Docker). Code uses neutral names (`REGISTERED_IN_ACCOUNTING`, shown
+  (internal reference = IMSI code) are created by hand in Odoo, or by Odoo itself during the import
+  (it offers to create missing ones). Manual import test **passed** (November 2026; no Odoo in
+  Docker). Code uses neutral names (`REGISTERED_IN_ACCOUNTING`, shown
   "Registrada en Odoo"; `mark_registered_in_accounting()`). Old migrations and the historical
   Workshop files keep the word Siigo. Evaluated and rejected: ERPNext, Alegra (paid), Nubicta.
 - **Step 5 decisions (work orders and export, November 2026; recorded in the corrections
@@ -308,9 +309,6 @@ The first push/PR happens when the user decides (first release with several modu
 ## Pending items — remind the user at the right time
 
 - **Sandbox restore adapter** (isolated environment for backup tests, FR-01-09): before step 6.
-- **Manual Odoo import test**: the team imports the first IMSI file into Odoo 20 Community (same
-  installer build). If Odoo rejects a column (e.g. a field renamed in Odoo 20), only
-  `OdooSaleOrderXlsxFormatter` changes; record the result in the corrections README (open item 2).
 - **Postman collection** (can be imported from `/api/schema/`): later.
 - **WhatsApp screenshots**: confirm whether the AI provider can read images (else OCR or `.txt`);
   the WhatsApp samples should also feed `PriceHistory.reference_samples` (AI price references).
