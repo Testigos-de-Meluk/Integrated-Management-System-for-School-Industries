@@ -74,6 +74,11 @@ class SessionEnded(AuthenticationError):
     code = "SESSION_ENDED"
 
 
+class SessionClosedByRestore(AuthenticationError):
+    default_message = "El sistema fue restaurado desde un respaldo. Inicie sesión de nuevo."
+    code = "SYSTEM_RESTORED"
+
+
 class RefreshConflict(ConflictError):
     """Another tab renewed the session at the same moment. The session is still open and the
     browser already holds (or is about to receive) the new cookie, so the client just retries."""

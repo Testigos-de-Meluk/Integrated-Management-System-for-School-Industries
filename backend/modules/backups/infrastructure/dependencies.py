@@ -4,14 +4,28 @@ from functools import lru_cache
 
 from django.conf import settings
 
+from modules.authentication.infrastructure.dependencies import auth_use_cases
 from modules.backups.application.backup_service import BackupService
-from modules.backups.ports.inbound.backup_use_cases import BackupInventory, ScheduledBackups
+from modules.backups.application.restore_service import RestoreService
+from modules.backups.ports.inbound.backup_use_cases import (
+    BackupInventory,
+    BackupRestore,
+    RestoreRunner,
+    ScheduledBackups,
+)
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
 from modules.shared_kernel.infrastructure.notifications.celery_email_notifier import (
     CeleryEmailNotifier,
 )
 from modules.user_accounts.infrastructure.dependencies import administrator_directory
 
+from .adapters.restore_tools import (
+    AuthSessionCloser,
+    CacheMaintenanceMode,
+    CeleryRestoreJobs,
+    SwapDatabaseRestorer,
+    TemporaryDatabaseSandbox,
+)
 from .adapters.tools import (
     AesGcmCipher,
     LocalFolderStorage,
@@ -24,6 +38,7 @@ from .persistence.repositories import (
     AdministratorsAsRecipients,
     CacheFailedRuns,
     DjangoBackupRepository,
+    DjangoRestoreRepository,
 )
 
 
@@ -51,3 +66,28 @@ def backup_inventory() -> BackupInventory:
 def scheduled_backups() -> ScheduledBackups:
     """Celery Beat tasks."""
     return backup_service()
+
+
+@lru_cache(maxsize=1)
+def restore_service() -> RestoreService:
+    return RestoreService(
+        processes=DjangoRestoreRepository(),
+        backups=DjangoBackupRepository(),
+        backup_service=backup_service(),
+        sandbox=TemporaryDatabaseSandbox(),
+        restorer=SwapDatabaseRestorer(),
+        maintenance=CacheMaintenanceMode(),
+        sessions=AuthSessionCloser(auth_use_cases()),  # inbound port of authentication
+        jobs=CeleryRestoreJobs(),
+        audit_logger=DatabaseAuditLogger(),
+    )
+
+
+def backup_restore() -> BackupRestore:
+    """The restore dialog of the "Respaldos" screen."""
+    return restore_service()
+
+
+def restore_runner() -> RestoreRunner:
+    """Celery tasks of the restore."""
+    return restore_service()

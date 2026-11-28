@@ -21,6 +21,7 @@ class SessionModel(models.Model):
         ACCOUNT_DEACTIVATED = "ACCOUNT_DEACTIVATED"
         PASSWORD_CHANGED = "PASSWORD_CHANGED"
         TOKEN_REUSE = "TOKEN_REUSE"
+        SYSTEM_RESTORED = "SYSTEM_RESTORED"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user_id = models.UUIDField()

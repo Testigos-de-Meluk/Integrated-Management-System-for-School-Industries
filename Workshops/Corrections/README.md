@@ -176,7 +176,28 @@ development. The priority this semester is showing it deployed to the course, at
   `…-diferencial.enc`; the scheduler checks every quarter hour whether a backup covers the last
   18:00 (at most 3 attempts per missed 18:00, one failure email); type labels are recomputed after
   each backup, so the latest backup of the current month shows as "Mensual" until a newer one exists.
-- **Restore** with the isolated environment (FR-01-09, US 1.13, US 1.14) is step 6b.
+- **Restore (step 6b, implemented November 2026):**
+  - **Isolated environment (sandbox):** a temporary database on the same PostgreSQL server where the
+    backup is rebuilt (decrypted; a differential is applied over its full base) and loaded in one
+    transaction. It must load without any error and be from this version of IMSI or an older one (a
+    backup made by a newer version is refused). The temporary database is always dropped; production
+    is never touched by the test.
+  - A successful test allows confirming for **30 minutes**; after that it must be verified again. The
+    integrity (SHA-256) is checked again right before restoring.
+  - **Confirmation:** the Administrador types **RESTAURAR** and chooses whether to back up the current
+    state first (checkbox **checked by default**; unchecking it shows "Sin este respaldo no podrá
+    volver al estado actual"; the audit records the choice). If that backup fails, nothing is restored.
+    Restoring an older backup replaces later data; the backup of the current state is the way back.
+  - **Kept across a restore:** the audit log (insert-only: the entries the backup lacks are added
+    back), the backup inventory and the restore processes. Everything else comes from the backup.
+  - **All or nothing:** the backup is loaded into a new database, migrated to the current version,
+    given the kept rows, and only then swapped with production by renaming the databases. If anything
+    fails before the swap, production is untouched (status "Restauración fallida").
+  - During the restore the system is in **maintenance mode** (the API answers 503 "El sistema está en
+    mantenimiento…", scheduled backups wait). Afterwards **every session is closed** and each user
+    signs in again; the Administradores receive an email.
+  - Only one restore at a time; the test and the restore run in the background (Celery) and the screen
+    follows their progress.
 
 ---
 
@@ -195,7 +216,8 @@ development. The priority this semester is showing it deployed to the course, at
 | FR-01-05, FR-01-06 | Kept | Implemented through the `Session` entity and the `SessionRepository` port (see [5.3](#53-architecture-diagram)). **Closing is final:** every session write is conditional on the session still being active, so a request that was already in progress (activity, token renewal) can never reopen a session closed by a logout or by a new login on another device (security audit 2026-11-26, F-01/F-02). |
 | FR-01-07 | **Changed** | Every day at **18:00 (Bogotá)**, weekends and holidays included; if the machine was off at that time, the missed backup runs as soon as the system starts again. Covers **only the PostgreSQL database** (quotation PDFs are generated on demand and never stored; Odoo export files live inside the database). The **first backup of each month is full**; the others are **differential** (only what changed since that full base). Stored encrypted in a **local folder** of the machine that runs IMSI (no external device). Retention: **7 daily, 4 weekly (one per week of the last month), 12 monthly**; every backup is created as daily, and at purge time the last one of each week becomes weekly and the last one of each month monthly. Purging must never delete a full backup that a retained differential depends on. The failure email is kept. |
 | FR-01-08 | **Changed** | Also: a **"Respaldar ahora"** button (Administrador and Superadministrador) that runs a backup at once, audited (US 1.24). Integrity (SHA-256 of the encrypted file, computed when it is created) is re-verified: the new backup every day, **all backups once a week**, always **before downloading or restoring**, and on demand with a "Verificar" button. A failed verification marks the backup "Corrupto" and sends an email to the Administradores and Superadministradores. |
-| FR-01-09 … FR-01-13 | Kept | Accessible to Administrador and Superadministrador, as written. |
+| FR-01-09 | **Changed** | The isolated environment is a temporary database (see [3.5](#35-no-company-server-backups-and-deployment)). Final confirmation by typing RESTAURAR, with an optional backup of the current state (checked by default); a successful test is valid for 30 minutes; the audit log, the backup inventory and the restore processes survive the restore; maintenance mode while it runs; every session is closed afterwards. New status "Restauración fallida" (production intact). |
+| FR-01-10 … FR-01-13 | Kept | Accessible to Administrador and Superadministrador, as written. |
 | **FR-01-14** | **New** | **Temporary account lockout.** After **3 consecutive failed authentication attempts** (wrong password or wrong TOTP code) the system locks the account for **15 minutes**, records `ACCOUNT_LOCKED` in the audit log and shows the message of FR-01-01. A successful login resets the counter. An Administrador or Superadministrador can unlock the account manually from user management. **Implementation notes (security audit 2026-11-26):** the lock is enforced at every step, including linking the authenticator; an email with **no account** gets exactly the same answers at the same attempts, so the lockout message does not reveal which emails are registered (F-03a); every login step is also **rate-limited per IP address** (F-04), with the message "Demasiados intentos desde esta conexión. Intente de nuevo en N segundos.". **Accepted trade-off (F-03b):** because the lock is checked before the password, anyone who knows an email can lock that account for 15 minutes; it is the cost of this requirement, mitigated by the per-IP limit and the manual unlock (US 1.23). |
 
 #### Module 2 — Commercial Management and Virtual Assistant
@@ -311,6 +333,8 @@ samples keep no personal data (Law 1581 of 2012).
 | **US 1.22** | **New** | *As a system user, I want my account to be locked temporarily after repeated failed attempts so that nobody can guess my credentials.* Criteria: (1) 3 consecutive failures lock the account for 15 minutes; (2) during the lock, login is denied with the lockout message; (3) after 15 minutes login works again; (4) a successful login resets the counter; (5) the lock is recorded in the audit log. |
 | **US 1.23** | **New** | *As an Administrador, I want to unlock a locked account so that an employee can work again without waiting.* Criteria: (1) user management shows locked accounts; (2) unlocking resets the counter and `locked_until`; (3) the action is audited; (4) the Operador cannot unlock ("No tiene permisos para realizar esta acción"). |
 | **US 1.24** | **New** | *As an Administrador, I want to run a backup at once so that I can protect the data before a risky change or show the process.* Criteria: (1) the "Respaldar ahora" button starts a backup immediately; (2) it follows the same rules as the scheduled backup (full or differential, encryption, SHA-256, retention); (3) the result appears in the inventory, or the failure email is sent; (4) the action is audited; (5) the Operador cannot run it ("No tiene permisos para realizar esta acción"). |
+| US 1.13 | **Changed** | The isolated environment is a temporary database; criterion 1.13.5: the final confirmation is only enabled while the successful test is less than 30 minutes old. |
+| US 1.14 | **Changed** | New criteria: 1.14.4 confirming requires typing RESTAURAR; 1.14.5 the Administrador chooses whether to back up the current state first (checked by default); 1.14.6 after the restore every session is closed and the Administradores are emailed; 1.14.7 if the restore fails, production stays as it was. |
 | US 2.7 | **Changed** | Criterion 2.7.3 also accepts products proposed from free text, which must be confirmed by the customer (see US 2.41). |
 | US 2.11 | **Changed** | Criterion 2.11.2: "real delivery times" = business days from `approved_at` to `actual_dispatch_date` (FR-02-06), using the buckets and minimum samples of FR-02-06. |
 | US 2.18 | **Changed** | New criterion 2.18.6: an inactive customer can be reactivated; it becomes available again for new quotations and orders. |
@@ -432,7 +456,7 @@ PostgreSQL as the single database.
 | Chatbot Controllers (WebSocket / Django Channels) | **Replaced by REST controllers.** The guided assistant needs no persistent connection. Django Channels is removed. |
 | `Session` + `SessionRepository` + `PostgresSessionRepository` | **Added.** See the note below. |
 | Price history import module | **Added:** controller, `PriceHistoryImportService`, ports `PriceSampleExtractor` and `PriceSampleRepository`, adapter `DeepSeekPriceSampleExtractor`. |
-| Isolated restore environment (sandbox) | **Missing adapter**, see [Open items](#7-open-items). |
+| Isolated restore environment (sandbox) | **Added (6b):** port `SandboxDatabase`, adapter `TemporaryDatabaseSandbox` (temporary PostgreSQL database); port `DatabaseRestorer`, adapter `SwapDatabaseRestorer` (load into a new database, then swap names); `MaintenanceMode` (shared kernel middleware). |
 | Deployment node | The "application server" is a **cloud virtual machine** (tentatively Azure for Students) running the Docker Compose services, with a reverse proxy that provides HTTPS. Backups go to a local folder of that machine through the `BackupStorage` port. |
 | Clients | The web clients are a React SPA (see [6.2](#62-frontend)). |
 | Dispatch history | The quotations module reads real dispatches through the work orders inbound port `DispatchHistory` (port `DispatchSamples` in quotations); `MedianDispatchDateEstimator` is the Strategy of FR-02-06. Business days and Colombian holidays live in the shared kernel (`/api/calendar/holidays/` for the screens). |
@@ -470,7 +494,7 @@ The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Update
 | `APP_USER` | New `failed_login_attempts`, `last_failed_login_at`, `locked_until`. |
 | `AUDIT_ENTRY` | **Redesigned:** `occurred_at` (timestamptz), `actor_type`, nullable `user_id` (CHECK: required when `actor_type = USER`), `actor_label`, `source_ip`, `old_values`/`new_values` (jsonb), `reason`, `result`. Actions add `DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED`. |
 | `BACKUP_FILE` | New `kind` (FULL / DIFFERENTIAL), self-reference `base_backup_id`, `last_verified_at` and nullable `created_by` (manual backups). `storage_path` is a path inside the local backup folder. |
-| `RESTORE_PROCESS` | New status `CANCELLED` (user declines final confirmation, US 1.14.3). |
+| `RESTORE_PROCESS` | New statuses `CANCELLED` (user declines final confirmation, US 1.14.3) and `FAILED` (restore failed, production intact). `backup_id` is a plain id plus a `backup_file_name` snapshot (the backup may be purged later). New `requested_by_name`, `requested_by_role`, `confirmed_at`, `with_safety_backup`, `safety_backup_file_name`, `failure_detail`. Rows survive restores. |
 | `COMMERCIAL_NOTE` | New `updated_by`. |
 | `QUOTATION` | New `quotation_number` (`COT-YYYYMMDD-NNNNN`), `final_total`, `approved_at`, `approved_by` (plus an `approved_by_name` snapshot). The stored estimated and final totals let the review tray filter by amount (US 2.26.4). |
 | `QUOTATION_ITEM` | New `final_unit_price`. |
@@ -568,7 +592,7 @@ deployed. See [3.5](#35-no-company-server-backups-and-deployment).
 
 | # | Item | When |
 |---|---|---|
-| 1 | Add the **isolated restore environment (sandbox)** adapter to the architecture (FR-01-09, US 1.13). | Before implementing backups |
+| 1 | ~~Isolated restore environment (sandbox).~~ **Resolved (6b):** temporary database on the same server (see [3.5](#35-no-company-server-backups-and-deployment)). | Done |
 | 2 | ~~Siigo Pyme flat-file format.~~ **Resolved:** Odoo Community 20 replaces Siigo Pyme; the file is Odoo's sale order import (`.xlsx`, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). Manual import test in Odoo 20 Community: **passed** (November 2026); Odoo also offers to create the customers and products that do not exist yet. | Done |
 | 3 | ~~Docker setup and development workflow.~~ Done: see the root `README.md`. | Done |
 | 4 | Dashboard, weekly report and audit log screens. | During development |

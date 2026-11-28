@@ -55,3 +55,41 @@ class BackupFileModel(models.Model):
 
     def __str__(self) -> str:
         return self.file_name
+
+
+class RestoreProcessModel(models.Model):
+    """RESTORE_PROCESS of the data model (step 6b). Kept across restores, like the inventory."""
+
+    class Status(models.TextChoices):
+        VERIFYING = "VERIFYING", "Verificando"
+        VERIFIED = "VERIFIED", "Verificación exitosa"
+        VERIFICATION_FAILED = "VERIFICATION_FAILED", "Verificación fallida"
+        CONFIRMED = "CONFIRMED", "Restaurando"
+        COMPLETED = "COMPLETED", "Restaurada"
+        FAILED = "FAILED", "Restauración fallida"
+        CANCELLED = "CANCELLED", "Cancelada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Plain UUID + name snapshot: the backup may be purged later, the history stays.
+    backup_id = models.UUIDField()
+    backup_file_name = models.CharField(max_length=100)
+    requested_by_id = models.UUIDField(null=True, blank=True)
+    requested_by_name = models.CharField(max_length=150, blank=True, default="")
+    requested_by_role = models.CharField(max_length=10)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.VERIFYING)
+    verification_success = models.BooleanField(null=True, blank=True)
+    verification_message = models.CharField(max_length=200, blank=True, default="")
+    failure_detail = models.TextField(blank=True, default="")
+    started_at = models.DateTimeField()
+    verified_at = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    with_safety_backup = models.BooleanField(null=True, blank=True)
+    safety_backup_file_name = models.CharField(max_length=100, blank=True, default="")
+
+    class Meta:
+        db_table = "restore_process"
+        indexes = [models.Index(fields=["-started_at"], name="restore_started_idx")]
+
+    def __str__(self) -> str:
+        return f"{self.backup_file_name} ({self.status})"

@@ -17,6 +17,7 @@ from modules.authentication.domain.exceptions import (
     InvalidVerificationCode,
     PreAuthExpired,
     RefreshConflict,
+    SessionClosedByRestore,
     SessionEnded,
     SessionExpired,
     SessionReplaced,
@@ -55,6 +56,7 @@ _SESSION_ERRORS: dict[TerminationReason, type[AuthenticationError]] = {
     TerminationReason.NEW_LOGIN: SessionReplaced,
     TerminationReason.INACTIVITY: SessionExpired,
     TerminationReason.ACCOUNT_DEACTIVATED: AccountInactive,
+    TerminationReason.SYSTEM_RESTORED: SessionClosedByRestore,
 }
 
 
@@ -283,6 +285,13 @@ class AuthService(AuthUseCases):
         now = self._now()
         for session in self._sessions.active_sessions_of(user_id):
             self._terminate(session, TerminationReason(reason), now)
+
+    def terminate_all_sessions(self, reason: str) -> int:
+        now = self._now()
+        sessions = self._sessions.all_active_sessions()
+        for session in sessions:
+            self._terminate(session, TerminationReason(reason), now)
+        return len(sessions)
 
     # --- Helpers ------------------------------------------------------------------------------
 

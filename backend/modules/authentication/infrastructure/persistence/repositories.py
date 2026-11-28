@@ -85,6 +85,10 @@ class DjangoSessionRepository(SessionRepository):
         models = SessionModel.objects.filter(user_id=user_id, status=SessionModel.Status.ACTIVE)
         return [_session_to_domain(m) for m in models]
 
+    def all_active_sessions(self) -> list[Session]:
+        models = SessionModel.objects.filter(status=SessionModel.Status.ACTIVE)
+        return [_session_to_domain(m) for m in models]
+
 
 # --- TOTP enrollments (secret encrypted at rest) ----------------------------------------------
 

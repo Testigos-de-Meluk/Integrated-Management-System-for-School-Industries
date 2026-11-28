@@ -5,13 +5,17 @@ import { ApiError } from "@/shared/api/http";
 import { Button } from "@/shared/ui/Button";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 
+import { RestorePanel } from "./RestorePanel";
 import {
   BACKUP_TYPE_LABELS,
   INTEGRITY_LABELS,
   INTEGRITY_STYLES,
+  RUNNING,
   downloadBackup,
   useBackupNow,
   useBackups,
+  useRestores,
+  useStartRestore,
   useVerifyBackup,
   type Backup,
   type BackupFilters,
@@ -53,6 +57,24 @@ export function BackupsPage() {
   const { data, isPending, isError, error, isFetching } = useBackups(filters, page, PAGE_SIZE);
   const backupNow = useBackupNow();
   const verify = useVerifyBackup();
+  const restores = useRestores();
+  const startRestore = useStartRestore();
+  // The process shown in the panel: the one in progress, or the last one started on this page.
+  const [shownId, setShownId] = useState<string | null>(null);
+  const processes = restores.data ?? [];
+  const inProgress = processes.find((p) => RUNNING.includes(p.status) || p.status === "VERIFIED");
+  const shown = inProgress ?? processes.find((p) => p.id === shownId);
+
+  const runRestore = async (backup: Backup) => {
+    setNotice(null);
+    try {
+      const process = await startRestore.mutateAsync(backup.id);
+      setShownId(process.id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setNotice({ tone: "error", text: message(err, "No fue posible iniciar la restauración.") });
+    }
+  };
 
   const set = (field: keyof BackupFilters) => (value: string) => setDraft({ ...draft, [field]: value });
   const search = (event: FormEvent) => {
@@ -108,7 +130,7 @@ export function BackupsPage() {
           <h1 className="text-2xl font-semibold">Respaldos</h1>
           <p className="text-sm text-slate-600">
             Copias cifradas de la base de datos. Se generan todos los días a las 18:00; la primera de cada mes es
-            completa y las demás diferenciales.
+            completa y las demás diferenciales. Antes de restaurar uno, el sistema lo prueba en un entorno aislado.
           </p>
         </div>
         <Button onClick={() => setConfirming(true)}>Respaldar ahora</Button>
@@ -124,6 +146,8 @@ export function BackupsPage() {
           {notice.text}
         </p>
       )}
+
+      {shown && <RestorePanel process={shown} onClose={() => setShownId(null)} />}
 
       <form
         onSubmit={search}
@@ -178,7 +202,7 @@ export function BackupsPage() {
       </form>
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full min-w-[960px] text-left text-sm">
+        <table className="w-full min-w-[1060px] text-left text-sm">
           <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
             <tr>
               <th className="px-4 py-3">Fecha y hora</th>
@@ -240,6 +264,19 @@ export function BackupsPage() {
                         onClick={() => runDownload(backup)}
                       >
                         Descargar
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={
+                          busyId === backup.id ||
+                          backup.integrity_status === "CORRUPTED" ||
+                          Boolean(inProgress) ||
+                          startRestore.isPending
+                        }
+                        title={inProgress ? "Ya hay una restauración en curso" : undefined}
+                        onClick={() => runRestore(backup)}
+                      >
+                        Restaurar
                       </Button>
                     </div>
                   </td>

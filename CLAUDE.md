@@ -315,7 +315,25 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `AdministratorDirectory` inbound port) and `verify_all_backups` Sundays 19:00. A newly corrupted
   backup is audited and emailed once. Backend image: `postgresql-client-16` from the PostgreSQL apt
   repository (same major as the server) and `xdelta3`. Frontend `/respaldos` (menu "Respaldos").
-  Restore with the sandbox = 6b.
+- **Restore (6b, done; Carlos):** `BACKUP_RESTORE`, API `/api/backups/restores/` (GET latest 10,
+  POST `{backup_id}` → VERIFYING), `<id>/`, `<id>/confirm/` (`{confirmation: "RESTAURAR",
+  with_safety_backup}`), `<id>/cancel/`. `RestoreProcess` VERIFYING → VERIFIED / VERIFICATION_FAILED
+  → CONFIRMED → COMPLETED / FAILED; CANCELLED from VERIFYING or VERIFIED; one active at a time; a
+  successful test is valid 30 minutes. Celery tasks `verify_restore` / `run_restore`, enqueued
+  on commit. Sandbox = `TemporaryDatabaseSandbox`: CREATE DATABASE `<db>_sandbox_<hex>`, load the
+  rebuilt dump with `psql --single-transaction ON_ERROR_STOP`, refuse a backup whose
+  `django_migrations` has unknown migrations (newer IMSI), always DROP. Restore =
+  `SwapDatabaseRestorer`: optional safety backup first (checkbox, default on) → integrity again →
+  new database `<db>_restore_<hex>` loaded and migrated (temporary `restore_target` alias) → copy
+  kept rows from production (`audit_entry` only the missing ids, `backup_file` and
+  `restore_process` replaced) → `ALLOW_CONNECTIONS false`, terminate backends, rename production
+  away and the new one in, drop the old one (renamed back if the swap fails). Maintenance mode
+  (`shared_kernel.infrastructure.maintenance`, Redis flag, middleware 503 `MAINTENANCE` except
+  `/api/health/` and `/api/backups/restores/`; scheduled backups skip). Afterwards
+  `AuthUseCases.terminate_all_sessions("SYSTEM_RESTORED")` (new reason, 401 code
+  `SYSTEM_RESTORED`), audit RESTORED and email. `CONN_HEALTH_CHECKS` on so connections reconnect
+  after the swap. Needs CREATEDB / database owner (dev: superuser). Not testable in pytest (it
+  renames whole databases): verified by hand in Docker (November 2026).
 - Patterns required by NFR-05-01: Factory (`Entity.register`), Singleton (`lru_cache`
   composition roots, `event_bus`), Observer (events), Strategy (price estimators, dispatch-date
   estimator, export file formatter, backup storage).
@@ -330,13 +348,12 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
 | 3 | Customers and commercial notes | Done |
 | 4 | Chatbot (hybrid assistant) + Quotations | Done (4a public assistant, 4b admin review, 4c AI: free text + AI price estimate) |
 | 5 | Odoo export queue + Work orders | Done (5a work orders + numbering, 5b dispatch median + 360 history, 5c export queue, 5d Odoo export batches) |
-| 6 | Backups + WhatsApp price history import | **In progress**: 6a backups done; next 6b restore with the sandbox, then 6c WhatsApp import |
+| 6 | Backups + WhatsApp price history import | **In progress**: 6a backups and 6b restore done; next 6c WhatsApp import |
 
 The first push/PR happens when the user decides (first release with several modules working).
 
 ## Pending items — remind the user at the right time
 
-- **Sandbox restore adapter** (isolated environment for backup tests, FR-01-09): define before 6b.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
   (built frontend, reverse proxy with Let's Encrypt HTTPS), real email account, plus the
   production settings module and database roles listed below.
@@ -357,7 +374,8 @@ The first push/PR happens when the user decides (first release with several modu
 - **Database roles (before any real deployment):** today Django connects as `imsi`, owner and
   superuser, who can disable the audit triggers. Split into an owner role used only by `migrate`
   and an application role (backend, worker, beat) that does not own the tables and has only
-  `SELECT, INSERT` on `audit_entry` (no UPDATE / DELETE / TRUNCATE / ALTER). Migration `0003`
+  `SELECT, INSERT` on `audit_entry` (no UPDATE / DELETE / TRUNCATE / ALTER). The restore (6b)
+  creates, renames and drops databases: run it with the owner role (e.g. a separate worker). Migration `0003`
   (`REVOKE … FROM PUBLIC`) is harmless but does not provide this.
 - Audit-log screen: a `LOGIN_FAILED` / `ACCOUNT_LOCKED` row with a USER actor means "this account
   was targeted", not that its owner acted; make that clear in the UI.

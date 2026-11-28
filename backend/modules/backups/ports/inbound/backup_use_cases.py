@@ -109,3 +109,70 @@ class ScheduledBackups(ABC):
     @abstractmethod
     def verify_all(self) -> VerificationRun:
         """Weekly integrity check of every stored backup."""
+
+
+# --- Restore (FR-01-09, US 1.13, US 1.14; step 6b) --------------------------------------------
+
+RESTORE_STATUSES = (
+    "VERIFYING",
+    "VERIFIED",
+    "VERIFICATION_FAILED",
+    "CONFIRMED",
+    "COMPLETED",
+    "FAILED",
+    "CANCELLED",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class RestoreView:
+    id: UUID
+    backup_id: UUID
+    backup_file_name: str
+    status: str
+    verification_message: str
+    failure_detail: str
+    requested_by_name: str
+    started_at: datetime
+    verified_at: datetime | None
+    verification_expires_at: datetime | None
+    finished_at: datetime | None
+    with_safety_backup: bool | None
+    safety_backup_file_name: str
+    can_confirm: bool
+    can_cancel: bool
+
+
+class BackupRestore(ABC):
+    """The guided restore, ``BACKUP_RESTORE`` (Administrador and Superadministrador)."""
+
+    @abstractmethod
+    def start(self, actor: Actor, backup_id: UUID) -> RestoreView:
+        """Starts the isolated test (in the background). 409 if another restore is running."""
+
+    @abstractmethod
+    def get(self, actor: Actor, process_id: UUID) -> RestoreView: ...
+
+    @abstractmethod
+    def recent(self, actor: Actor) -> list[RestoreView]:
+        """The latest restore processes (the screen polls the active one)."""
+
+    @abstractmethod
+    def confirm(
+        self, actor: Actor, process_id: UUID, confirmation: str, with_safety_backup: bool
+    ) -> RestoreView:
+        """US 1.14.2: the restore itself runs in the background."""
+
+    @abstractmethod
+    def cancel(self, actor: Actor, process_id: UUID) -> RestoreView:
+        """US 1.14.3: production stays intact."""
+
+
+class RestoreRunner(ABC):
+    """The background jobs (Celery), no ``Actor``."""
+
+    @abstractmethod
+    def run_verification(self, process_id: UUID) -> None: ...
+
+    @abstractmethod
+    def run_restore(self, process_id: UUID) -> None: ...

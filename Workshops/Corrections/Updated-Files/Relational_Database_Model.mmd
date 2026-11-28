@@ -105,12 +105,19 @@ erDiagram
 
     RESTORE_PROCESS {
         uuid id PK
-        uuid backup_id FK
+        uuid backup_id "Plain id: the backup may be purged later"
+        varchar backup_file_name "Snapshot"
         uuid requested_by FK
-        restore_status status "VERIFYING, VERIFIED, VERIFICATION_FAILED, CONFIRMED, COMPLETED, CANCELLED"
+        varchar requested_by_name "Snapshot"
+        varchar requested_by_role
+        restore_status status "VERIFYING, VERIFIED, VERIFICATION_FAILED, CONFIRMED, COMPLETED, FAILED, CANCELLED"
         boolean verification_success
         varchar verification_message
-        timestamptz verified_at
+        text failure_detail
+        timestamptz verified_at "Confirmation allowed for 30 minutes"
+        timestamptz confirmed_at
+        boolean with_safety_backup "Back up the current state first (default true)"
+        varchar safety_backup_file_name
         timestamptz started_at
         timestamptz finished_at
     }

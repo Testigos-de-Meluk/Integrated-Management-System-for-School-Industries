@@ -7,6 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 from modules.backups.domain.backup import BackupFile
+from modules.backups.domain.restore import RestoreProcess
 from modules.shared_kernel.domain.pagination import Page, PageRequest
 
 
@@ -115,3 +116,73 @@ class FailedRuns(ABC):
     @abstractmethod
     def record(self, slot: datetime) -> int:
         """Adds one failure and returns the new count."""
+
+
+# --- Restore (step 6b) ------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class SandboxReport:
+    ok: bool
+    detail: str  # Spanish, shown to the Administrador when it fails
+
+
+class SandboxDatabase(ABC):
+    """FR-01-09: loads a dump into a temporary, isolated database, checks it and drops it."""
+
+    @abstractmethod
+    def test(self, dump: bytes) -> SandboxReport: ...
+
+
+class DatabaseRestorer(ABC):
+    @abstractmethod
+    def restore(self, dump: bytes) -> None:
+        """Replaces the production database with ``dump`` all at once (or leaves it intact and
+        raises ``BackupToolError``). The audit log, the backup inventory and the restore
+        processes of the current database are kept."""
+
+
+class MaintenanceMode(ABC):
+    @abstractmethod
+    def start(self) -> None: ...
+
+    @abstractmethod
+    def end(self) -> None: ...
+
+    @abstractmethod
+    def is_on(self) -> bool: ...
+
+
+class SessionCloser(ABC):
+    @abstractmethod
+    def close_all_sessions(self) -> None:
+        """After a restore everybody signs in again (step 6b decision)."""
+
+
+class RestoreJobs(ABC):
+    """Runs the slow parts in the background (Celery)."""
+
+    @abstractmethod
+    def verify_later(self, process_id: UUID) -> None: ...
+
+    @abstractmethod
+    def restore_later(self, process_id: UUID) -> None: ...
+
+
+class RestoreRepository(ABC):
+    @abstractmethod
+    def add(self, process: RestoreProcess) -> None: ...
+
+    @abstractmethod
+    def update(self, process: RestoreProcess) -> None: ...
+
+    @abstractmethod
+    def get(self, process_id: UUID) -> RestoreProcess | None: ...
+
+    @abstractmethod
+    def active(self) -> RestoreProcess | None:
+        """The restore process in progress, if any (VERIFYING, VERIFIED or CONFIRMED)."""
+
+    @abstractmethod
+    def latest(self, limit: int) -> list[RestoreProcess]:
+        """Newest first."""

@@ -33,6 +33,9 @@ class SessionRepository(ABC):
     @abstractmethod
     def active_sessions_of(self, user_id: UUID) -> list[Session]: ...
 
+    @abstractmethod
+    def all_active_sessions(self) -> list[Session]: ...
+
 
 class EnrollmentRepository(ABC):
     @abstractmethod

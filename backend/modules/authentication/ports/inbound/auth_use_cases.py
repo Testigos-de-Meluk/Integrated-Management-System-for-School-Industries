@@ -124,3 +124,7 @@ class AuthUseCases(ABC):
     @abstractmethod
     def terminate_sessions_for(self, user_id: UUID, reason: str) -> None:
         """Closes every active session of a user (deactivation, password change)."""
+
+    @abstractmethod
+    def terminate_all_sessions(self, reason: str) -> int:
+        """Closes every active session of every user (after a restore); returns how many."""

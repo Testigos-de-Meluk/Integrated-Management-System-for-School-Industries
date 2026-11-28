@@ -61,6 +61,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # 503 for the API while a backup is being restored (step 6b).
+    "modules.shared_kernel.infrastructure.maintenance.MaintenanceMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -90,6 +92,8 @@ DATABASES = {
         # PostgreSQL default). A failure anywhere — business rule, audit entry — rolls back all.
         "ATOMIC_REQUESTS": True,
         "CONN_MAX_AGE": 60,
+        # A restore swaps the database (step 6b): reconnect instead of failing on a closed one.
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 

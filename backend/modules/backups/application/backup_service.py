@@ -181,6 +181,37 @@ class BackupService(BackupInventory, ScheduledBackups):
                 corrupted += 1
         return VerificationRun(len(backups), corrupted)
 
+    # --- Used by the restore (same module) ------------------------------------------------------
+
+    def dump_of(self, backup_id: UUID) -> bytes:
+        """The plain SQL dump a backup holds, after checking its SHA-256 (and its base's).
+        Raises ``BackupCorrupted`` or ``BackupToolError``."""
+        backup = self._get_or_fail(backup_id)
+        content = self._verify(backup, None)
+        if content is None:
+            raise BackupCorrupted()
+        plain = self._cipher.decrypt(content)
+        if backup.kind is BackupKind.FULL:
+            return gzip.decompress(plain)
+        base = self._repository.get(backup.base_backup_id) if backup.base_backup_id else None
+        base_content = self._verify(base, None) if base is not None else None
+        if base_content is None:
+            raise BackupCorrupted(
+                "La copia completa de la que depende este respaldo diferencial no está "
+                "disponible o está corrupta."
+            )
+        return self._encoder.decode(gzip.decompress(self._cipher.decrypt(base_content)), plain)
+
+    def backup_before_restore(self, actor: Actor) -> BackupFile:
+        """The optional backup of the current state taken right before a restore."""
+        with self._lock.acquire() as acquired:
+            if not acquired:
+                raise BackupInProgress()
+            return self._make_backup(actor)
+
+    def alert_administrators(self, subject: str, body: str) -> None:
+        self._email(subject, body)
+
     # --- Making a backup -----------------------------------------------------------------------
 
     def _make_backup(self, actor: Actor | None) -> BackupFile:

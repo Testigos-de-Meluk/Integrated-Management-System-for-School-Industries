@@ -7,12 +7,14 @@ from uuid import UUID
 from django.core.cache import cache
 
 from modules.backups.domain.backup import BackupFile, BackupKind, BackupType, IntegrityStatus
-from modules.backups.infrastructure.models import BackupFileModel
+from modules.backups.domain.restore import ACTIVE_STATUSES, RestoreProcess, RestoreStatus
+from modules.backups.infrastructure.models import BackupFileModel, RestoreProcessModel
 from modules.backups.ports.outbound.ports import (
     AlertRecipients,
     BackupRepository,
     BackupSearch,
     FailedRuns,
+    RestoreRepository,
 )
 from modules.shared_kernel.domain.pagination import Page, PageRequest
 from modules.user_accounts.ports.inbound.administrator_directory import AdministratorDirectory
@@ -129,3 +131,60 @@ class AdministratorsAsRecipients(AlertRecipients):
 
     def administrator_emails(self) -> list[str]:
         return self._directory.administrator_emails()
+
+
+_RESTORE_FIELDS = (
+    "backup_id",
+    "backup_file_name",
+    "requested_by_id",
+    "requested_by_name",
+    "requested_by_role",
+    "verification_success",
+    "verification_message",
+    "failure_detail",
+    "started_at",
+    "verified_at",
+    "confirmed_at",
+    "finished_at",
+    "with_safety_backup",
+    "safety_backup_file_name",
+)
+
+
+def _restore_to_domain(model: RestoreProcessModel) -> RestoreProcess:
+    return RestoreProcess(
+        id=model.id,
+        status=RestoreStatus(model.status),
+        **{name: getattr(model, name) for name in _RESTORE_FIELDS},
+    )
+
+
+def _restore_fields(process: RestoreProcess) -> dict:
+    return {
+        "status": process.status.value,
+        **{name: getattr(process, name) for name in _RESTORE_FIELDS},
+    }
+
+
+class DjangoRestoreRepository(RestoreRepository):
+    def add(self, process: RestoreProcess) -> None:
+        RestoreProcessModel.objects.create(id=process.id, **_restore_fields(process))
+
+    def update(self, process: RestoreProcess) -> None:
+        RestoreProcessModel.objects.filter(pk=process.id).update(**_restore_fields(process))
+
+    def get(self, process_id: UUID) -> RestoreProcess | None:
+        model = RestoreProcessModel.objects.filter(pk=process_id).first()
+        return _restore_to_domain(model) if model else None
+
+    def active(self) -> RestoreProcess | None:
+        model = (
+            RestoreProcessModel.objects.filter(status__in=[s.value for s in ACTIVE_STATUSES])
+            .order_by("-started_at")
+            .first()
+        )
+        return _restore_to_domain(model) if model else None
+
+    def latest(self, limit: int) -> list[RestoreProcess]:
+        models = RestoreProcessModel.objects.order_by("-started_at")[:limit]
+        return [_restore_to_domain(m) for m in models]

@@ -10,14 +10,21 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from modules.backups.infrastructure.dependencies import backup_inventory
+from modules.backups.infrastructure.dependencies import backup_inventory, backup_restore
 from modules.backups.ports.inbound.backup_use_cases import BackupFilters
 from modules.shared_kernel.domain.pagination import PageRequest
 from modules.shared_kernel.infrastructure.api.actor import get_current_actor
 from modules.shared_kernel.infrastructure.api.exceptions import error_response
 from modules.shared_kernel.infrastructure.api.pagination import page_payload
 
-from .serializers import BackupPageSerializer, BackupQuerySerializer, BackupSerializer
+from .serializers import (
+    BackupPageSerializer,
+    BackupQuerySerializer,
+    BackupSerializer,
+    ConfirmRestoreSerializer,
+    RestoreSerializer,
+    StartRestoreSerializer,
+)
 
 TAG = ["backups"]
 
@@ -90,3 +97,75 @@ class BackupFileView(APIView):
         response = HttpResponse(result.content.content, content_type="application/octet-stream")
         response["Content-Disposition"] = f'attachment; filename="{result.content.file_name}"'
         return response
+
+
+class RestoresView(APIView):
+    @extend_schema(
+        tags=TAG,
+        operation_id="restores_list",
+        summary="Latest restore processes, newest first (the screen polls the active one)",
+        responses=RestoreSerializer(many=True),
+    )
+    def get(self, request: Request) -> Response:
+        processes = backup_restore().recent(get_current_actor(request))
+        return Response(RestoreSerializer(processes, many=True).data)
+
+    @extend_schema(
+        tags=TAG,
+        operation_id="restores_start",
+        summary="Starts restoring a backup: first the isolated test (FR-01-09, US 1.13)",
+        request=StartRestoreSerializer,
+        responses={201: RestoreSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        body = StartRestoreSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        process = backup_restore().start(
+            get_current_actor(request), body.validated_data["backup_id"]
+        )
+        return Response(RestoreSerializer(process).data, status=status.HTTP_201_CREATED)
+
+
+class RestoreDetailView(APIView):
+    @extend_schema(
+        tags=TAG,
+        operation_id="restores_get",
+        summary="One restore process",
+        responses=RestoreSerializer,
+    )
+    def get(self, request: Request, process_id: UUID) -> Response:
+        process = backup_restore().get(get_current_actor(request), process_id)
+        return Response(RestoreSerializer(process).data)
+
+
+class RestoreConfirmView(APIView):
+    @extend_schema(
+        tags=TAG,
+        operation_id="restores_confirm",
+        summary='Restores the verified backup: type "RESTAURAR" (US 1.14.2)',
+        request=ConfirmRestoreSerializer,
+        responses=RestoreSerializer,
+    )
+    def post(self, request: Request, process_id: UUID) -> Response:
+        body = ConfirmRestoreSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        process = backup_restore().confirm(
+            get_current_actor(request),
+            process_id,
+            body.validated_data["confirmation"],
+            body.validated_data["with_safety_backup"],
+        )
+        return Response(RestoreSerializer(process).data)
+
+
+class RestoreCancelView(APIView):
+    @extend_schema(
+        tags=TAG,
+        operation_id="restores_cancel",
+        summary="Cancels the restore; production stays intact (US 1.14.3)",
+        request=None,
+        responses=RestoreSerializer,
+    )
+    def post(self, request: Request, process_id: UUID) -> Response:
+        process = backup_restore().cancel(get_current_actor(request), process_id)
+        return Response(RestoreSerializer(process).data)

@@ -77,3 +77,72 @@ export function useVerifyBackup() {
 export function downloadBackup(backup: Pick<Backup, "id" | "file_name">): Promise<void> {
   return downloadFile(`/backups/${backup.id}/file/`, backup.file_name);
 }
+
+// --- Restore (step 6b) ------------------------------------------------------------------------
+
+export type RestoreStatus =
+  | "VERIFYING"
+  | "VERIFIED"
+  | "VERIFICATION_FAILED"
+  | "CONFIRMED"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED";
+
+export type RestoreProcess = {
+  id: string;
+  backup_id: string;
+  backup_file_name: string;
+  status: RestoreStatus;
+  verification_message: string;
+  failure_detail: string;
+  requested_by_name: string;
+  started_at: string;
+  verified_at: string | null;
+  verification_expires_at: string | null;
+  finished_at: string | null;
+  with_safety_backup: boolean | null;
+  safety_backup_file_name: string;
+  can_confirm: boolean;
+  can_cancel: boolean;
+};
+
+export const RUNNING: RestoreStatus[] = ["VERIFYING", "CONFIRMED"];
+const RESTORES = ["backups", "restores"] as const;
+
+/** Latest processes; polls every 2 s while one is verifying or restoring. */
+export function useRestores() {
+  return useQuery({
+    queryKey: RESTORES,
+    queryFn: () => api.get<RestoreProcess[]>("/backups/restores/"),
+    refetchInterval: (query) =>
+      query.state.data?.some((p) => RUNNING.includes(p.status)) ? 2000 : false,
+  });
+}
+
+function useRestoreMutation<T>(request: (arg: T) => Promise<RestoreProcess>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: request,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: RESTORES }),
+  });
+}
+
+export function useStartRestore() {
+  return useRestoreMutation((backupId: string) =>
+    api.post<RestoreProcess>("/backups/restores/", { backup_id: backupId }),
+  );
+}
+
+export function useConfirmRestore() {
+  return useRestoreMutation((input: { id: string; confirmation: string; with_safety_backup: boolean }) =>
+    api.post<RestoreProcess>(`/backups/restores/${input.id}/confirm/`, {
+      confirmation: input.confirmation,
+      with_safety_backup: input.with_safety_backup,
+    }),
+  );
+}
+
+export function useCancelRestore() {
+  return useRestoreMutation((id: string) => api.post<RestoreProcess>(`/backups/restores/${id}/cancel/`));
+}
