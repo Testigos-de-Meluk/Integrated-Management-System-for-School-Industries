@@ -26,7 +26,8 @@ and never use the company's real chats or workset.
 |---|---|---|---|
 | Base code quality & good practices | Conventional commits, one branch per release, code reviews, documentation (CLAUDE.md, READMEs) | Git/GitHub, security audit review | In place |
 | Static analysis | Python lint + format, hexagonal architecture rules, migrations in sync; TypeScript lint + type check | ruff, import-linter, `makemigrations --check`, ESLint, `tsc` | **Phase 1 — done (CI)** |
-| Unit | Domain rules (entities, value objects) without a database; use cases with in-memory fakes | pytest | Backend done; frontend in phase 2 |
+| Unit | Backend: domain rules without a database, use cases with in-memory fakes. Frontend: HTTP client, session, formats, validation rules | pytest; Vitest | **Done** (frontend: phase 2) |
+| Component (frontend) | Screens and shared components as the user uses them (labels, roles, messages), with the API mocked by MSW | Vitest + React Testing Library + MSW | **Phase 2 — done** |
 | Integration (bottom-up) | Adapters with the real PostgreSQL, Redis, pg_dump, xdelta3; modules through their inbound ports | pytest + pytest-django | Backend done |
 | API | Every endpoint with real sessions: status codes, permissions, error body, pagination | pytest (DRF client); Postman/Newman and Schemathesis in phase 3 | Partly done |
 | System — functional | Whole flows in the browser (quote → review → O.T. → export → reconcile) | Playwright | Phase 4 |
@@ -57,6 +58,25 @@ out, and each layer is integrated only after the layer below passed.
 | Integration and API (PostgreSQL, real tools) | 129 | `test_api.py`, `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
 | **Total** | **317** | Coverage 94 % (line + branch) |
 
+### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo)
+
+Vitest 5 + React Testing Library + MSW 3 (`frontend/src/**/*.test.ts(x)`, helpers in
+`frontend/src/test/`: `renderPage`, `signIn` with synthetic users, `page()` envelope; any request
+without an MSW handler fails the test, so nothing reaches a real server).
+
+| Area | Tests | What they check |
+|---|---:|---|
+| HTTP client and session (`http.ts`, `session.ts`) | 19 | Bearer token, one shared refresh on 401, `REFRESH_CONFLICT` retry, a 429 is never a logout, page-load countdown and give-up, error bodies, file downloads, token only in memory |
+| Guards and shared components | 21 | `RequireAuth`, `RequirePermission`, `SessionBootstrap`, `ReasonDialog`, `ConfirmDialog`, `TextField`, business-day warning, `ProductPicker` |
+| Formats and validation rules | 20 | COP, ranges, dates in Bogotá, password policy (same as the backend), server field errors |
+| Screens | 45 | Login with TOTP (verify, enrollment, expired QR, lockout); `/cotizar` (validation, consent, live estimate, AI proposal, rate limits, email); home per role and weekly report; quotation review (approve, modify with reason, reject, link customer, read-only); work orders (generate, edit, annul with the Odoo warning, reconcile); Odoo export (batch, 409, re-download warning); customers (NIT error, 360°, notes, deactivate); users and products |
+| **Total** | **105** | Coverage 82.6 % of lines of the gated scope (gate 70 %) |
+
+Coverage scope (team decision, option A): `src/shared/**`, `src/app/guards.tsx`,
+`src/features/**/api.ts`, `src/features/**/format.ts` and the password rules. Screens are measured
+by their component tests and, end to end, by Playwright (phase 4). Not covered yet by component
+tests: backups, WhatsApp price history and activity log screens (their `api.ts` are at 0 %).
+
 ## 3. Entry and exit criteria
 
 - **Entry:** the change builds, migrations are created, the developer ran the module's tests.
@@ -66,7 +86,9 @@ out, and each layer is integrated only after the layer below passed.
   - backend **coverage ≥ 90 %, line + branch** (`fail_under` in `backend/pyproject.toml`). This is
     a team decision (November 2026): NFR-05-02 asks for 70 %; the higher gate keeps today's level
     (94 %) from eroding. It is not a correction to the documents, since the requirement is met;
-  - frontend: ESLint with zero warnings, TypeScript type check and production build.
+  - frontend: ESLint with zero warnings, 100 % of the Vitest tests pass, **coverage ≥ 70 % of lines**
+    of the gated scope (`thresholds` in `frontend/vitest.config.ts`; team decision, phase 2),
+    TypeScript type check and production build.
 
 ## 4. Continuous integration
 
@@ -75,7 +97,7 @@ Workflow `.github/workflows/ci.yml`, on every push to any branch, on pull reques
 | Job | Steps |
 |---|---|
 | Backend | PostgreSQL 16 + Redis services → pg_dump 16 and xdelta3 → ruff lint → ruff format → import-linter → migrations check → pytest with coverage → summary → artifact |
-| Frontend | Node 22 → `npm ci` → ESLint → type check + build |
+| Frontend | Node 22 → `npm ci` → ESLint → Vitest with coverage → type check + build → summary → artifact |
 
 Run the same checks locally before pushing:
 
@@ -84,7 +106,7 @@ docker compose exec backend sh -c "ruff check . && ruff format --check . && lint
 ```
 
 ```powershell
-cd frontend; npm run lint; npm run build
+cd frontend; npm run lint; npm run test:coverage; npm run build
 ```
 
 ## 5. How results are recorded
@@ -94,6 +116,7 @@ cd frontend; npm run lint; npm run build
 | Static analysis | Annotations on the changed lines, job log | GitHub Actions run |
 | Unit / integration / API (backend) | Totals, failed tests, coverage table | Job summary of each run |
 | Same | `junit.xml`, `coverage.xml`, HTML coverage report | Artifact `backend-test-results` (30 days) |
+| Unit / component (frontend) | Totals, failed tests, coverage table | Job summary; artifact `frontend-test-results` (`junit.xml`, HTML and Cobertura coverage) |
 | System, stress, security (later phases) | Playwright HTML report, Locust report, ZAP and axe reports | Artifacts of their workflows (added with each phase) |
 | Acceptance | Gherkin report + signed acceptance record | Section 7 and `docs/testing/` |
 
@@ -102,13 +125,21 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | Date | Commit / run | Scope | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-29 | Local run before the first CI push | Backend + frontend checks | 317 passed, 0 failed; coverage 94.03 %; ESLint 0 problems; build OK | This plan (section 2) |
+| 2026-11-29 | Phase 2, local (Windows) and Linux container (`npm ci`, Node 22) | Frontend unit + component | 105 passed, 0 failed; coverage 82.63 % of lines (gate 70 %) | Section 2 |
+
+Defects found by the tests (fixed in the same phase, each with a regression test):
+
+| Date | Phase | Defect | Fix | Regression test |
+|---|---|---|---|---|
+| 2026-11-29 | 2 | Export queue said "2 ordenes seleccionadas" / "2 ordenes de trabajo" (missing accent: "órdenes") | Plural written in full in `ExportQueuePage.tsx` | `exportQueue.test.tsx` |
+| 2026-11-29 | 2 | `ProductPicker` listed the catalog on every review/O.T. screen before the user typed 2 letters (needless request) | `useProducts(…, enabled)`; the picker queries only from 2 letters | `ProductPicker.test.tsx` |
 
 ## 6. Phases
 
 | # | Phase | Responsible | Status |
 |---|---|---|---|
 | 1 | Base: CI on GitHub Actions, coverage gate, ESLint, this plan | Cristofer | Done |
-| 2 | Frontend unit and component tests (Vitest + React Testing Library) | — | Pending |
+| 2 | Frontend unit and component tests (Vitest + React Testing Library + MSW), coverage gate 70 % | Carlos Cuervo | Done |
 | 3 | API: Postman collection from `/api/schema/` run with Newman in CI; Schemathesis | — | Pending |
 | 4 | System: Playwright E2E, accessibility (axe), 1366 × 768, security (Bandit, pip-audit, npm audit, gitleaks, ZAP) | — | Pending |
 | 5 | Stress: Locust (NFR-02-01, then up to the breaking point) | — | Pending |

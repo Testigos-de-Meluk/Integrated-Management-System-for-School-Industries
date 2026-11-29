@@ -1,8 +1,8 @@
 # Continuous integration (NFR-05-02): runs on every push and pull request, on every branch.
 # Levels covered here (see docs/testing/test-plan.md): static analysis, unit, integration and API
 # tests of the backend (PostgreSQL 16 + Redis as services), regression of the whole suite, and the
-# static analysis + build of the frontend. Results: the job summary and the "backend-test-results"
-# artifact (JUnit XML + coverage XML/HTML).
+# static analysis, unit and component tests and build of the frontend. Results: the job summary and
+# the "backend-test-results" / "frontend-test-results" artifacts (JUnit XML + coverage).
 name: CI
 
 on:
@@ -92,7 +92,7 @@ jobs:
 
       - name: Summary
         if: always()
-        run: python ../.github/scripts/test_summary.py reports/junit.xml >> "$GITHUB_STEP_SUMMARY"
+        run: python ../.github/scripts/test_summary.py reports/junit.xml --title "Backend tests" --coverage-py >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
         if: always()
@@ -103,7 +103,7 @@ jobs:
           retention-days: 30
 
   frontend:
-    name: Frontend (lint, type check, build)
+    name: Frontend (lint, tests, type check, build)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -124,5 +124,24 @@ jobs:
       - name: Static analysis (ESLint)
         run: npm run lint
 
+      # Vitest + React Testing Library, API mocked with MSW. Gate: 70 % of lines of the shared
+      # code and the client logic (vitest.config.ts).
+      - name: Unit and component tests with coverage (gate 70 %)
+        run: npm run test:coverage
+
       - name: Type check and build
         run: npm run build
+
+      - name: Summary
+        if: always()
+        run: >-
+          python3 ../.github/scripts/test_summary.py reports/junit.xml --title "Frontend tests"
+          --coverage-json reports/coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-results
+          path: frontend/reports/
+          retention-days: 30

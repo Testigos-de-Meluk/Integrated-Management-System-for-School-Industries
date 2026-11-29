@@ -64,6 +64,11 @@ Everyday commands:
 | Rebuild after changing `requirements/*.txt` | `docker compose up --build` |
 | Rebuild after changing `package.json` | `docker compose up --build -V frontend` |
 | Delete the database and start clean | `docker compose down -v` |
+| Backend tests (coverage gate 90 %) | `docker compose exec backend pytest --cov` |
+| Frontend lint and tests (coverage gate 70 %) | `cd frontend`, then `npm run lint` and `npm run test:coverage` |
+
+Every push runs the same checks in GitHub Actions; the test plan is in
+[`docs/testing/test-plan.md`](docs/testing/test-plan.md).
 
 Code changes are picked up automatically (Django and Vite reload). The Celery worker does **not**
 reload: restart it with `docker compose restart worker beat` after changing tasks.

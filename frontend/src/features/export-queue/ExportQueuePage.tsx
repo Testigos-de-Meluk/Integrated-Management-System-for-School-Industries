@@ -175,7 +175,7 @@ function QueueTab({ onExported }: { onExported: () => void }) {
         <span>
           {selected.size === 0
             ? "Ninguna orden seleccionada."
-            : `${selected.size} orden${selected.size === 1 ? "" : "es"} seleccionada${selected.size === 1 ? "" : "s"}: ${[...selected.values()].join(", ")}`}
+            : `${selected.size} ${selected.size === 1 ? "orden seleccionada" : "órdenes seleccionadas"}: ${[...selected.values()].join(", ")}`}
         </span>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (
@@ -195,7 +195,7 @@ function QueueTab({ onExported }: { onExported: () => void }) {
         onClose={() => setConfirming(false)}
       >
         <p>
-          Se generará un archivo con {selected.size} orden{selected.size === 1 ? "" : "es"} de trabajo:{" "}
+          Se generará un archivo con {selected.size} {selected.size === 1 ? "orden" : "órdenes"} de trabajo:{" "}
           <span className="font-mono text-xs">{[...selected.values()].join(", ")}</span>.
         </p>
         <p className="mt-2">

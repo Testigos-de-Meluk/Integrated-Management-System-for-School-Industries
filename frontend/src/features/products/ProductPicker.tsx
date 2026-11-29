@@ -20,7 +20,8 @@ export function ProductPicker({
   const inputId = useId();
   const [text, setText] = useState("");
   const query = text.trim();
-  const { data } = useProducts({ name: query, status: "ACTIVE" }, 1, 8);
+  // No request until there are 2 letters to search for.
+  const { data } = useProducts({ name: query, status: "ACTIVE" }, 1, 8, query.length >= 2);
   const results = query.length >= 2 ? (data?.results ?? []) : [];
 
   return (

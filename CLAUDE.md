@@ -40,9 +40,10 @@ Sources of truth, in order of precedence:
 - **Never** commit `.env` or secrets. Use synthetic data in tests (NFR-05-02).
 - **CI:** GitHub Actions `.github/workflows/ci.yml` on every push / PR (NFR-05-02): backend ruff
   lint + format, import-linter, migrations check, pytest with coverage (PostgreSQL 16 + Redis
-  services, pg_dump 16 + xdelta3); frontend ESLint (0 warnings), type check, build. Coverage gate
+  services, pg_dump 16 + xdelta3); frontend ESLint (0 warnings), Vitest with coverage (gate 70 %),
+  type check, build. Coverage gate
   **90 % line + branch** (`fail_under`; team decision, NFR-05-02 only asks 70 %; not a correction).
-  Results: job summary + artifact `backend-test-results`. Test plan and results log:
+  Results: job summaries + artifacts `backend-test-results` / `frontend-test-results`. Test plan and results log:
   `docs/testing/test-plan.md` (levels of the course material *Testing Engineering*); update it with
   each new test level. The repository is public (user decision).
 
@@ -55,7 +56,13 @@ Sources of truth, in order of precedence:
   Services: db, redis, mailpit (emails at :8025), backend (:8000), worker, beat, frontend (:5173).
 - Tests: `docker compose exec backend pytest` (always uses `config.settings.test` via `--ds`).
   Quality: `ruff check .`, `ruff format .`, `lint-imports`. Frontend: `npm run lint` (ESLint 9 flat
-  config, classic React hooks rules: no React Compiler) and `npm run build` (type-checks).
+  config, classic React hooks rules: no React Compiler), `npm test` / `npm run test:coverage`
+  (Vitest 5 + React Testing Library + MSW 3; gate 70 % of lines of `src/shared`, guards, `api.ts`,
+  `format.ts`, password rules) and `npm run build` (type-checks). Frontend tests: next to the code
+  (`*.test.ts(x)`), helpers in `src/test/` (`renderPage`, `signIn` synthetic users, `page()`);
+  unhandled requests fail the test. Install frontend packages with **npm 11**
+  (`npx npm@11 install …`): npm 10.9 crashes on vitest's peer set ("edgesOut"); `npm ci` works
+  with either.
 - API docs: Swagger `/api/docs/`, ReDoc `/api/redoc/`, schema `/api/schema/`.
 - First user: `python manage.py create_superadmin --email … --name …`; recovery:
   `python manage.py reset_password --email … [--reset-authenticator]`.
@@ -410,7 +417,7 @@ The first push/PR happens when the user decides (first release with several modu
 
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
-  Cristofer); 2 frontend unit/component tests (Vitest + React Testing Library); 3 API: Postman
+  Cristofer); 2 frontend unit/component tests (done, Carlos: 105 tests, 82.6 %); 3 API: Postman
   collection from `/api/schema/` with Newman in CI + Schemathesis; 4 system: **Playwright** E2E
   (user choice over Selenium), axe, 1366 × 768, security (Bandit, pip-audit, npm audit, gitleaks,
   ZAP); 5 stress with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
