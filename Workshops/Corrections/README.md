@@ -85,11 +85,28 @@ explicitly what **changes** and what **is kept**.
 | WhatsApp price history import | FR-02-24, US 2.42, US 2.43 |
 | Real dispatch date on the O.T. | FR-02-06, FR-02-23, US 2.40 |
 | Manual backup ("Respaldar ahora") | FR-01-08, US 1.24 |
+| Activity log screen with Excel export | [3.3](#33-screens-defined-later), NFR-08-01, US 1.25 |
 
 ### 3.3 Screens defined later
 
-The Administrador home dashboard, the weekly report and the audit log screen are not specified yet.
-They will be defined during development.
+The Administrador home dashboard and the weekly report are not specified yet. They will be defined
+during development.
+
+**Activity log screen ("Bitácora de actividad") — defined and implemented (November 2026):**
+
+- Only **Administrador and Superadministrador** (`AUDIT_LOG_VIEW`); **read-only** for everyone (the
+  database already rejects any change).
+- Opens on the **last 7 days**. Filters: date range, user, action, module/entity, result (success or
+  failure) and a free-text search (references such as `COT-…`/`OT-…`, file names, emails, reasons).
+- Each row: date and time (Bogotá), who (the user's name, "Sistema" or "Anónimo" with the recorded label),
+  action and entity in Spanish with a short reference, reason and result (failures highlighted). For
+  failed logins and lockouts the user shown is **the account involved**, not necessarily who tried.
+- Detail of the selected entry: previous and new values field by field, source IP, actor type, full
+  reason and a link to the related record when it has a screen.
+- **New: "Exportar a Excel"** of the filtered entries (at most 5,000 rows), as evidence (NFR-08-01). The
+  export itself is recorded in the log (action EXPORTED, entity "Bitácora", with the filters used).
+  **Add it to the documentation, PDFs and diagrams** (US 1.25, class diagram, mockup).
+- Looking at the log is not recorded (it would fill the log with views of no value).
 
 ### 3.4 Accounting system: Odoo replaces Siigo Pyme
 
@@ -361,6 +378,7 @@ samples keep no personal data (Law 1581 of 2012).
 | **US 1.22** | **New** | *As a system user, I want my account to be locked temporarily after repeated failed attempts so that nobody can guess my credentials.* Criteria: (1) 3 consecutive failures lock the account for 15 minutes; (2) during the lock, login is denied with the lockout message; (3) after 15 minutes login works again; (4) a successful login resets the counter; (5) the lock is recorded in the audit log. |
 | **US 1.23** | **New** | *As an Administrador, I want to unlock a locked account so that an employee can work again without waiting.* Criteria: (1) user management shows locked accounts; (2) unlocking resets the counter and `locked_until`; (3) the action is audited; (4) the Operador cannot unlock ("No tiene permisos para realizar esta acción"). |
 | **US 1.24** | **New** | *As an Administrador, I want to run a backup at once so that I can protect the data before a risky change or show the process.* Criteria: (1) the "Respaldar ahora" button starts a backup immediately; (2) it follows the same rules as the scheduled backup (full or differential, encryption, SHA-256, retention); (3) the result appears in the inventory, or the failure email is sent; (4) the action is audited; (5) the Operador cannot run it ("No tiene permisos para realizar esta acción"). |
+| **US 1.25** | **New** | *As an Administrador, I want to consult and export the activity log so that I can trace who did what and keep evidence.* Criteria: (1) only Administrador and Superadministrador see it; nobody can change or delete entries; (2) it opens on the last 7 days and filters by dates, user, action, entity, result and text; (3) the detail shows previous and new values, IP and reason; (4) failed logins show the affected account, not necessarily the author; (5) "Exportar a Excel" downloads the filtered entries (max 5,000) and the export is recorded in the log; (6) the Operador is denied ("No tiene permisos para realizar esta acción"). |
 | US 1.13 | **Changed** | The isolated environment is a temporary database; criterion 1.13.5: the final confirmation is only enabled while the successful test is less than 30 minutes old. |
 | US 1.14 | **Changed** | New criteria: 1.14.4 confirming requires typing RESTAURAR; 1.14.5 the Administrador chooses whether to back up the current state first (checked by default); 1.14.6 after the restore every session is closed and the Administradores are emailed; 1.14.7 if the restore fails, production stays as it was. |
 | US 2.7 | **Changed** | Criterion 2.7.3 also accepts products proposed from free text, which must be confirmed by the customer (see US 2.41). |
@@ -466,6 +484,7 @@ The class diagram file is not regenerated. These are the changes to apply when i
 | 9 · `WorkOrder` | Add `quotation: Quotation`, `quotationApprovedAt` (snapshot, origin of the lead time), `actualDispatchDate`, `cancellationReason`. `orderNumber` is `OT-YYYYMMDD-NNNNN`. `create(...)` becomes `generateFrom(quotation, customer, by, numbers, audit)`. `update(...)` only in `PENDING`. `markRegisteredInAccounting()` is called by the export (not by the user). `reconcile(actualDispatchDate)` from `REGISTERED_IN_ACCOUNTING`. `cancel(reason)` from any status except `CANCELLED`. No prices. |
 | 10 · Export queue | The queue holds **work orders**: `ProcessingQueueEntry.workOrder: WorkOrder`, `QueueFilter.orderId` is the O.T. number, `OrderFileFormatter.format(workOrders)` (Strategy; `OdooSaleOrderXlsxFormatter` replaces `SiigoLineFormatter`). `ExportBatch.generate()` marks each O.T. as `REGISTERED_IN_ACCOUNTING`. |
 | 11 · `AuditEntry` | Fields as in the new DB model. `AuditAction` adds `DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED`. Add `ActorType {USER, SYSTEM, ANONYMOUS}` and `OperationResult {SUCCESS, FAILURE}`. |
+| 11 · Activity log (new) | Read side in the shared kernel: inbound port `AuditLog` (`search`, `detail`, `filterOptions`, `export`), `AuditLogService`, outbound ports `AuditReader`, `ActorNames` (answered by the user accounts module's `AccountNames` inbound port) and `AuditSpreadsheet` (Excel). |
 | New page · Price history import | `PriceImportBatch`, `HistoricalPriceSample`, port `PriceSampleExtractor` (DeepSeek adapter), `PriceSampleRepository`. |
 
 **CRC cards:** `WorkOrder` collaborates with `Quotation`. `ChatSession` is transient. New cards:
@@ -510,7 +529,7 @@ The PNG mockups are not edited. When they conflict with this document, the follo
 | Work orders | Prices, VAT, advance, balance and manufacturing specifications. "Generar O.T." is performed by the **Operador** from this screen (list of approved quotations without an active O.T.). "Conciliación" menu entry. Manual "Registrar en Siigo" (now Odoo) action (it happens on export). Edit only for "Pendiente" O.T.s. |
 | Export Siigo (now "Exportación a Odoo") | The rows are **work orders** (no amounts). Ignore steps 3–4 (manual load confirmation with a Siigo reference; there is none for Odoo either). Generating the batch moves the O.T.s to "Registrada en Odoo". Two tabs: "Pendientes de exportar" (the queue, with selection kept across pages and filters) and "Lotes exportados" (each batch with date, user and O.T.s; its file can be downloaded again with the warning that importing it again in Odoo duplicates the sale orders; an O.T. annulled after export is flagged "Anulada después de exportar"). Menu entry and title "Exportación a Odoo" (route `/exportacion-odoo`). |
 | Catalog | "Precios comerciales" subtitle and "Lista vigente" filter (no official prices). The internal historical range column is kept, visible to internal users only. |
-| Other views | Reconciliation screen, risk concentration alert, "Cambio de precio" log example, and dashboard items about reconciliation. |
+| Other views | Reconciliation screen, risk concentration alert, "Cambio de precio" log example, and dashboard items about reconciliation. The "Bitácora de actividad" view is kept, plus filters by result and module, the field-by-field detail and an "Exportar a Excel" button; "Evidencia" links become links to the related record. |
 | Backups | Kept, plus a "Respaldar ahora" button and a "Verificar" action per backup. |
 
 ### 5.5 Relational database model
@@ -624,7 +643,7 @@ deployed. See [3.5](#35-no-company-server-backups-and-deployment).
 | 1 | ~~Isolated restore environment (sandbox).~~ **Resolved (6b):** temporary database on the same server (see [3.5](#35-no-company-server-backups-and-deployment)). | Done |
 | 2 | ~~Siigo Pyme flat-file format.~~ **Resolved:** Odoo Community 20 replaces Siigo Pyme; the file is Odoo's sale order import (`.xlsx`, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). Manual import test in Odoo 20 Community: **passed** (November 2026); Odoo also offers to create the customers and products that do not exist yet. | Done |
 | 3 | ~~Docker setup and development workflow.~~ Done: see the root `README.md`. | Done |
-| 4 | Dashboard, weekly report and audit log screens. | During development |
+| 4 | Dashboard and weekly report screens (the activity log screen is done, see [3.3](#33-screens-defined-later)). | During development |
 | 5 | ~~Screenshots for the WhatsApp import.~~ **Resolved (6c):** out of scope for now; `.txt`, `.md` and the iPhone `.zip` are supported. | Done |
 | 6 | Postman collection for the API (can be imported from the OpenAPI schema at `/api/schema/`). | Later |
 | 8 | Dispatch-date estimation options: let the user choose the history window (today fixed at 365 days) and evaluate other estimators besides the median (e.g. percentiles, weighting recent dispatches). | Later |

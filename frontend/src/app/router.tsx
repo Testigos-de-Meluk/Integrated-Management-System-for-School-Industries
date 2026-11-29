@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 
 import { AppLayout } from "@/app/AppLayout";
 import { RequireAuth, RequirePermission } from "@/app/guards";
+import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { BackupsPage } from "@/features/backups/BackupsPage";
 import { PriceHistoryPage } from "@/features/price-history/PriceHistoryPage";
@@ -107,6 +108,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="BACKUP_MANAGE">
             <BackupsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "/bitacora",
+        element: (
+          <RequirePermission permission="AUDIT_LOG_VIEW">
+            <AuditLogPage />
           </RequirePermission>
         ),
       },

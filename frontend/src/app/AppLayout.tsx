@@ -24,6 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/exportacion-odoo", label: "Exportación a Odoo", permission: "EXPORT_QUEUE_MANAGE" },
   { to: "/historial-precios", label: "Historial de precios", permission: "PRICE_HISTORY_IMPORT" },
   { to: "/respaldos", label: "Respaldos", permission: "BACKUP_MANAGE" },
+  { to: "/bitacora", label: "Bitácora", permission: "AUDIT_LOG_VIEW" },
   { to: "/cuentas", label: "Cuentas y permisos", permission: "USER_MANAGE" },
 ];
 

@@ -14,14 +14,16 @@ from modules.shared_kernel.infrastructure.security.bcrypt_password_hasher import
 )
 from modules.user_accounts.application.account_access_service import AccountAccessService
 from modules.user_accounts.application.administrator_directory_service import (
+    AccountNamesService,
     AdministratorDirectoryService,
 )
 from modules.user_accounts.application.user_account_service import UserAccountService
 from modules.user_accounts.ports.inbound.account_access import AccountAccess
+from modules.user_accounts.ports.inbound.account_names import AccountNames
 from modules.user_accounts.ports.inbound.administrator_directory import AdministratorDirectory
 from modules.user_accounts.ports.inbound.user_account_use_cases import UserAccountUseCases
 
-from .persistence.administrator_emails import DjangoAdministratorEmails
+from .persistence.administrator_emails import DjangoAccountNames, DjangoAdministratorEmails
 from .persistence.cache_unknown_email_attempts import CacheUnknownEmailAttemptStore
 from .persistence.django_user_repository import DjangoUserRepository
 
@@ -55,3 +57,9 @@ def user_account_use_cases() -> UserAccountUseCases:
 def administrator_directory() -> AdministratorDirectory:
     """Port offered to other modules (backups) to email the administrators."""
     return AdministratorDirectoryService(DjangoAdministratorEmails())
+
+
+@lru_cache(maxsize=1)
+def account_names() -> AccountNames:
+    """Port offered to other modules (the activity log) to show users' names."""
+    return AccountNamesService(DjangoAccountNames())

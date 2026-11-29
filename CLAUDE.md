@@ -355,6 +355,17 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   add confirmed WhatsApp samples of other products (port `ImportedPriceHistory`, adapter
   `WhatsAppPriceHistory` over `price_history.ConfirmedPriceSamples`). Samples never change the
   catalog. Frontend `/historial-precios` (menu "Historial de precios"); `http.ts` sends `FormData`.
+- **Activity log screen (done; Cristofer):** read side in the shared kernel (the log belongs there):
+  `AuditLog` inbound port → `AuditLogService` → `DjangoAuditReader`, `XlsxAuditSpreadsheet` and
+  `ActorNames` (adapter over the new `user_accounts.AccountNames` inbound port; the composition root
+  `shared_kernel.infrastructure.audit.api.audit_log()` imports user accounts lazily). API
+  `/api/audit-log/` (list with filters `occurred_from/to`, `user_id`, `action`, `entity_type`,
+  `result`, `text`; newest first), `options/`, `export/` (xlsx, max 5,000 rows, audited as
+  EXPORTED entity `AuditLog`), `<id>/` (old/new values). `AUDIT_LOG_VIEW` (Administrador,
+  Superadministrador); viewing is not audited. Spanish labels and references in
+  `shared_kernel.domain.audit_labels`; `targeted_account` marks LOGIN_FAILED / ACCOUNT_LOCKED rows
+  with a USER actor ("Cuenta afectada"). Frontend `/bitacora` (menu "Bitácora"), opens on the
+  last 7 days.
 - Patterns required by NFR-05-01: Factory (`Entity.register`), Singleton (`lru_cache`
   composition roots, `event_bus`), Observer (events), Strategy (price estimators, dispatch-date
   estimator, export file formatter, backup storage, price-sample sources).
@@ -383,7 +394,7 @@ The first push/PR happens when the user decides (first release with several modu
   or OCR.
 - **AI in production**: verified in Docker with OpenCode Go (development only); switch to a
   pay-as-you-go provider (OpenCode Zen or OpenRouter) before any real deployment.
-- Dashboard, weekly report and audit-log screens: define during development.
+- Dashboard and weekly report screens: next (the activity log screen is done).
 - **Production settings module** (`config/settings/prod.py`, before any real deployment; audit
   N-01…N-03): refuse to start without `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY` and `BACKUP_ENCRYPTION_KEY`
   (today all three are silently derived from `SECRET_KEY`), `DEBUG=False`, `REFRESH_COOKIE_SECURE=True`, hide
@@ -398,8 +409,6 @@ The first push/PR happens when the user decides (first release with several modu
   `SELECT, INSERT` on `audit_entry` (no UPDATE / DELETE / TRUNCATE / ALTER). The restore (6b)
   creates, renames and drops databases: run it with the owner role (e.g. a separate worker). Migration `0003`
   (`REVOKE … FROM PUBLIC`) is harmless but does not provide this.
-- Audit-log screen: a `LOGIN_FAILED` / `ACCOUNT_LOCKED` row with a USER actor means "this account
-  was targeted", not that its owner acted; make that clear in the UI.
 - Frontend bundle > 500 kB: split by route later.
 - **Dispatch-date estimation options** (later; corrections open item 8): let the user choose the
   history window (fixed at 365 days today) and evaluate estimators besides the median.
