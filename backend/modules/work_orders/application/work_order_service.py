@@ -209,7 +209,7 @@ class WorkOrderService(WorkOrderManagement):
         actor.require(Permission.WORK_ORDER_MANAGE)
         order = self._get_or_fail(work_order_id)
         before = order.snapshot()
-        order.cancel(reason)
+        order.cancel(reason, self._now())
         self._repository.update(order)
         self._log(AuditAction.CANCELLED, actor, order, before, order.cancellation_reason)
         self._events.publish(

@@ -76,8 +76,8 @@ Rules (1, 2, 3 and 5 enforced by import-linter contracts in `backend/pyproject.t
 5. Use cases receive and return DTOs, never entities. REST adapters import ports, never a domain.
 
 Modules: `shared_kernel`, `authentication`, `user_accounts`, `products`, `customers`, `chatbot`,
-`quotations`, `work_orders`, `accounting_export`, `backups`, `price_history`. Names follow the
-architecture diagram (+ `price_history`, new).
+`quotations`, `work_orders`, `accounting_export`, `backups`, `price_history`, `reports`. Names follow
+the architecture diagram (+ `price_history` and `reports`, new).
 
 ### Module template
 
@@ -366,6 +366,21 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `shared_kernel.domain.audit_labels`; `targeted_account` marks LOGIN_FAILED / ACCOUNT_LOCKED rows
   with a USER actor ("Cuenta afectada"). Frontend `/bitacora` (menu "Bitácora"), opens on the
   last 7 days.
+- **Home dashboard and weekly report (done; Andrés):** new read-only module `reports` (no tables):
+  `ReportsService` implements `HomeDashboard` and `WeeklyReports` and calls other modules' inbound
+  ports directly: new `quotations.QuotationIndicators`, `work_orders.WorkOrderIndicators`,
+  `backups.BackupIndicators`, `price_history.PriceHistoryIndicators` (each over a small read-only
+  outbound port / ORM adapter), plus `AuditLog`, `WorkOrderManagement.available_quotations` and
+  `AdministratorDirectory`. API `/api/reports/dashboard/` (any user; each section is null without
+  its permission: quotations `QUOTATION_MANAGE`, work orders `WORK_ORDER_MANAGE`, export
+  `EXPORT_QUEUE_MANAGE`, WhatsApp `PRICE_HISTORY_IMPORT`, backup `BACKUP_MANAGE`, activity
+  `AUDIT_LOG_VIEW`, week card `REPORT_VIEW`), `weekly/?week=` and `weekly/pdf/?week=` (new
+  permission `REPORT_VIEW`, Administrador and Superadministrador; Monday–Sunday Bogotá, no future
+  weeks). Celery Beat `send_weekly_report` Mondays 07:00 (last week's PDF to the active
+  administrators). New timestamps `Quotation.rejected_at`, `WorkOrder.registered_at`,
+  `WorkOrder.cancelled_at` (empty for older rows). Frontend: new `HomePage` (cards, 5 steps, next 5
+  tasks, week card, recent activity, system status as a small admin-only line) and
+  `/informe-semanal`.
 - Patterns required by NFR-05-01: Factory (`Entity.register`), Singleton (`lru_cache`
   composition roots, `event_bus`), Observer (events), Strategy (price estimators, dispatch-date
   estimator, export file formatter, backup storage, price-sample sources).
@@ -394,7 +409,6 @@ The first push/PR happens when the user decides (first release with several modu
   or OCR.
 - **AI in production**: verified in Docker with OpenCode Go (development only); switch to a
   pay-as-you-go provider (OpenCode Zen or OpenRouter) before any real deployment.
-- Dashboard and weekly report screens: next (the activity log screen is done).
 - **Production settings module** (`config/settings/prod.py`, before any real deployment; audit
   N-01…N-03): refuse to start without `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY` and `BACKUP_ENCRYPTION_KEY`
   (today all three are silently derived from `SECRET_KEY`), `DEBUG=False`, `REFRESH_COOKIE_SECURE=True`, hide

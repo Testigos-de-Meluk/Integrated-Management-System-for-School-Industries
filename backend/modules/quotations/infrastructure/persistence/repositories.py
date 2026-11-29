@@ -77,6 +77,7 @@ def _to_domain(model: QuotationModel) -> Quotation:
         rejection_reason=model.rejection_reason,
         access_key=model.access_key,
         approved_at=model.approved_at,
+        rejected_at=model.rejected_at,
         approved_by_id=model.approved_by_id,
         approved_by_name=model.approved_by_name,
     )
@@ -106,6 +107,7 @@ def _header_fields(quotation: Quotation) -> dict:
         "estimated_total_max": total.max if total else None,
         "final_total": quotation.final_total,
         "approved_at": quotation.approved_at,
+        "rejected_at": quotation.rejected_at,
         "approved_by_id": quotation.approved_by_id,
         "approved_by_name": quotation.approved_by_name,
     }

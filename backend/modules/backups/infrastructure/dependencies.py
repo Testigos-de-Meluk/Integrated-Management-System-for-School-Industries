@@ -8,6 +8,7 @@ from modules.authentication.infrastructure.dependencies import auth_use_cases
 from modules.backups.application.backup_service import BackupService
 from modules.backups.application.restore_service import RestoreService
 from modules.backups.ports.inbound.backup_use_cases import (
+    BackupIndicators,
     BackupInventory,
     BackupRestore,
     RestoreRunner,
@@ -91,3 +92,8 @@ def backup_restore() -> BackupRestore:
 def restore_runner() -> RestoreRunner:
     """Celery tasks of the restore."""
     return restore_service()
+
+
+def backup_indicators() -> BackupIndicators:
+    """For the reports module (home dashboard)."""
+    return backup_service()

@@ -11,14 +11,19 @@ from modules.work_orders.application.exportable_work_orders_service import (
     ExportableWorkOrdersService,
 )
 from modules.work_orders.application.work_order_history_service import WorkOrderHistoryService
+from modules.work_orders.application.work_order_indicators_service import (
+    WorkOrderIndicatorsService,
+)
 from modules.work_orders.application.work_order_service import WorkOrderService
 from modules.work_orders.ports.inbound.exportable_work_orders import ExportableWorkOrders
 from modules.work_orders.ports.inbound.work_order_history import (
     CustomerWorkOrders,
     DispatchHistory,
 )
+from modules.work_orders.ports.inbound.work_order_indicators import WorkOrderIndicators
 from modules.work_orders.ports.inbound.work_order_management import WorkOrderManagement
 
+from .persistence.indicators import DjangoWorkOrderStatistics
 from .persistence.repositories import DjangoWorkOrderNumberGenerator, DjangoWorkOrderRepository
 
 
@@ -53,3 +58,9 @@ def work_order_management() -> WorkOrderManagement:
         events=event_bus,
         audit_logger=DatabaseAuditLogger(),
     )
+
+
+@lru_cache(maxsize=1)
+def work_order_indicators() -> WorkOrderIndicators:
+    """For the reports module (home dashboard and weekly report)."""
+    return WorkOrderIndicatorsService(DjangoWorkOrderStatistics())

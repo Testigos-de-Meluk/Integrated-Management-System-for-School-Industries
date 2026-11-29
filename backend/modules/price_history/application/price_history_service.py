@@ -29,6 +29,7 @@ from modules.price_history.ports.inbound.price_history_use_cases import (
     ExtractionRunner,
     ImportView,
     PriceHistoryImport,
+    PriceHistoryIndicators,
     ReferencePrice,
     ReviewCommand,
     SampleView,
@@ -104,7 +105,9 @@ def read_chat_text(file_name: str, content: bytes) -> tuple[str, str]:
     raise _invalid_file("No se pudo leer el texto del archivo.")
 
 
-class PriceHistoryService(PriceHistoryImport, ExtractionRunner, ConfirmedPriceSamples):
+class PriceHistoryService(
+    PriceHistoryImport, ExtractionRunner, ConfirmedPriceSamples, PriceHistoryIndicators
+):
     def __init__(
         self,
         *,
@@ -242,6 +245,9 @@ class PriceHistoryService(PriceHistoryImport, ExtractionRunner, ConfirmedPriceSa
             batch,
             f"{len(new)} muestras nuevas, {len(candidates) - len(new)} repetidas",
         )
+
+    def pending_review_count(self) -> int:
+        return self._samples.pending_total()
 
     # --- For the price estimator (quotations) --------------------------------------------------
 

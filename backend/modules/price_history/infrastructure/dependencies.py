@@ -7,6 +7,7 @@ from modules.price_history.ports.inbound.price_history_use_cases import (
     ConfirmedPriceSamples,
     ExtractionRunner,
     PriceHistoryImport,
+    PriceHistoryIndicators,
 )
 from modules.products.infrastructure.dependencies import product_catalog
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
@@ -43,4 +44,9 @@ def extraction_runner() -> ExtractionRunner:
 
 def confirmed_price_samples() -> ConfirmedPriceSamples:
     """For the quotations module's price estimator."""
+    return price_history_service()
+
+
+def price_history_indicators() -> PriceHistoryIndicators:
+    """For the reports module (home dashboard)."""
     return price_history_service()

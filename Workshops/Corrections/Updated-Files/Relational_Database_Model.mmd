@@ -176,6 +176,7 @@ erDiagram
         timestamptz approved_at
         uuid approved_by FK
         varchar approved_by_name "Snapshot of the approver's name"
+        timestamptz rejected_at "Nullable; weekly report"
     }
 
     QUOTATION_ITEM {
@@ -202,6 +203,8 @@ erDiagram
         date actual_dispatch_date "Required when moving to RECONCILED (Conciliada); feeds the median"
         work_order_status status "PENDING, REGISTERED_IN_ACCOUNTING (Registrada en Odoo), RECONCILED, CANCELLED"
         text cancellation_reason "Required when cancelling"
+        timestamptz registered_at "Exported to Odoo; nullable"
+        timestamptz cancelled_at "Nullable"
         timestamptz created_at
     }
 

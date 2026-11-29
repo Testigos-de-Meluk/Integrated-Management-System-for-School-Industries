@@ -86,11 +86,31 @@ explicitly what **changes** and what **is kept**.
 | Real dispatch date on the O.T. | FR-02-06, FR-02-23, US 2.40 |
 | Manual backup ("Respaldar ahora") | FR-01-08, US 1.24 |
 | Activity log screen with Excel export | [3.3](#33-screens-defined-later), NFR-08-01, US 1.25 |
+| Home dashboard and weekly report (PDF, Monday email) | [3.3](#33-screens-defined-later), US 1.26, US 1.27 |
 
 ### 3.3 Screens defined later
 
-The Administrador home dashboard and the weekly report are not specified yet. They will be defined
-during development.
+**Home dashboard ("Inicio") and weekly report — defined and implemented (November 2026).** Everything
+below is new (not in the Workshop 1/2 documents or diagrams) and must be **added to the documentation, PDFs
+and diagrams** (US 1.26, US 1.27, permission `REPORT_VIEW`, module `reports`, mockup "Other views").
+
+- **Home for every user**, each section only with its permission (the Operador sees only work orders and
+  export): cards for quotations to review, O.T. pending export to Odoo, O.T. to reconcile, **overdue O.T.**
+  (agreed date passed, not dispatched; not in the mockup), WhatsApp prices to review and **the last
+  backup** (date, integrity, corrupted copies); the process in 5 steps with the number of cases in each
+  (request in the last 7 days → review → generate O.T. → export to Odoo → reconcile); "Lo próximo por
+  resolver" (the 5 oldest tasks: quotations to review, approved quotations without O.T., overdue O.T.,
+  each with its button); "Actividad reciente" (last 5 log entries) for administrators. The "Estado del
+  sistema" block becomes a small line at the bottom, for administrators only.
+- **Weekly report** (Monday to Sunday, Bogotá; `REPORT_VIEW`: Administrador and Superadministrador), as a
+  card on the home ("Ver informe") and a full screen with previous weeks: quotations received, approved,
+  rejected and still pending, approval rate, approved amount (VAT included), average response time
+  (business days from the request to the approval or rejection), O.T. generated, exported, dispatched
+  (on time / late against the agreed date) and annulled, and the 5 most quoted products. **PDF download**
+  and an **automatic email every Monday at 07:00** with last week's PDF to the active Administradores.
+- New timestamps to measure it: `QUOTATION.rejected_at`, `WORK_ORDER.registered_at` (exported) and
+  `WORK_ORDER.cancelled_at`. Records older than this change have them empty, so earlier weeks may show
+  fewer exported or annulled O.T.s than really happened.
 
 **Activity log screen ("Bitácora de actividad") — defined and implemented (November 2026):**
 
@@ -379,6 +399,8 @@ samples keep no personal data (Law 1581 of 2012).
 | **US 1.23** | **New** | *As an Administrador, I want to unlock a locked account so that an employee can work again without waiting.* Criteria: (1) user management shows locked accounts; (2) unlocking resets the counter and `locked_until`; (3) the action is audited; (4) the Operador cannot unlock ("No tiene permisos para realizar esta acción"). |
 | **US 1.24** | **New** | *As an Administrador, I want to run a backup at once so that I can protect the data before a risky change or show the process.* Criteria: (1) the "Respaldar ahora" button starts a backup immediately; (2) it follows the same rules as the scheduled backup (full or differential, encryption, SHA-256, retention); (3) the result appears in the inventory, or the failure email is sent; (4) the action is audited; (5) the Operador cannot run it ("No tiene permisos para realizar esta acción"). |
 | **US 1.25** | **New** | *As an Administrador, I want to consult and export the activity log so that I can trace who did what and keep evidence.* Criteria: (1) only Administrador and Superadministrador see it; nobody can change or delete entries; (2) it opens on the last 7 days and filters by dates, user, action, entity, result and text; (3) the detail shows previous and new values, IP and reason; (4) failed logins show the affected account, not necessarily the author; (5) "Exportar a Excel" downloads the filtered entries (max 5,000) and the export is recorded in the log; (6) the Operador is denied ("No tiene permisos para realizar esta acción"). |
+| **US 1.26** | **New** | *As a system user, I want a home screen with what is pending today so that I know where to start.* Criteria: (1) cards with quotations to review, O.T. to export, O.T. to reconcile and overdue O.T. (and WhatsApp prices and the last backup for administrators); (2) the 5-step process with the cases in each step; (3) the 5 oldest pending tasks with their button; (4) recent activity for administrators; (5) each user sees only what their role allows. |
+| **US 1.27** | **New** | *As an Administrador, I want a weekly report so that I can follow the business.* Criteria: (1) Monday–Sunday week, with previous weeks; (2) quotations by status, approval rate, approved amount and average response time; (3) O.T. generated, exported, dispatched on time / late and annulled; (4) top 5 quoted products; (5) PDF download; (6) every Monday at 07:00 the previous week's PDF is emailed to the active Administradores; (7) the Operador cannot see it. |
 | US 1.13 | **Changed** | The isolated environment is a temporary database; criterion 1.13.5: the final confirmation is only enabled while the successful test is less than 30 minutes old. |
 | US 1.14 | **Changed** | New criteria: 1.14.4 confirming requires typing RESTAURAR; 1.14.5 the Administrador chooses whether to back up the current state first (checked by default); 1.14.6 after the restore every session is closed and the Administradores are emailed; 1.14.7 if the restore fails, production stays as it was. |
 | US 2.7 | **Changed** | Criterion 2.7.3 also accepts products proposed from free text, which must be confirmed by the customer (see US 2.41). |
@@ -419,6 +441,7 @@ This is the `Permission` enumeration (class diagram page 2, table `ROLE_PERMISSI
 | `WORK_ORDER_MANAGE` (generate, edit, cancel, advance status) | ✔ | ✔ | ✔ | Kept |
 | `AUDIT_LOG_VIEW` | ✔ | ✔ | | **New** |
 | `PRICE_HISTORY_IMPORT` | ✔ | ✔ | | **New** |
+| `REPORT_VIEW` (weekly report) | ✔ | ✔ | | **New** |
 
 The Operador needs read access to approved quotations in order to generate an O.T. This read access is part
 of `WORK_ORDER_MANAGE`; it does not grant `QUOTATION_MANAGE`.
@@ -485,6 +508,7 @@ The class diagram file is not regenerated. These are the changes to apply when i
 | 10 · Export queue | The queue holds **work orders**: `ProcessingQueueEntry.workOrder: WorkOrder`, `QueueFilter.orderId` is the O.T. number, `OrderFileFormatter.format(workOrders)` (Strategy; `OdooSaleOrderXlsxFormatter` replaces `SiigoLineFormatter`). `ExportBatch.generate()` marks each O.T. as `REGISTERED_IN_ACCOUNTING`. |
 | 11 · `AuditEntry` | Fields as in the new DB model. `AuditAction` adds `DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED`. Add `ActorType {USER, SYSTEM, ANONYMOUS}` and `OperationResult {SUCCESS, FAILURE}`. |
 | 11 · Activity log (new) | Read side in the shared kernel: inbound port `AuditLog` (`search`, `detail`, `filterOptions`, `export`), `AuditLogService`, outbound ports `AuditReader`, `ActorNames` (answered by the user accounts module's `AccountNames` inbound port) and `AuditSpreadsheet` (Excel). |
+| New page · Reports | Module `reports` (read-only): `HomeDashboard` and `WeeklyReports` inbound ports, `ReportsService`, `ReportPdfRenderer` (ReportLab); it reads the new inbound ports `QuotationIndicators`, `WorkOrderIndicators`, `BackupIndicators`, `PriceHistoryIndicators` and the existing `AuditLog`, `WorkOrderManagement` and `AdministratorDirectory`. `Quotation.rejectedAt`, `WorkOrder.registeredAt`, `WorkOrder.cancelledAt`. |
 | New page · Price history import | `PriceImportBatch`, `HistoricalPriceSample`, port `PriceSampleExtractor` (DeepSeek adapter), `PriceSampleRepository`. |
 
 **CRC cards:** `WorkOrder` collaborates with `Quotation`. `ChatSession` is transient. New cards:
@@ -506,6 +530,7 @@ PostgreSQL as the single database.
 | Price history import module | **Added (6c):** REST controllers, `PriceHistoryService`, ports `PriceSampleExtractor` (adapter `AiPriceSampleExtractor` over the shared `LanguageModel`), `ImportRepository`, `SampleRepository`, `ExtractionJobs` (Celery); inbound port `ConfirmedPriceSamples` read by the quotations estimator. |
 | Isolated restore environment (sandbox) | **Added (6b):** port `SandboxDatabase`, adapter `TemporaryDatabaseSandbox` (temporary PostgreSQL database); port `DatabaseRestorer`, adapter `SwapDatabaseRestorer` (load into a new database, then swap names); `MaintenanceMode` (shared kernel middleware). |
 | Deployment node | The "application server" is a **cloud virtual machine** (tentatively Azure for Students) running the Docker Compose services, with a reverse proxy that provides HTTPS. Backups go to a local folder of that machine through the `BackupStorage` port. |
+| Reports module | **Added:** an eleventh business module (`reports`) with no tables of its own; it only reads other modules through their inbound ports. Celery Beat sends the weekly report on Mondays at 07:00. |
 | Clients | The web clients are a React SPA (see [6.2](#62-frontend)). |
 | Dispatch history | The quotations module reads real dispatches through the work orders inbound port `DispatchHistory` (port `DispatchSamples` in quotations); `MedianDispatchDateEstimator` is the Strategy of FR-02-06. Business days and Colombian holidays live in the shared kernel (`/api/calendar/holidays/` for the screens). |
 | Customer 360 history | The customers module reads quotations (`CustomerQuotations`) and work orders (`CustomerWorkOrders`) through inbound ports; the profile shows them in two tabs, each paginated. |
@@ -544,9 +569,9 @@ The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Update
 | `BACKUP_FILE` | New `kind` (FULL / DIFFERENTIAL), self-reference `base_backup_id`, `last_verified_at` and nullable `created_by` (manual backups). `storage_path` is a path inside the local backup folder. |
 | `RESTORE_PROCESS` | New statuses `CANCELLED` (user declines final confirmation, US 1.14.3) and `FAILED` (restore failed, production intact). `backup_id` is a plain id plus a `backup_file_name` snapshot (the backup may be purged later). New `requested_by_name`, `requested_by_role`, `confirmed_at`, `with_safety_backup`, `safety_backup_file_name`, `failure_detail`. Rows survive restores. |
 | `COMMERCIAL_NOTE` | New `updated_by`. |
-| `QUOTATION` | New `quotation_number` (`COT-YYYYMMDD-NNNNN`), `final_total`, `approved_at`, `approved_by` (plus an `approved_by_name` snapshot). The stored estimated and final totals let the review tray filter by amount (US 2.26.4). |
+| `QUOTATION` | New `rejected_at` (weekly report). New `quotation_number` (`COT-YYYYMMDD-NNNNN`), `final_total`, `approved_at`, `approved_by` (plus an `approved_by_name` snapshot). The stored estimated and final totals let the review tray filter by amount (US 2.26.4). |
 | `QUOTATION_ITEM` | New `final_unit_price`. |
-| `WORK_ORDER` | Status `REGISTERED_IN_SIIGO` becomes the neutral `REGISTERED_IN_ACCOUNTING` ("Registrada en Odoo"). `order_number` becomes `varchar` `OT-YYYYMMDD-NNNNN`. New `quotation_approved_at` (snapshot used for the dispatch lead time). New `quotation_id` (FK, not null; **unique among non-cancelled O.T.s**, a partial unique index) and `actual_dispatch_date`. |
+| `WORK_ORDER` | New `registered_at` (exported) and `cancelled_at` (weekly report). Status `REGISTERED_IN_SIIGO` becomes the neutral `REGISTERED_IN_ACCOUNTING` ("Registrada en Odoo"). `order_number` becomes `varchar` `OT-YYYYMMDD-NNNNN`. New `quotation_approved_at` (snapshot used for the dispatch lead time). New `quotation_id` (FK, not null; **unique among non-cancelled O.T.s**, a partial unique index) and `actual_dispatch_date`. |
 | `PROCESSING_QUEUE_ENTRY` | `quotation_id` → **`work_order_id`** (FK, unique). Status adds `WITHDRAWN` ("Retirada": annulled before export); new `withdrawn_at` and `exported_at`. |
 | `EXPORT_BATCH` | Keeps the generated file (`content` bytea, `content_type`) so it can be downloaded again, plus a `created_by_name` snapshot. `file_name` is `IMSI-Odoo-YYYYMMDD-HHMMSS.xlsx`. |
 | Numbering | One global counter per document type (quotation, work order) that never restarts. |
@@ -643,7 +668,7 @@ deployed. See [3.5](#35-no-company-server-backups-and-deployment).
 | 1 | ~~Isolated restore environment (sandbox).~~ **Resolved (6b):** temporary database on the same server (see [3.5](#35-no-company-server-backups-and-deployment)). | Done |
 | 2 | ~~Siigo Pyme flat-file format.~~ **Resolved:** Odoo Community 20 replaces Siigo Pyme; the file is Odoo's sale order import (`.xlsx`, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). Manual import test in Odoo 20 Community: **passed** (November 2026); Odoo also offers to create the customers and products that do not exist yet. | Done |
 | 3 | ~~Docker setup and development workflow.~~ Done: see the root `README.md`. | Done |
-| 4 | Dashboard and weekly report screens (the activity log screen is done, see [3.3](#33-screens-defined-later)). | During development |
+| 4 | ~~Dashboard, weekly report and audit log screens.~~ **Done** (see [3.3](#33-screens-defined-later)). | Done |
 | 5 | ~~Screenshots for the WhatsApp import.~~ **Resolved (6c):** out of scope for now; `.txt`, `.md` and the iPhone `.zip` are supported. | Done |
 | 6 | Postman collection for the API (can be imported from the OpenAPI schema at `/api/schema/`). | Later |
 | 8 | Dispatch-date estimation options: let the user choose the history window (today fixed at 365 days) and evaluate other estimators besides the median (e.g. percentiles, weighting recent dispatches). | Later |

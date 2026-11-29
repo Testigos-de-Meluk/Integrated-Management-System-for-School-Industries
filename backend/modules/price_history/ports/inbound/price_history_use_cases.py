@@ -117,3 +117,9 @@ class ConfirmedPriceSamples(ABC):
     @abstractmethod
     def references(self, since: date, limit: int) -> list[ReferencePrice]:
         """Recent confirmed samples, at most one per product (AI references)."""
+
+
+class PriceHistoryIndicators(ABC):
+    @abstractmethod
+    def pending_review_count(self) -> int:
+        """Samples waiting for review (home dashboard). No ``Actor``."""

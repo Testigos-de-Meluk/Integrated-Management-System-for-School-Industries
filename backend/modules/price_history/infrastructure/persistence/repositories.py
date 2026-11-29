@@ -158,6 +158,11 @@ class DjangoSampleRepository(SampleRepository):
             r["batch_id"]: SampleCounts(r["pending"], r["confirmed"], r["discarded"]) for r in rows
         }
 
+    def pending_total(self) -> int:
+        return HistoricalPriceSampleModel.objects.filter(
+            status=HistoricalPriceSampleModel.Status.PENDING_REVIEW
+        ).count()
+
     def confirmed_unit_prices(self, product_id: UUID, since: date) -> list[Decimal]:
         return list(
             HistoricalPriceSampleModel.objects.filter(

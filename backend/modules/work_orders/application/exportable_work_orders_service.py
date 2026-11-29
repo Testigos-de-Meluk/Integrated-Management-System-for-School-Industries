@@ -1,5 +1,7 @@
 """Implements ``ExportableWorkOrders``: what the accounting export module reads and changes."""
 
+from collections.abc import Callable
+from datetime import UTC, datetime
 from uuid import UUID
 
 from modules.shared_kernel.domain.audit import AuditAction, AuditRecord
@@ -37,9 +39,15 @@ def exportable_view(order: WorkOrder) -> ExportableWorkOrderView:
 
 
 class ExportableWorkOrdersService(ExportableWorkOrders):
-    def __init__(self, repository: WorkOrderRepository, audit_logger: AuditLogger) -> None:
+    def __init__(
+        self,
+        repository: WorkOrderRepository,
+        audit_logger: AuditLogger,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
         self._repository = repository
         self._audit = audit_logger
+        self._now = clock
 
     def search_among(
         self, work_order_ids: frozenset[UUID], filters: ExportFilters, page_request: PageRequest
@@ -65,7 +73,7 @@ class ExportableWorkOrdersService(ExportableWorkOrders):
             raise WorkOrdersNotPending(not_pending or ["(orden inexistente)"])
         for order in orders:
             before = order.snapshot()
-            order.mark_registered_in_accounting()
+            order.mark_registered_in_accounting(self._now())
             self._repository.update(order)
             self._audit.log(
                 AuditRecord(

@@ -48,6 +48,7 @@ BUSINESS_MODULES = [
     "accounting_export",
     "backups",
     "price_history",
+    "reports",
 ]
 
 INSTALLED_APPS = [
@@ -223,6 +224,11 @@ CELERY_BEAT_SCHEDULE: dict = {
         "schedule": crontab(minute="*/15"),
     },
     # FR-01-08 (step 6a): every backup is verified once a week, Sunday 19:00.
+    # Weekly report: last week's PDF to the Administradores, Mondays 07:00 (Bogotá).
+    "reports-send-weekly": {
+        "task": "modules.reports.infrastructure.tasks.send_weekly_report",
+        "schedule": crontab(hour=7, minute=0, day_of_week=1),
+    },
     "backups-verify-all": {
         "task": "modules.backups.infrastructure.tasks.verify_all_backups",
         "schedule": crontab(hour=19, minute=0, day_of_week=0),

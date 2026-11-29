@@ -106,6 +106,9 @@ class WorkOrder:
     #: Snapshot of the source quotation's approval: the dispatch lead time is measured from it
     #: (FR-02-06). ``None`` only for O.T.s generated before step 5b.
     quotation_approved_at: datetime | None = None
+    #: When it was exported (moved to "Registrada en Odoo") and when it was annulled: weekly report.
+    registered_at: datetime | None = None
+    cancelled_at: datetime | None = None
     id: UUID = field(default_factory=uuid4)
 
     # --- Factory (FR-02-20) -------------------------------------------------------------------
@@ -174,13 +177,14 @@ class WorkOrder:
         self.customer = customer
         self.items = items
 
-    def mark_registered_in_accounting(self) -> None:
+    def mark_registered_in_accounting(self, now: datetime | None = None) -> None:
         """Called by the export (step 5d), never by a user (FR-02-23 corrected)."""
         if self.status is not WorkOrderStatus.PENDING:
             raise InvalidWorkOrderTransition(
                 "Solo una orden de trabajo Pendiente puede quedar Registrada en Odoo."
             )
         self.status = WorkOrderStatus.REGISTERED_IN_ACCOUNTING
+        self.registered_at = now
 
     def reconcile(self, actual_dispatch_date: date | None, today: date) -> None:
         """US 2.40: Registrada en Odoo → Conciliada, with the real dispatch date."""
@@ -204,12 +208,13 @@ class WorkOrder:
         self.actual_dispatch_date = actual_dispatch_date
         self.status = WorkOrderStatus.RECONCILED
 
-    def cancel(self, reason: str | None) -> None:
+    def cancel(self, reason: str | None, now: datetime | None = None) -> None:
         """US 2.39 corrected: from any status except CANCELLED, always with a reason."""
         if self.status is WorkOrderStatus.CANCELLED:
             raise InvalidWorkOrderTransition("La orden de trabajo ya está anulada.")
         self.cancellation_reason = clean_reason(reason)
         self.status = WorkOrderStatus.CANCELLED
+        self.cancelled_at = now
 
     # --- Audit --------------------------------------------------------------------------------
 

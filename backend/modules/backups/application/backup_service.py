@@ -35,8 +35,10 @@ from modules.backups.ports.inbound.backup_use_cases import (
     INTEGRITY_STATUSES,
     BackupContent,
     BackupFilters,
+    BackupIndicators,
     BackupInventory,
     BackupNowResult,
+    BackupStatusView,
     BackupView,
     DownloadResult,
     ScheduledBackups,
@@ -75,7 +77,7 @@ def sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-class BackupService(BackupInventory, ScheduledBackups):
+class BackupService(BackupInventory, ScheduledBackups, BackupIndicators):
     def __init__(
         self,
         *,
@@ -180,6 +182,18 @@ class BackupService(BackupInventory, ScheduledBackups):
             if self._verify(backup, None) is None:
                 corrupted += 1
         return VerificationRun(len(backups), corrupted)
+
+    # --- Reports module ------------------------------------------------------------------------
+
+    def status(self) -> BackupStatusView:
+        backups = self._repository.all()
+        latest = backups[-1] if backups else None
+        return BackupStatusView(
+            latest_file_name=latest.file_name if latest else None,
+            latest_created_at=latest.created_at if latest else None,
+            latest_integrity=latest.integrity_status.value if latest else None,
+            corrupted=sum(b.integrity_status is IntegrityStatus.CORRUPTED for b in backups),
+        )
 
     # --- Used by the restore (same module) ------------------------------------------------------
 

@@ -16,6 +16,7 @@ from modules.quotations.application.estimators import (
     StatisticalPriceEstimator,
 )
 from modules.quotations.application.item_proposals import ItemProposer
+from modules.quotations.application.quotation_indicators_service import QuotationIndicatorsService
 from modules.quotations.application.quotation_request_service import QuotationRequestService
 from modules.quotations.application.quotation_review_service import (
     CustomerQuotationsService,
@@ -23,6 +24,7 @@ from modules.quotations.application.quotation_review_service import (
 )
 from modules.quotations.ports.inbound.approved_quotations import ApprovedQuotations
 from modules.quotations.ports.inbound.customer_quotations import CustomerQuotations
+from modules.quotations.ports.inbound.quotation_indicators import QuotationIndicators
 from modules.quotations.ports.inbound.quotation_requests import QuotationRequests
 from modules.quotations.ports.inbound.quotation_review import QuotationReview
 from modules.quotations.ports.outbound.ports import DispatchDateEstimator, PriceEstimator
@@ -40,6 +42,7 @@ from .persistence.repositories import (
     DjangoQuotationNumberGenerator,
     DjangoQuotationRepository,
 )
+from .persistence.statistics import DjangoQuotationStatistics
 from .pricing.cached_estimator import CachedPriceEstimator
 from .pricing.imported_prices import WhatsAppPriceHistory
 
@@ -130,3 +133,9 @@ def approved_quotations() -> ApprovedQuotations:
 def customer_quotations() -> CustomerQuotations:
     """For other modules: the quotations of a customer."""
     return CustomerQuotationsService(DjangoQuotationRepository())
+
+
+@lru_cache(maxsize=1)
+def quotation_indicators() -> QuotationIndicators:
+    """For the reports module (home dashboard and weekly report)."""
+    return QuotationIndicatorsService(DjangoQuotationStatistics())

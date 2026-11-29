@@ -46,6 +46,7 @@ class QuotationModel(models.Model):
     approved_at = models.DateTimeField(null=True, blank=True)
     approved_by_id = models.UUIDField(null=True, blank=True)  # user_accounts: plain UUID
     approved_by_name = models.CharField(max_length=150, blank=True, default="")
+    rejected_at = models.DateTimeField(null=True, blank=True)  # weekly report (response time)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

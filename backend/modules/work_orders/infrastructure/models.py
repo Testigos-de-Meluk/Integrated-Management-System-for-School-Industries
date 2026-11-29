@@ -32,6 +32,8 @@ class WorkOrderModel(models.Model):
     actual_dispatch_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
     cancellation_reason = models.TextField(blank=True, default="")
+    registered_at = models.DateTimeField(null=True, blank=True)  # exported to Odoo
+    cancelled_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField()
     created_by_id = models.UUIDField(null=True, blank=True)  # user_accounts module
     created_by_name = models.CharField(max_length=150, blank=True, default="")

@@ -27,7 +27,8 @@ export type Permission =
   | "EXPORT_QUEUE_MANAGE"
   | "WORK_ORDER_MANAGE"
   | "AUDIT_LOG_VIEW"
-  | "PRICE_HISTORY_IMPORT";
+  | "PRICE_HISTORY_IMPORT"
+  | "REPORT_VIEW";
 
 export type CurrentUser = {
   id: string;

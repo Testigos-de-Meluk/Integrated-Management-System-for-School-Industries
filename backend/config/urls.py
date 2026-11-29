@@ -22,6 +22,7 @@ MODULE_ROUTES = {
     "accounting-export": "accounting_export",
     "backups": "backups",
     "price-history": "price_history",
+    "reports": "reports",
 }
 
 urlpatterns = [

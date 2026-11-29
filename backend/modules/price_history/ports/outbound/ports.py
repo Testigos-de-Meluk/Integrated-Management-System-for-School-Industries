@@ -94,6 +94,9 @@ class SampleRepository(ABC):
     def counts(self, batch_ids: list[UUID]) -> dict[UUID, SampleCounts]: ...
 
     @abstractmethod
+    def pending_total(self) -> int: ...
+
+    @abstractmethod
     def confirmed_unit_prices(self, product_id: UUID, since: date) -> list[Decimal]: ...
 
     @abstractmethod

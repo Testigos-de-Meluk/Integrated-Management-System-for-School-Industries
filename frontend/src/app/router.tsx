@@ -6,6 +6,7 @@ import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { BackupsPage } from "@/features/backups/BackupsPage";
 import { PriceHistoryPage } from "@/features/price-history/PriceHistoryPage";
+import { WeeklyReportPage } from "@/features/reports/WeeklyReportPage";
 import { ExportQueuePage } from "@/features/export-queue/ExportQueuePage";
 import { CustomerProfilePage } from "@/features/customers/CustomerProfilePage";
 import { CustomersPage } from "@/features/customers/CustomersPage";
@@ -108,6 +109,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="BACKUP_MANAGE">
             <BackupsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "/informe-semanal",
+        element: (
+          <RequirePermission permission="REPORT_VIEW">
+            <WeeklyReportPage />
           </RequirePermission>
         ),
       },

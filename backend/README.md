@@ -42,6 +42,7 @@ backend/
 | `accounting_export` | `/api/accounting-export/` | Export queue of work orders and Odoo export batches (sale order import `.xlsx`) | Done (5c queue, 5d batches) |
 | `backups` | `/api/backups/` | Daily encrypted full/differential backups, inventory, verification, download | Done (6a backups, 6b restore with sandbox) |
 | `price_history` | `/api/price-history/` | WhatsApp chat import and review of price samples | Done (6c) |
+| `reports` | `/api/reports/` | Home dashboard and weekly report (read-only, no tables) | Done |
 
 A *Skeleton* module only has its package layout, permission and empty `urlpatterns`: it has no
 endpoint yet. `chatbot` exposes the public side of the assistant; the admin review of quotations

@@ -176,3 +176,20 @@ class RestoreRunner(ABC):
 
     @abstractmethod
     def run_restore(self, process_id: UUID) -> None: ...
+
+
+# --- Indicators for the reports module (home dashboard) ---------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class BackupStatusView:
+    latest_file_name: str | None
+    latest_created_at: datetime | None
+    latest_integrity: str | None
+    corrupted: int
+
+
+class BackupIndicators(ABC):
+    @abstractmethod
+    def status(self) -> BackupStatusView:
+        """The latest backup and how many stored backups are corrupted. No ``Actor``."""
