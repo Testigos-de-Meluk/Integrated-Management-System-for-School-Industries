@@ -334,9 +334,30 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `SYSTEM_RESTORED`), audit RESTORED and email. `CONN_HEALTH_CHECKS` on so connections reconnect
   after the swap. Needs CREATEDB / database owner (dev: superuser). Not testable in pytest (it
   renames whole databases): verified by hand in Docker (November 2026).
+- **WhatsApp price history (6c, done; Carlos):** `price_history` module, API `/api/price-history/`
+  (`PRICE_HISTORY_IMPORT`): `imports/` (GET, POST multipart `file` + optional `date_order` DMY/MDY),
+  `imports/<id>/`, `imports/<id>/samples/?status=`, `samples/<id>/` (PATCH corrections),
+  `samples/<id>/confirm/`, `samples/<id>/discard/`. Upload (in the request, in memory): `.txt`
+  (iPhone `[10/9/26, 10:05:57 AM] Name: text` / Android `9/10/26, 10:05 - Name: text`), iPhone
+  `.zip` (only its `.txt`) or `.md` conversion (`## October 9, 2026` + `[10:05 AM] **Name:** text`),
+  max 5 MB → `parse_chat` (day/month detected if a number > 12, else 400 `DATE_ORDER_REQUIRED` and
+  the screen asks) → `anonymize` (senders → "Empresa" for "Tú"/"You", else "Cliente"; participant
+  names, names after courtesy words/introductions, emails, 10+ digit numbers removed; prices kept)
+  → `build_fragments` (price message + up to 8 earlier messages of the same day) → batch with the
+  file's SHA-256 only (same file again → 409 `ALREADY_IMPORTED`) → Celery
+  `extract_price_samples` (fragments only, after commit) → `AiPriceSampleExtractor` (12 fragments
+  per call) → samples validated, re-anonymized, de-duplicated by `dedupe_key` → READY_FOR_REVIEW /
+  COMPLETED / FAILED. Upload refused with 503 when no AI is configured. Review: match an active
+  product (`ProductPicker`), correct quantity/price, confirm or discard; batch COMPLETED when none
+  pending. Prices VAT included (same as quotations). Estimator chain in quotations:
+  `StatisticalPriceEstimator` → `ImportedHistoryPriceEstimator` (confirmed WhatsApp samples of the
+  product, 730 days, source WHATSAPP "Según historial de WhatsApp") → cached AI, whose references
+  add confirmed WhatsApp samples of other products (port `ImportedPriceHistory`, adapter
+  `WhatsAppPriceHistory` over `price_history.ConfirmedPriceSamples`). Samples never change the
+  catalog. Frontend `/historial-precios` (menu "Historial de precios"); `http.ts` sends `FormData`.
 - Patterns required by NFR-05-01: Factory (`Entity.register`), Singleton (`lru_cache`
   composition roots, `event_bus`), Observer (events), Strategy (price estimators, dispatch-date
-  estimator, export file formatter, backup storage).
+  estimator, export file formatter, backup storage, price-sample sources).
 
 ## Roadmap (implementation order chosen by the user: option D)
 
@@ -348,7 +369,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
 | 3 | Customers and commercial notes | Done |
 | 4 | Chatbot (hybrid assistant) + Quotations | Done (4a public assistant, 4b admin review, 4c AI: free text + AI price estimate) |
 | 5 | Odoo export queue + Work orders | Done (5a work orders + numbering, 5b dispatch median + 360 history, 5c export queue, 5d Odoo export batches) |
-| 6 | Backups + WhatsApp price history import | **In progress**: 6a backups and 6b restore done; next 6c WhatsApp import |
+| 6 | Backups + WhatsApp price history import | Done (6a backups, 6b restore with sandbox, 6c WhatsApp price history) |
 
 The first push/PR happens when the user decides (first release with several modules working).
 
@@ -358,8 +379,8 @@ The first push/PR happens when the user decides (first release with several modu
   (built frontend, reverse proxy with Let's Encrypt HTTPS), real email account, plus the
   production settings module and database roles listed below.
 - **Postman collection** (can be imported from `/api/schema/`): later.
-- **WhatsApp screenshots**: confirm whether the AI provider can read images (else OCR or `.txt`);
-  the WhatsApp samples should also feed `PriceHistory.reference_samples` (AI price references).
+- **WhatsApp screenshots** (6c left them out): only if there is time, with a vision-capable model
+  or OCR.
 - **AI in production**: verified in Docker with OpenCode Go (development only); switch to a
   pay-as-you-go provider (OpenCode Zen or OpenRouter) before any real deployment.
 - Dashboard, weekly report and audit-log screens: define during development.

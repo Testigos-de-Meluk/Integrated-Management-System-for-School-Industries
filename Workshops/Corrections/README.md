@@ -302,6 +302,34 @@ to a catalog product and confirms it, or discards it. Only confirmed samples fee
 when there are not enough recent approved quotations. The original file is deleted after extraction, and
 samples keep no personal data (Law 1581 of 2012).
 
+**Step 6c decisions (November 2026):**
+
+- **Formats:** the `.txt` WhatsApp exports ("Exportar chat" → "Sin archivos"; iPhone
+  `[10/9/26, 10:05:57 AM] Name: text` and Android `9/10/26, 10:05 - Name: text`), the `.zip` an iPhone
+  produces (only its `.txt` is read, in memory) and `.md` conversions of a chat (`## October 9, 2026`
+  headings and `[10:05 AM] **Name:** text`). Maximum 5 MB. **Screenshots are out of scope** for now.
+- **Dates:** the day/month order is detected when some number is greater than 12; otherwise the screen
+  asks the user to choose "día/mes" or "mes/día". An unrecognized file is refused with a clear message.
+- **Personal data (Law 1581):** the file is read in memory and never stored (only its SHA-256, to refuse
+  importing the same file twice). Senders become "Empresa" (who exported the chat, shown as "Tú") or
+  "Cliente"; the participants' names, names after courtesy words or introductions ("Sr.", "Doña",
+  "mi nombre es", "habla"…), emails and phone/ID numbers are removed. Only **fragments around a price**
+  (the price message plus up to 8 earlier messages of the same day) are sent to the AI, never the whole
+  chat. Accepted residual risk: a name written in an unusual way could remain.
+- **Extraction** runs in the background: "Procesando" → "Lista para revisión" (or "Revisada" when nothing
+  new was found) or "Falló" (with the reason, e.g. the AI is not available). The AI's product text is
+  cleaned of names again.
+- **Review:** the Administrador matches each sample to an active catalog product and may correct quantity
+  and unit price before confirming, or discards it ("Descartada" is kept, never deleted). An import is
+  "Revisada" when no sample is pending.
+- **Duplicates:** the same file is refused; a newer export of the same chat skips samples that already
+  exist (same date, text, quantity and price).
+- **Prices include VAT**, like the approved quotations, so they are stored as written.
+- **Use:** confirmed samples never change the catalog. They feed the price range only for products
+  without approved quotations: approved quotations of the product (last year) → its confirmed WhatsApp
+  samples (last **2 years**, same interquartile range; source "Historial de WhatsApp") → the AI, which
+  also uses confirmed WhatsApp samples of other products as references.
+
 ### 4.2 Non-functional requirements
 
 | ID | Status | Change |
@@ -314,13 +342,13 @@ samples keep no personal data (Law 1581 of 2012).
 | NFR-03-01, NFR-03-02 | Kept | — |
 | NFR-04-01 | **Changed** | The system runs on a **cloud virtual machine**, not on the company's local network (the company has no server). The 99 % availability target, automatic restart of the services and maintenance outside business hours are kept. |
 | NFR-04-02 | **Changed** | "transitioning Work Orders to 'Conciliada'" is kept. "Generating Siigo export batches" now means generating **Odoo** export batches; it marks the **work orders** as exported ("Registrada en Odoo"). |
-| NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations vs. WhatsApp samples), the export file formatter and the backup storage (local folder today, cloud later). |
+| NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations → confirmed WhatsApp samples → AI: `StatisticalPriceEstimator`, `ImportedHistoryPriceEstimator`, `AiPriceEstimator`), the export file formatter and the backup storage (local folder today, cloud later). |
 | NFR-05-02 | Kept | — |
 | NFR-06-01 | Kept | — |
 | NFR-06-02 | **Changed** | The accounting system is **Odoo Community 20** (it replaces Siigo Pyme 10.1, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). The export file follows Odoo's sale order import: an **`.xlsx`** workbook whose row 1 holds Odoo's technical field names, one row per item. CSV/TXT and the UTF-8 encoding rule no longer apply (Excel files carry their own encoding). The import into a real Odoo is tested by hand by the team. |
 | NFR-07-01, NFR-07-02 | Kept | — |
 | NFR-08-01 | **Changed** | Implemented by the redesigned `AUDIT_ENTRY` (see [5.5](#55-relational-database-model)). Insert-only is enforced by triggers that reject `UPDATE`, `DELETE` and `TRUNCATE` (implemented), **and**, before any real deployment, by connecting the application with a role that does not own the table and has only `SELECT`/`INSERT` on it (pending: today the development role owns the table and could disable the triggers). |
-| NFR-08-02 | **Changed** | Also applies to WhatsApp imports (original file deleted, no personal data kept in samples). |
+| NFR-08-02 | **Changed** | Also applies to WhatsApp imports: the chat file is never stored (only its SHA-256), names, phones and emails are removed before anything is sent to the AI, and samples keep no personal data (see FR-02-24, step 6c decisions). |
 
 ### 4.3 User stories
 
@@ -352,6 +380,7 @@ samples keep no personal data (Law 1581 of 2012).
 | **US 2.41** | **New** | *As a Potential Customer, I want to describe what I need in my own words so that the assistant proposes the products for me.* Criteria: (1) the free-text field is optional; (2) the AI returns a proposed list of active catalog products and quantities; (3) nothing is added until the customer confirms; (4) unrecognized or inactive products are reported as unavailable; (5) if the AI fails, the customer can continue with the structured form; (6) the text is not stored. |
 | **US 2.42** | **New** | *As an Administrador, I want to upload an exported WhatsApp chat so that past prices feed the price estimator.* Criteria: (1) accepts `.txt` and images; (2) the AI extracts candidate samples (product text, quantity, unit price, date); (3) the batch shows its processing status; (4) extraction failures are reported without creating samples; (5) the original file is deleted after extraction; (6) the Operador cannot import ("No tiene permisos para realizar esta acción"). |
 | **US 2.43** | **New** | *As an Administrador, I want to review extracted price samples so that only correct data is used.* Criteria: (1) samples appear as pending review; (2) each sample must be matched to a catalog product before confirmation; (3) samples can be confirmed or discarded; (4) only confirmed samples are used by the estimator; (5) every decision is audited. |
+| US 2.42 / 2.43 (6c) | **Changed** | 2.42.1 accepts `.txt`, `.md` and the iPhone `.zip` (no screenshots for now); new 2.42.7: if the chat's dates are ambiguous the user chooses día/mes or mes/día; new 2.42.8: the same file cannot be imported twice. 2.43 also lets the reviewer correct quantity and unit price before confirming. |
 
 All other user stories are **kept**.
 
@@ -455,7 +484,7 @@ PostgreSQL as the single database.
 |---|---|
 | Chatbot Controllers (WebSocket / Django Channels) | **Replaced by REST controllers.** The guided assistant needs no persistent connection. Django Channels is removed. |
 | `Session` + `SessionRepository` + `PostgresSessionRepository` | **Added.** See the note below. |
-| Price history import module | **Added:** controller, `PriceHistoryImportService`, ports `PriceSampleExtractor` and `PriceSampleRepository`, adapter `DeepSeekPriceSampleExtractor`. |
+| Price history import module | **Added (6c):** REST controllers, `PriceHistoryService`, ports `PriceSampleExtractor` (adapter `AiPriceSampleExtractor` over the shared `LanguageModel`), `ImportRepository`, `SampleRepository`, `ExtractionJobs` (Celery); inbound port `ConfirmedPriceSamples` read by the quotations estimator. |
 | Isolated restore environment (sandbox) | **Added (6b):** port `SandboxDatabase`, adapter `TemporaryDatabaseSandbox` (temporary PostgreSQL database); port `DatabaseRestorer`, adapter `SwapDatabaseRestorer` (load into a new database, then swap names); `MaintenanceMode` (shared kernel middleware). |
 | Deployment node | The "application server" is a **cloud virtual machine** (tentatively Azure for Students) running the Docker Compose services, with a reverse proxy that provides HTTPS. Backups go to a local folder of that machine through the `BackupStorage` port. |
 | Clients | The web clients are a React SPA (see [6.2](#62-frontend)). |
@@ -504,8 +533,8 @@ The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Update
 | Numbering | One global counter per document type (quotation, work order) that never restarts. |
 | `SESSION` | `access_token_id` is not stored (the access token carries the session id). Termination reasons add `PASSWORD_CHANGED` and `TOKEN_REUSE` (replayed refresh token). |
 | `TOTP_ENROLLMENT` | The TOTP secret is stored encrypted (Fernet) in `encrypted_secret`; `last_used_step` prevents reusing a code. The QR image is generated on demand, not stored. |
-| `PRICE_IMPORT_BATCH` | **New** table. |
-| `HISTORICAL_PRICE_SAMPLE` | **New** table. |
+| `PRICE_IMPORT_BATCH` | **New** table. `import_source` becomes `chat_format` (TXT / MD; screenshots out of scope); new `file_sha256` (the file itself is never stored), `fragments`, `failure_detail`, `uploaded_by_name`, `finished_at`. |
+| `HISTORICAL_PRICE_SAMPLE` | **New** table. New `dedupe_key` (unique: date, text, quantity, price), `product_code` / `product_name` snapshots, `reviewed_by_name`, `reviewed_at`; CHECK: a confirmed sample has a product. `unit_price` in whole COP, VAT included. |
 | Timestamps | `timestamp` → `timestamptz` everywhere (NFR-08-01 requires the time zone). |
 
 **Why a nullable `user_id` plus `actor_type`?** Some audited actions have no user account behind them: the
@@ -596,7 +625,7 @@ deployed. See [3.5](#35-no-company-server-backups-and-deployment).
 | 2 | ~~Siigo Pyme flat-file format.~~ **Resolved:** Odoo Community 20 replaces Siigo Pyme; the file is Odoo's sale order import (`.xlsx`, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). Manual import test in Odoo 20 Community: **passed** (November 2026); Odoo also offers to create the customers and products that do not exist yet. | Done |
 | 3 | ~~Docker setup and development workflow.~~ Done: see the root `README.md`. | Done |
 | 4 | Dashboard, weekly report and audit log screens. | During development |
-| 5 | Confirm whether the AI provider can read screenshots for WhatsApp import; if not, use OCR before extraction or accept `.txt` only. | Before implementing FR-02-24 |
+| 5 | ~~Screenshots for the WhatsApp import.~~ **Resolved (6c):** out of scope for now; `.txt`, `.md` and the iPhone `.zip` are supported. | Done |
 | 6 | Postman collection for the API (can be imported from the OpenAPI schema at `/api/schema/`). | Later |
 | 8 | Dispatch-date estimation options: let the user choose the history window (today fixed at 365 days) and evaluate other estimators besides the median (e.g. percentiles, weighting recent dispatches). | Later |
 | 9 | Deployment: confirm **Azure for Students** (credit amount and virtual machine size when signing up) or fall back to Oracle Cloud Always Free / a Cloudflare Tunnel from a team laptop; production Compose file (built frontend, reverse proxy with HTTPS), real email account (e.g. Gmail app password or Brevo). | Deployment step |

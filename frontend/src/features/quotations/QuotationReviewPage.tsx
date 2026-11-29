@@ -41,7 +41,7 @@ type Line = {
   quantity: string;
   min: string | null;
   max: string | null;
-  source: "HISTORY" | "AI" | null;
+  source: "HISTORY" | "AI" | "WHATSAPP" | null;
   finalPrice: string;
 };
 
@@ -278,6 +278,9 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                       )}
                       {line.source === "HISTORY" && (
                         <span className="block text-xs text-slate-400">Según su historial</span>
+                      )}
+                      {line.source === "WHATSAPP" && (
+                        <span className="block text-xs text-slate-400">Según historial de WhatsApp</span>
                       )}
                     </td>
                     <td className="py-2 pr-3">

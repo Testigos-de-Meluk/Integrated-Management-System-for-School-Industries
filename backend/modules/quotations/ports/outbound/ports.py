@@ -68,6 +68,18 @@ class PriceHistory(ABC):
         """Recent approved lines of any product, newest first, at most one per product."""
 
 
+class ImportedPriceHistory(ABC):
+    """Confirmed WhatsApp price samples (price history module, FR-02-24). They are used only
+    for products without enough approved quotations and never change the catalog."""
+
+    @abstractmethod
+    def unit_prices(self, product_id: UUID, since: date) -> list[Decimal]: ...
+
+    @abstractmethod
+    def reference_samples(self, since: date, limit: int) -> list[PriceSample]:
+        """At most one per product, newest first (AI references)."""
+
+
 #: (product id, quantity)
 PriceRequest = tuple[UUID, int]
 

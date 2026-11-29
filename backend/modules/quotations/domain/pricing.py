@@ -13,6 +13,7 @@ MIN_SAMPLES_FOR_PERCENTILES = 3
 class PriceSource(StrEnum):
     HISTORY = "HISTORY"  # statistics of this product's own approved prices
     AI = "AI"  # AI estimate based on approved prices of similar products
+    WHATSAPP = "WHATSAPP"  # statistics of this product's confirmed WhatsApp samples (FR-02-24)
 
 
 @dataclass(frozen=True, slots=True)
