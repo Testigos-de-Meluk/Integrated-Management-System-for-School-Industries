@@ -164,13 +164,19 @@ class TemporaryDatabaseSandbox(SandboxDatabase):
 
 
 def _migrate(name: str) -> None:
-    alias = "restore_target"
+    """Migrates the new database through a temporary connection alias, unique per restore.
+
+    Django caches each alias's connection (with its settings) per thread. Removing only the
+    settings left the old connection cached, so the next restore in the same worker connected to
+    the first restore's database, which no longer existed (OperationalError)."""
+    alias = f"restore_target_{secrets.token_hex(4)}"
     connections.databases[alias] = {**_settings(), "NAME": name, "ATOMIC_REQUESTS": False}
     try:
         call_command("migrate", database=alias, interactive=False, verbosity=0)
     finally:
         connections[alias].close()
-        del connections.databases[alias]
+        del connections[alias]  # the cached connection object
+        del connections.databases[alias]  # and its settings
 
 
 def _copy_preserved(target: str) -> None:

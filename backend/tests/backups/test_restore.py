@@ -321,3 +321,23 @@ def test_terminate_all_sessions_closes_every_session(logged_in_client):
     assert auth_use_cases().terminate_all_sessions("SYSTEM_RESTORED") >= 1
     response = admin.get("/api/backups/")
     assert response.status_code == 401 and response.json()["code"] == "SYSTEM_RESTORED"
+
+
+def test_two_restores_in_the_same_worker_migrate_their_own_database(monkeypatch):
+    """Regression: the second restore reused the first one's cached connection, which pointed to
+    a database dropped by the first swap (OperationalError)."""
+    from django.db import connections
+
+    from modules.backups.infrastructure.adapters import restore_tools
+
+    migrated = []
+
+    def fake_migrate(command, database, **options):
+        migrated.append(connections[database].settings_dict["NAME"])
+
+    monkeypatch.setattr(restore_tools, "call_command", fake_migrate)
+    restore_tools._migrate("imsi_restore_first")
+    restore_tools._migrate("imsi_restore_second")
+
+    assert migrated == ["imsi_restore_first", "imsi_restore_second"]
+    assert not [a for a in connections.databases if a.startswith("restore_target")]
