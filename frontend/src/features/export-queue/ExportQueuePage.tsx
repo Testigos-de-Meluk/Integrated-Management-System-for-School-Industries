@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { itemsText } from "@/features/work-orders/WorkOrdersPage";
+import { itemsText } from "@/features/work-orders/format";
 import { ApiError } from "@/shared/api/http";
 import { formatDateOnly } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";

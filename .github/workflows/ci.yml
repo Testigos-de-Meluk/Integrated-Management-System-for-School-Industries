@@ -1,0 +1,128 @@
+# Continuous integration (NFR-05-02): runs on every push and pull request, on every branch.
+# Levels covered here (see docs/testing/test-plan.md): static analysis, unit, integration and API
+# tests of the backend (PostgreSQL 16 + Redis as services), regression of the whole suite, and the
+# static analysis + build of the frontend. Results: the job summary and the "backend-test-results"
+# artifact (JUnit XML + coverage XML/HTML).
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (lint, architecture, tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        # Throwaway database of the CI run: these values are not secrets.
+        env:
+          POSTGRES_DB: imsi
+          POSTGRES_USER: imsi
+          POSTGRES_PASSWORD: imsi-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U imsi -d imsi"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: imsi
+      POSTGRES_USER: imsi
+      POSTGRES_PASSWORD: imsi-ci
+      REDIS_URL: redis://localhost:6379/0
+      BACKUP_DIR: /tmp/imsi-backups
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/*.txt
+
+      # The backup tests run the real tools: pg_dump of the same major version as the server (16)
+      # and xdelta3, as in the backend Docker image.
+      - name: Install pg_dump 16 and xdelta3
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-16 xdelta3
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: pip install -r requirements/dev.txt
+
+      - name: Static analysis (ruff lint)
+        run: ruff check --output-format=github .
+
+      - name: Code format (ruff format)
+        run: ruff format --check .
+
+      - name: Hexagonal architecture contracts (import-linter)
+        run: lint-imports
+
+      - name: Migrations are up to date
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Tests with coverage (gate 90 %, line + branch)
+        run: >-
+          pytest --cov --cov-report=term --cov-report=xml:reports/coverage.xml
+          --cov-report=html:reports/coverage-html --junitxml=reports/junit.xml
+
+      - name: Summary
+        if: always()
+        run: python ../.github/scripts/test_summary.py reports/junit.xml >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/reports/
+          retention-days: 30
+
+  frontend:
+    name: Frontend (lint, type check, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Static analysis (ESLint)
+        run: npm run lint
+
+      - name: Type check and build
+        run: npm run build

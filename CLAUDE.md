@@ -38,7 +38,13 @@ Sources of truth, in order of precedence:
   | Andrés Franco | AFrancoSUNAL | afrancose@unal.edu.co |
   | Carlos Cuervo | carlonox | cjcuervob@gmail.com |
 - **Never** commit `.env` or secrets. Use synthetic data in tests (NFR-05-02).
-- GitHub Actions / CI: postponed (not configured yet).
+- **CI:** GitHub Actions `.github/workflows/ci.yml` on every push / PR (NFR-05-02): backend ruff
+  lint + format, import-linter, migrations check, pytest with coverage (PostgreSQL 16 + Redis
+  services, pg_dump 16 + xdelta3); frontend ESLint (0 warnings), type check, build. Coverage gate
+  **90 % line + branch** (`fail_under`; team decision, NFR-05-02 only asks 70 %; not a correction).
+  Results: job summary + artifact `backend-test-results`. Test plan and results log:
+  `docs/testing/test-plan.md` (levels of the course material *Testing Engineering*); update it with
+  each new test level. The repository is public (user decision).
 
 ## Stack and how to run
 
@@ -48,7 +54,8 @@ Sources of truth, in order of precedence:
 - Everything runs locally with Docker Compose (`docker compose up --build`), see root `README.md`.
   Services: db, redis, mailpit (emails at :8025), backend (:8000), worker, beat, frontend (:5173).
 - Tests: `docker compose exec backend pytest` (always uses `config.settings.test` via `--ds`).
-  Quality: `ruff check .`, `ruff format .`, `lint-imports`. Frontend: `npm run build` (type-checks).
+  Quality: `ruff check .`, `ruff format .`, `lint-imports`. Frontend: `npm run lint` (ESLint 9 flat
+  config, classic React hooks rules: no React Compiler) and `npm run build` (type-checks).
 - API docs: Swagger `/api/docs/`, ReDoc `/api/redoc/`, schema `/api/schema/`.
 - First user: `python manage.py create_superadmin --email … --name …`; recovery:
   `python manage.py reset_password --email … [--reset-authenticator]`.
@@ -401,10 +408,21 @@ The first push/PR happens when the user decides (first release with several modu
 
 ## Pending items — remind the user at the right time
 
+- **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
+  section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
+  Cristofer); 2 frontend unit/component tests (Vitest + React Testing Library); 3 API: Postman
+  collection from `/api/schema/` with Newman in CI + Schemathesis; 4 system: **Playwright** E2E
+  (user choice over Selenium), axe, 1366 × 768, security (Bandit, pip-audit, npm audit, gitleaks,
+  ZAP); 5 stress with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
+  presentation (Thursday 3 December 2026) and before deployment**: Gherkin scenarios from the user
+  story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
+  company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
+  users is still to confirm. Backend today: 317 tests, 94 % line + branch coverage.
+- **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
+  requires Strategy, Factory, Observer, Singleton) for the deliverables.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
   (built frontend, reverse proxy with Let's Encrypt HTTPS), real email account, plus the
   production settings module and database roles listed below.
-- **Postman collection** (can be imported from `/api/schema/`): later.
 - **WhatsApp screenshots** (6c left them out): only if there is time, with a vision-capable model
   or OCR.
 - **AI in production**: verified in Docker with OpenCode Go (development only); switch to a

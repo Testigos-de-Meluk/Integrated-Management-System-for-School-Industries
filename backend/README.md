@@ -140,14 +140,18 @@ docker compose exec backend python manage.py reset_password --email admin@empres
 
 ## Common commands
 
+The same checks run in GitHub Actions on every push (`.github/workflows/ci.yml`); the test plan
+is in `docs/testing/test-plan.md`.
+
 Run them inside the backend container (the project must be running with `docker compose up`):
 
 ```bash
 docker compose exec backend pytest                    # tests
-docker compose exec backend pytest --cov              # tests + coverage
+docker compose exec backend pytest --cov              # tests + coverage (gate: 90 % line + branch)
 docker compose exec backend ruff check .              # lint
 docker compose exec backend ruff format .             # format
 docker compose exec backend lint-imports              # architecture rules
+docker compose exec backend python manage.py makemigrations --check --dry-run   # as in CI
 docker compose exec backend python manage.py makemigrations
 docker compose exec backend python manage.py migrate
 ```

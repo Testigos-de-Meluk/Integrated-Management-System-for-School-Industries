@@ -19,7 +19,7 @@ function useHolidays(year: number | null) {
 }
 
 /** "2026-12-25" → why it is not a business day, or null if it is (or while loading). */
-export function useNonBusinessDayReason(isoDate: string | null | undefined): string | null {
+function useNonBusinessDayReason(isoDate: string | null | undefined): string | null {
   const year = isoDate ? Number(isoDate.slice(0, 4)) : null;
   const { data } = useHolidays(year && year >= 2000 && year <= 2100 ? year : null);
   if (!isoDate || !data) return null;

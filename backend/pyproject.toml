@@ -28,6 +28,13 @@ addopts = "-ra --ds=config.settings.test"
 [tool.coverage.run]
 source = ["modules"]
 omit = ["*/migrations/*"]
+branch = true
+
+[tool.coverage.report]
+# Team gate (above the 70 % of NFR-05-02): the build fails below 90 % line + branch coverage.
+fail_under = 90
+skip_covered = true
+show_missing = true
 
 # --- Import Linter: enforces the hexagonal architecture --------------------------------------
 # Run with:  lint-imports
