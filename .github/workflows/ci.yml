@@ -5,6 +5,9 @@
 # the "backend-test-results" / "frontend-test-results" artifacts (JUnit XML + coverage).
 # API tests (phase 3): Postman/Newman and Schemathesis against the real backend, in the disposable
 # environment of docker-compose.api-tests.yml. Artifact: "api-test-results" (JUnit XML only).
+# Browser tests (phase 4a): Playwright + axe against the whole system, in the disposable
+# environment of docker-compose.e2e.yml. Artifact: "e2e-test-results" (no traces, videos or HTML
+# report: they could show passwords, codes or tokens, and this repository is public).
 name: CI
 
 on:
@@ -18,6 +21,11 @@ on:
         type: choice
         options: ["10", "100"]
         default: "100"
+      browsers:
+        description: "Browser tests (chromium = as on every push; all = also Firefox and WebKit/Safari)"
+        type: choice
+        options: ["chromium", "all"]
+        default: "all"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -194,4 +202,50 @@ jobs:
         with:
           name: api-test-results
           path: api-tests/reports/*.xml
+          retention-days: 30
+
+  # The whole system (built SPA, nginx, API, worker, database, email) used from a real browser.
+  e2e:
+    name: Browser (Playwright, accessibility, screen sizes)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      COMPOSE_FILE: docker-compose.e2e.yml
+      BROWSERS: ${{ inputs.browsers || 'chromium' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the images
+        run: |
+          mkdir -p e2e/reports
+          docker compose --profile tests build
+
+      - name: Browser tests
+        run: |
+          if [ "$BROWSERS" = "all" ]; then
+            docker compose run --rm playwright
+          else
+            docker compose run --rm playwright --project=chromium
+          fi
+
+      # Not the worker's nor Mailpit's: emails can contain the credentials of the synthetic accounts.
+      - name: Backend log
+        if: failure()
+        run: docker compose logs --tail 300 seed backend web
+
+      - name: Summary
+        if: always()
+        run: >-
+          python3 .github/scripts/test_summary.py e2e/reports/playwright-junit.xml
+          --title "Browser tests" --accessibility e2e/reports >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: |
+            e2e/reports/*.xml
+            e2e/reports/*.json
+            e2e/reports/screens/*.png
           retention-days: 30

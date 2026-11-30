@@ -151,7 +151,7 @@ export function BackupsPage() {
 
       <form
         onSubmit={search}
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-7"
+        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7"
       >
         <label className="text-xs text-slate-600">
           Desde

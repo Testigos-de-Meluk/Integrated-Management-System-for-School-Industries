@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -18,28 +18,31 @@ type Values = z.infer<typeof schema>;
 
 /** US 1.19: new password (manual or generated), emailed to the user. */
 export function PasswordModal({ user, onClose }: { user: UserAccount | null; onClose: () => void }) {
+  // Created when the dialog opens, already with its values (see ProductFormModal).
+  return (
+    <Modal open={user !== null} title="Cambiar contraseña" onClose={onClose}>
+      {user && <PasswordForm user={user} onClose={onClose} />}
+    </Modal>
+  );
+}
+
+function PasswordForm({ user, onClose }: { user: UserAccount; onClose: () => void }) {
   const changePassword = useChangePassword();
   const [generalError, setGeneralError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
-    reset,
     setValue,
     watch,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<Values>({ resolver: zodResolver(schema) });
+  } = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { password: "", generate_password: true },
+  });
   const generate = watch("generate_password");
 
-  useEffect(() => {
-    if (user) {
-      reset({ password: "", generate_password: true });
-      setGeneralError(null);
-    }
-  }, [user, reset]);
-
   const onSubmit = async (values: Values) => {
-    if (!user) return;
     try {
       await changePassword.mutateAsync({
         id: user.id,
@@ -53,49 +56,45 @@ export function PasswordModal({ user, onClose }: { user: UserAccount | null; onC
   };
 
   return (
-    <Modal open={user !== null} title="Cambiar contraseña" onClose={onClose}>
-      {user && (
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3 text-sm">
-          <p>
-            Cuenta: <span className="font-medium">{user.full_name}</span> ({user.email})
-          </p>
-          <label className="flex items-center gap-2">
-            <input type="radio" checked={generate} onChange={() => setValue("generate_password", true)} />
-            Generar una contraseña nueva (recomendado)
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="radio" checked={!generate} onChange={() => setValue("generate_password", false)} />
-            Ingresarla manualmente
-          </label>
-          {!generate && (
-            <TextField
-              label="Nueva contraseña"
-              type="password"
-              autoComplete="new-password"
-              hint={PASSWORD_RULE}
-              error={errors.password?.message}
-              {...register("password")}
-            />
-          )}
-          <p className="rounded-md bg-amber-50 p-3 text-amber-900">
-            La nueva contraseña se enviará por correo y se cerrarán las sesiones abiertas de esta
-            cuenta.
-          </p>
-          {generalError && (
-            <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
-              {generalError}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Guardando…" : "Cambiar contraseña"}
-            </Button>
-          </div>
-        </form>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3 text-sm">
+      <p>
+        Cuenta: <span className="font-medium">{user.full_name}</span> ({user.email})
+      </p>
+      <label className="flex items-center gap-2">
+        <input type="radio" checked={generate} onChange={() => setValue("generate_password", true)} />
+        Generar una contraseña nueva (recomendado)
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="radio" checked={!generate} onChange={() => setValue("generate_password", false)} />
+        Ingresarla manualmente
+      </label>
+      {!generate && (
+        <TextField
+          label="Nueva contraseña"
+          type="password"
+          autoComplete="new-password"
+          hint={PASSWORD_RULE}
+          error={errors.password?.message}
+          {...register("password")}
+        />
       )}
-    </Modal>
+      <p className="rounded-md bg-amber-50 p-3 text-amber-900">
+        La nueva contraseña se enviará por correo y se cerrarán las sesiones abiertas de esta
+        cuenta.
+      </p>
+      {generalError && (
+        <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
+          {generalError}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Guardando…" : "Cambiar contraseña"}
+        </Button>
+      </div>
+    </form>
   );
 }

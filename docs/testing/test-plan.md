@@ -30,8 +30,9 @@ and never use the company's real chats or workset.
 | Component (frontend) | Screens and shared components as the user uses them (labels, roles, messages), with the API mocked by MSW | Vitest + React Testing Library + MSW | **Phase 2 — done** |
 | Integration (bottom-up) | Adapters with the real PostgreSQL, Redis, pg_dump, xdelta3; modules through their inbound ports | pytest + pytest-django | Backend done |
 | API | Every endpoint with real sessions: status codes, permissions, error body, pagination | pytest (DRF client); Postman/Newman; Schemathesis | **Phase 3 — done** (functional, regression; response time only as a warning) |
-| System — functional | Whole flows in the browser (quote → review → O.T. → export → reconcile) | Playwright | Phase 4 |
-| System — non-functional | Accessibility, 1366 × 768, security (SAST, dependencies, secrets, DAST) | axe, Playwright, Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | Phase 4 |
+| System — functional | Whole flows in the browser (access, quote → review → O.T. → export → reconcile, permissions, administration, backups) | Playwright | **Phase 4a — done** |
+| System — accessibility and screens | WCAG 2.1 AA, keyboard, 1366 × 768 and 1920 × 1080 (NFR-03-01) | axe, Playwright | **Phase 4a — done** |
+| System — security | SAST, dependencies, secrets, DAST | Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | Phase 4b |
 | System — regression | The whole automated suite on every change | GitHub Actions | **Phase 1 — done** |
 | Stress (load, performance, scalability) | NFR-02-01 and the breaking point | Locust | Phase 5 |
 | Acceptance (user, alpha, beta) | User story criteria from the user's point of view; usability with the company | pytest-bdd (Gherkin) + sessions with the company | Phase 6 — **pending**, see section 7 |
@@ -69,8 +70,8 @@ without an MSW handler fails the test, so nothing reaches a real server).
 | HTTP client and session (`http.ts`, `session.ts`) | 19 | Bearer token, one shared refresh on 401, `REFRESH_CONFLICT` retry, a 429 is never a logout, page-load countdown and give-up, error bodies, file downloads, token only in memory |
 | Guards and shared components | 21 | `RequireAuth`, `RequirePermission`, `SessionBootstrap`, `ReasonDialog`, `ConfirmDialog`, `TextField`, business-day warning, `ProductPicker` |
 | Formats and validation rules | 20 | COP, ranges, dates in Bogotá, password policy (same as the backend), server field errors |
-| Screens | 45 | Login with TOTP (verify, enrollment, expired QR, lockout); `/cotizar` (validation, consent, live estimate, AI proposal, rate limits, email); home per role and weekly report; quotation review (approve, modify with reason, reject, link customer, read-only); work orders (generate, edit, annul with the Odoo warning, reconcile); Odoo export (batch, 409, re-download warning); customers (NIT error, 360°, notes, deactivate); users and products |
-| **Total** | **105** | Coverage 82.6 % of lines of the gated scope (gate 70 %) |
+| Screens | 46 | Login with TOTP (verify, enrollment, expired QR, lockout); `/cotizar` (validation, consent, live estimate, AI proposal, rate limits, email); home per role and weekly report; quotation review (approve, modify with reason, reject, link customer, read-only); work orders (generate, edit, annul with the Odoo warning, reconcile); Odoo export (batch, 409, re-download warning); customers (NIT error, 360°, notes, deactivate); users and products |
+| **Total** | **106** | Coverage 82.6 % of lines of the gated scope (gate 70 %) |
 
 Coverage scope (team decision, option A): `src/shared/**`, `src/app/guards.tsx`,
 `src/features/**/api.ts`, `src/features/**/format.ts` and the password rules. Screens are measured
@@ -104,6 +105,34 @@ backend in the disposable environment of `docker-compose.api-tests.yml` (own in-
   the runners varies). This does not prove NFR-02-01 (20 concurrent users): that is phase 5.
 - Rate limits and the 5-minute access token are relaxed only in this environment; pytest tests the real ones.
 
+### Browser suite (phase 4a, 29 November 2026; Juan Sebastián Gil)
+
+Files and instructions: [`e2e/README.md`](../../e2e/README.md). 17 tests use the **whole** system (built SPA,
+nginx, API, worker, database and email) in the disposable environment of `docker-compose.e2e.yml`,
+with the real login and synthetic data.
+
+| Area | Tests | What they check |
+|---|---:|---|
+| Functional flows | 7 | Access (first and second login, reload, logout, wrong password, one session per user); the whole business flow with three people, its emails and files; the Operador's permissions; accounts, product, customer and activity log; backup, verification and download |
+| Accessibility | 2 | axe with WCAG 2.1 A and AA in 31 views. Critical and serious problems fail; the others are only reported (today there are none of any level) |
+| Keyboard | 2 | Requesting and approving a quotation with the keyboard only; Esc and the return of the focus. In the approval, the date is set directly after reaching its field, because typing it depends on the browser |
+| Screens (NFR-03-01) | 6 | 17 screens with long texts at both sizes: no horizontal scrolling, nothing cut off, controls inside the screen and their box. Public pages, resizing without reloading (3 screens), long dialogs, and one test that proves the check finds each kind of problem |
+
+- **Browsers:** Chromium (Chrome and Edge) on every push; also Firefox and WebKit by hand. The company uses
+  a Mac, so WebKit (Safari's engine) is included. **It runs on Linux and is not Safari itself:** a
+  short check on the real Mac is part of phase 6.
+- **Real sizes:** a 1366 × 768 screen leaves the page 1349 × 633 px (scroll bar, taskbar and browser
+  bars), so that is the tested size. The same is done for 1920 × 1080.
+- **No retries:** a test that only passes the second time hides a problem.
+- **Public reports:** no traces, videos or HTML report; `redact.mjs` removes the secrets of the run from the
+  text reports. Checked with a test that failed on purpose showing a password, an authenticator key, a code and
+  two tokens: none was left.
+- **Left out:** restore (it replaces the database; tested by hand in step 6b), the AI (off) and the HTTPS and
+  HSTS checks (NFR-01-01), which need the deployment. axe finds only part of the accessibility problems.
+- **Open decision:** the focus border of the form fields is visible but light gray, with less contrast than the
+  3:1 of WCAG 1.4.11 (axe does not measure it). Making it darker changes the design of every form, so the team
+  must decide.
+
 ## 3. Entry and exit criteria
 
 - **Entry:** the change builds, migrations are created, the developer ran the module's tests.
@@ -116,7 +145,8 @@ backend in the disposable environment of `docker-compose.api-tests.yml` (own in-
   - frontend: ESLint with zero warnings, 100 % of the Vitest tests pass, **coverage ≥ 70 % of lines**
     of the gated scope (`thresholds` in `frontend/vitest.config.ts`; team decision, phase 2),
     TypeScript type check and production build;
-  - API: every Newman check and every Schemathesis check passes (short run).
+  - API: every Newman check and every Schemathesis check passes (short run);
+  - browser: the 17 tests pass in Chromium, without retries, and axe finds no critical or serious problem.
 
 ## 4. Continuous integration
 
@@ -127,6 +157,7 @@ Workflow `.github/workflows/ci.yml`, on every push to any branch, on pull reques
 | Backend | PostgreSQL 16 + Redis services → pg_dump 16 and xdelta3 → ruff lint → ruff format → import-linter → migrations check → pytest with coverage → summary → artifact |
 | Frontend | Node 22 → `npm ci` → ESLint → Vitest with coverage → type check + build → summary → artifact |
 | API | Build the images → disposable backend → Newman → Schemathesis → summary (with slow requests) → artifact. A separate job because it needs the whole backend running |
+| Browser | Build the images → disposable whole system → Playwright (Chromium) → remove secrets from the reports → summary → artifact |
 
 Run the same checks locally before pushing:
 
@@ -147,7 +178,8 @@ cd frontend; npm run lint; npm run test:coverage; npm run build
 | Same | `junit.xml`, `coverage.xml`, HTML coverage report | Artifact `backend-test-results` (30 days) |
 | Unit / component (frontend) | Totals, failed tests, coverage table | Job summary; artifact `frontend-test-results` (`junit.xml`, HTML and Cobertura coverage) |
 | API | Totals, failed checks, requests over 2 s | Job summary; artifact `api-test-results` (JUnit XML of both tools; the only report kept, because others could include tokens) |
-| System, stress, security (later phases) | Playwright HTML report, Locust report, ZAP and axe reports | Artifacts of their workflows (added with each phase) |
+| Browser, accessibility and screens | Totals, failed tests, axe findings | Job summary; artifact `e2e-test-results` (JUnit, accessibility JSON, 34 screenshots of both sizes) |
+| Stress, security (later phases) | Locust report, ZAP report | Artifacts of their workflows (added with each phase) |
 | Acceptance | Gherkin report + signed acceptance record | Section 7 and `docs/testing/` |
 
 Results log of milestone runs (add a row for each delivery or presentation):
@@ -161,6 +193,8 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | 2026-11-29 | Phase 3, local (Docker) | Schemathesis, first complete run | 4,180 cases, **64 failures** (fixed, see below) | Section 2 |
 | 2026-11-29 | Phase 3, local (Docker) | Schemathesis, short run after the fixes | 4,188 of 4,188 cases passed; session active to the end | Section 2 |
 | 2026-11-29 | Phase 3, local (Docker) | Schemathesis, long run (`MAX_EXAMPLES=100`) | 10,460 of 10,460 cases passed in about 12 minutes | Section 2 |
+| 2026-11-29 | Phase 4a, local (Docker) | Browser tests in Chromium, Firefox and WebKit | 51 of 51 passed (17 per browser) in 3.1 minutes; 31 views per browser without axe findings | Section 2 |
+| 2026-11-29 | Phase 4a, local (Windows) | Frontend unit + component | 106 passed; coverage 82.63 % of lines | Section 2 |
 
 Defects found by the tests (fixed in the same phase, each with a regression test):
 
@@ -175,6 +209,11 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 2026-11-29 | 3 | Schema: `price_source` did not allow `WHATSAPP`, which the API returns since step 6c (found by reviewing the schema) | Added to the two serializers | `test_api_contract.py` |
 | 2026-11-29 | 3 | Schema: `.xlsx`, PDF and backup downloads documented as JSON | Real content type in each view | `test_api_contract.py` |
 | 2026-11-29 | 3 | Schema: the 404 of `POST /api/work-orders/` (unknown quotation or customer) was missing | Documented in the view | `test_api_contract.py` |
+| 2026-11-29 | 4a | The product form reset itself just after opening and erased what was typed at once (lost in 11 of 16 attempts without a pause). The password form had the same pattern | Both forms are created with their values when the dialog opens, without a later reset (0 of 16 lost in the product form) | `administration.spec.ts` (types at once), `usersAndProducts.test.tsx` |
+| 2026-11-29 | 4a | Home: the steps the Operador cannot use looked disabled, but the keyboard could still open them | They are plain text | `HomePage.test.tsx`, `accessibility.spec.ts` |
+| 2026-11-29 | 4a | Accessibility (critical): the quantity and price fields of the WhatsApp price history had no name for screen readers | `aria-label` with the product text | `accessibility.spec.ts` |
+| 2026-11-29 | 4a | Accessibility (serious): the character counter of the notes had too little contrast; the same gray was in four more texts | One shade darker (`slate-500`) | `accessibility.spec.ts` |
+| 2026-11-29 | 4a | Backups at 1366 × 768: the "Limpiar" button stuck out of the filter box (8 px) | Filters in 4 columns (7 only from 1536 px) | `layout.spec.ts` |
 
 ## 6. Phases
 
@@ -183,7 +222,8 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 1 | Base: CI on GitHub Actions, coverage gate, ESLint, this plan | Cristofer | Done |
 | 2 | Frontend unit and component tests (Vitest + React Testing Library + MSW), coverage gate 70 % | Carlos Cuervo | Done |
 | 3 | API: Postman collection by business flow run with Newman, and Schemathesis, both in CI | Andrés Franco | Done |
-| 4 | System: Playwright E2E, accessibility (axe), 1366 × 768, security (Bandit, pip-audit, npm audit, gitleaks, ZAP) | — | Pending |
+| 4a | System: Playwright in the browser, accessibility (axe, keyboard) and screen sizes | Juan Sebastián Gil | Done |
+| 4b | System: security (gitleaks, Bandit, pip-audit, npm audit, OWASP ZAP) | Cristofer Ordoñez | Pending |
 | 5 | Stress: Locust (NFR-02-01, then up to the breaking point) | — | Pending |
 | 6 | Acceptance (section 7) | — | **Pending: defined after the first presentation, before deployment** |
 

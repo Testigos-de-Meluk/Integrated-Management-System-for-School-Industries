@@ -238,3 +238,5 @@ frontend/playwright-report/
 frontend/test-results/
 frontend/reports/
 api-tests/reports/
+e2e/reports/
+e2e/node_modules/

@@ -5,6 +5,7 @@ Usage (from the backend or frontend folder, after the tests ran):
   python test_summary.py reports/junit.xml --title "Frontend tests" \
       --coverage-json reports/coverage/coverage-summary.json
   python test_summary.py reports/newman-junit.xml --title "Newman" --slow-seconds 2
+  python test_summary.py reports/playwright-junit.xml --title "Browser" --accessibility reports
 
 Prints the totals of the JUnit report (every test suite in it), the failed tests and the
 coverage: the coverage.py table (backend) or the Istanbul/V8 summary (frontend).
@@ -56,6 +57,22 @@ def slow_requests(path: Path, limit: float) -> None:
     print()
 
 
+def accessibility(folder: Path) -> None:
+    """axe findings (WCAG 2.1 AA). Critical and serious ones already failed their test."""
+    print("### Accessibility (axe, WCAG 2.1 AA)\n")
+    reports = sorted(folder.glob("accessibility-*.json"))
+    if not reports:
+        print("No accessibility report was produced.\n")
+        return
+    print("| Report | Views checked | Findings |\n|---|---:|---|")
+    for path in reports:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        findings = [f"{f['screen']}: {f['rule']} ({f['impact']})" for f in data["findings"]]
+        name = path.stem.removeprefix("accessibility-")
+        print(f"| {name} | {len(data['checked'])} | {'; '.join(findings) or 'None'} |")
+    print()
+
+
 def coverage_py() -> None:
     result = subprocess.run(
         ["coverage", "report", "--format=markdown"], capture_output=True, text=True, check=False
@@ -84,6 +101,7 @@ def main() -> None:
     parser.add_argument("--coverage-py", action="store_true")
     parser.add_argument("--coverage-json")
     parser.add_argument("--slow-seconds", type=float)
+    parser.add_argument("--accessibility", help="folder with the accessibility-*.json reports")
     args = parser.parse_args()
 
     print(f"## {args.title}\n")
@@ -94,6 +112,8 @@ def main() -> None:
     junit_totals(path)
     if args.slow_seconds:
         slow_requests(path, args.slow_seconds)
+    if args.accessibility:
+        accessibility(Path(args.accessibility))
     if args.coverage_py:
         coverage_py()
     if args.coverage_json:

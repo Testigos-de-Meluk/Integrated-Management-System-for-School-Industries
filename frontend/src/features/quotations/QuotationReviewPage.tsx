@@ -277,10 +277,10 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                         </span>
                       )}
                       {line.source === "HISTORY" && (
-                        <span className="block text-xs text-slate-400">Según su historial</span>
+                        <span className="block text-xs text-slate-500">Según su historial</span>
                       )}
                       {line.source === "WHATSAPP" && (
-                        <span className="block text-xs text-slate-400">Según historial de WhatsApp</span>
+                        <span className="block text-xs text-slate-500">Según historial de WhatsApp</span>
                       )}
                     </td>
                     <td className="py-2 pr-3">

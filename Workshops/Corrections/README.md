@@ -377,6 +377,7 @@ samples keep no personal data (Law 1581 of 2012).
 | NFR-02-01 | Kept | — |
 | NRF-02-02 | **Changed** | ID typo fixed: **NFR-02-02**. "Conversational sessions" means concurrent assistant users; there are no WebSocket sessions (see [6.1](#61-backend)). |
 | NFR-03-01, NFR-03-02 | Kept | — |
+| **NFR-03-03** | **New** | **Accessibility.** *The web interface must meet WCAG 2.1 levels A and AA. The automated pipeline checks the public pages, every step of the login, the main screens and the dialogs, and any critical or serious problem makes it fail. The main flow must be usable with the keyboard only.* Automatic tools find only part of the problems, so they are complemented with keyboard tests. |
 | NFR-04-01 | **Changed** | The system runs on a **cloud virtual machine**, not on the company's local network (the company has no server). The 99 % availability target, automatic restart of the services and maintenance outside business hours are kept. |
 | NFR-04-02 | **Changed** | "transitioning Work Orders to 'Conciliada'" is kept. "Generating Siigo export batches" now means generating **Odoo** export batches; it marks the **work orders** as exported ("Registrada en Odoo"). |
 | NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations → confirmed WhatsApp samples → AI: `StatisticalPriceEstimator`, `ImportedHistoryPriceEstimator`, `AiPriceEstimator`), the export file formatter and the backup storage (local folder today, cloud later). |
@@ -671,7 +672,8 @@ defects found: [`docs/testing/test-plan.md`](../../docs/testing/test-plan.md).
 | Backend unit, integration and API | pytest, pytest-django, pytest-cov |
 | Frontend unit and component | Vitest, React Testing Library, MSW (simulated API) |
 | API against the real system | **Postman + Newman** (business flows and error cases) and **Schemathesis** (requests generated from the OpenAPI schema), in a disposable Docker environment |
-| Planned | Playwright, axe, Bandit, pip-audit, npm audit, gitleaks and OWASP ZAP (system); Locust (stress); pytest-bdd with Gherkin (acceptance) |
+| System in the browser | **Playwright** (Chromium on every push; also Firefox and WebKit, Safari's engine, by hand because the company uses a Mac) and **axe** (accessibility, NFR-03-03), in a disposable Docker environment with the whole system |
+| Planned | Bandit, pip-audit, npm audit, gitleaks and OWASP ZAP (security); Locust (stress); pytest-bdd with Gherkin (acceptance) |
 
 **API behaviour completed with the API tests:** page numbers go up to 1,000,000 (more answers 400);
 every error of the API is JSON, including unknown URLs and unexpected errors; the OpenAPI

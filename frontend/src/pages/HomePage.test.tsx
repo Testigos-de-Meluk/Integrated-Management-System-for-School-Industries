@@ -73,6 +73,10 @@ describe("HomePage: what is pending today, per role", () => {
     expect(screen.queryByText("Reporte de la semana")).not.toBeInTheDocument();
     expect(screen.queryByText("Actividad reciente")).not.toBeInTheDocument();
     expect(screen.getByText("No hay tareas pendientes. ¡Todo al día!")).toBeInTheDocument();
+    // Regression: the steps of other roles were links that the keyboard could still open.
+    expect(screen.getByText("Revisión y aprobación")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Revisión y aprobación/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Exportar a Odoo/ })).toBeInTheDocument();
   });
 
   it("warns about corrupted backups and says when the dashboard cannot load", async () => {

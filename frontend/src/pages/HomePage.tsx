@@ -168,11 +168,19 @@ function Steps({ data }: { data: NonNullable<ReturnType<typeof useDashboard>["da
       <ol className="grid gap-2 sm:grid-cols-5">
         {steps.map((step, index) => (
           <li key={step.label}>
-            <Link to={step.to} className={`block rounded-md border px-3 py-2 text-sm ${step.value === null ? "pointer-events-none border-dashed border-slate-200 text-slate-400" : "border-slate-200 hover:bg-slate-50"}`}>
-              <span className="mr-1 text-xs text-slate-500">{index + 1}.</span>
-              {step.label}
-              {step.value !== null && <span className="ml-1 font-semibold">· {step.value}</span>}
-            </Link>
+            {step.value === null ? (
+              // Another role's step: plain text, so the keyboard cannot open it either.
+              <p className="rounded-md border border-dashed border-slate-200 px-3 py-2 text-sm text-slate-500">
+                <span className="mr-1 text-xs">{index + 1}.</span>
+                {step.label}
+              </p>
+            ) : (
+              <Link to={step.to} className="block rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
+                <span className="mr-1 text-xs text-slate-500">{index + 1}.</span>
+                {step.label}
+                <span className="ml-1 font-semibold">· {step.value}</span>
+              </Link>
+            )}
           </li>
         ))}
       </ol>

@@ -118,6 +118,30 @@ describe("ProductsPage: catalog", () => {
     expect(await within(form).findByText("El código SIL-001 ya se encuentra registrado.")).toBeInTheDocument();
   });
 
+  it("every time it opens, the form starts with its own values and without old errors", async () => {
+    signIn("ADMIN");
+    server.use(
+      http.get("/api/products/", () =>
+        HttpResponse.json(page([{ id: "p1", code: "SIL-001", name: "Silla escolar", unit_of_measure: "Juego", status: "ACTIVE" }])),
+      ),
+    );
+    const { user } = renderPage(<ProductsPage />);
+    await user.click(await screen.findByRole("button", { name: "Editar" }));
+    expect(within(screen.getByRole("dialog")).getByLabelText("Código *")).toHaveValue("SIL-001");
+    expect(within(screen.getByRole("dialog")).getByLabelText("Unidad de medida *")).toHaveValue("Juego");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+
+    await user.click(screen.getByRole("button", { name: "Nuevo producto" }));
+    const form = screen.getByRole("dialog");
+    expect(within(form).getByLabelText("Código *")).toHaveValue("");
+    expect(within(form).getByLabelText("Unidad de medida *")).toHaveValue("Unidad");
+    await user.click(within(form).getByRole("button", { name: "Registrar producto" }));
+    expect(within(form).getAllByText("Este campo es obligatorio.")).toHaveLength(2);
+    await user.click(within(form).getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Nuevo producto" }));
+    expect(within(screen.getByRole("dialog")).queryByText("Este campo es obligatorio.")).not.toBeInTheDocument();
+  });
+
   it("the Operador only consults the catalog", async () => {
     signIn("OPERATOR");
     server.use(

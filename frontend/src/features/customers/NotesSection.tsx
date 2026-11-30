@@ -69,7 +69,7 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
           />
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400">{text.length}/{MAX_LENGTH}</span>
+            <span className="text-xs text-slate-500">{text.length}/{MAX_LENGTH}</span>
             <Button onClick={add} disabled={addNote.isPending}>
               {addNote.isPending ? "Guardando…" : "Agregar nota"}
             </Button>

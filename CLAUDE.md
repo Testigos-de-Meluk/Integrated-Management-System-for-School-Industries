@@ -41,10 +41,11 @@ Sources of truth, in order of precedence:
 - **CI:** GitHub Actions `.github/workflows/ci.yml` on every push / PR (NFR-05-02): backend ruff
   lint + format, import-linter, migrations check, pytest with coverage (PostgreSQL 16 + Redis
   services, pg_dump 16 + xdelta3); frontend ESLint (0 warnings), Vitest with coverage (gate 70 %),
-  type check, build; separate job `api` (Newman + Schemathesis, see "API tests"). Coverage gate
+  type check, build; separate jobs `api` (Newman + Schemathesis, see "API tests")
+  and `e2e` (Playwright, see "Browser tests"). Coverage gate
   **90 % line + branch** (`fail_under`; team decision, NFR-05-02 only asks 70 %; not a correction).
   Results: job summaries + artifacts `backend-test-results` /
-  `frontend-test-results` / `api-test-results`. Test plan and results log:
+  `frontend-test-results` / `api-test-results` / `e2e-test-results`. Test plan and results log:
   `docs/testing/test-plan.md` (levels of the course material *Testing Engineering*); update it with
   each new test level. The repository is public (user decision).
 
@@ -169,6 +170,18 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   JUnit reports are published (the repository is public; others could include tokens). A new
   endpoint must match its schema: declare its success responses and file content types; the shared
   4xx errors and the required token are added by `shared_kernel.infrastructure.api.schema`.
+- **Browser tests (phase 4a, done; Juan Sebastián):** `e2e/` (see its README) +
+  `docker-compose.e2e.yml`, a disposable project (`imsi-e2e`) with the whole system: built SPA (target
+  `web` of `frontend/Dockerfile`) behind nginx, API, worker, Mailpit; Playwright shares nginx's network
+  to open `http://localhost:8080` (secure context). 17 tests, 1 worker, **no retries**; Chromium on
+  push, plus Firefox and WebKit by hand (the company uses a Mac). Always `down -v` first. Accessibility:
+  WCAG 2.1 AA (NFR-03-03, new), critical/serious fail. Layout (NFR-03-01) is measured at 1349 × 633, what
+  a 1366 × 768 screen leaves; new screens go in `tests/screens.ts`. Public reports: never enable
+  traces, videos or the HTML report, never take screenshots of logins or passwords, and pass
+  every new secret through `secret()` (`redact.mjs` removes them). `@playwright/test`,
+  `playwright-core` and the image must have the same version.
+- **Forms in dialogs:** create the form component when the dialog opens, with `defaultValues`. Never
+  `reset()` it in an effect: it erases what the user types in the first milliseconds.
 - **API errors outside DRF** (unknown URL, id that is not a UUID, unexpected error) are JSON through the
   `handler400/404/500` of `config/urls.py` (only with `DEBUG=False`). Pages are limited to `MAX_PAGE`
   (1,000,000): a larger one overflowed the database offset and answered 500.
@@ -432,14 +445,19 @@ The first push/PR happens when the user decides (first release with several modu
 
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
-  Cristofer); 2 frontend unit/component tests (done, Carlos: 105 tests, 82.6 %); 3 API:
-  Newman + Schemathesis (done, Andrés); 4 system: **Playwright** E2E
-  (user choice over Selenium), axe, 1366 × 768, security (Bandit, pip-audit, npm audit, gitleaks,
-  ZAP); 5 stress with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
+  Cristofer); 2 frontend unit/component tests (done, Carlos; 106 tests today, 82.6 %); 3 API:
+  Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
+  (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); **4b security (next;
+  Cristofer)**, decided: gitleaks over the whole history (any real key fails and must be rotated),
+  Bandit (medium/high fail), pip-audit (any), npm audit (high/critical), ZAP passive on push and
+  active by hand (high risk fails), only against a disposable environment; every exception needs a
+  written reason; HTTPS/HSTS (NFR-01-01) are checked in the deployment; 5 stress with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
   presentation (Thursday 3 December 2026) and before deployment**: Gherkin scenarios from the user
   story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
   company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
-  users is still to confirm. Backend today: 340 tests, 94 % line + branch coverage.
+  users is still to confirm; include a short check in Safari on the company's Mac. Backend today: 340 tests, 94 % line + branch coverage.
+- **Focus border of the form fields** (team decision pending): light gray, below the 3:1 contrast of
+  WCAG 1.4.11; making it darker changes the design of every form.
 - **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
   requires Strategy, Factory, Observer, Singleton) for the deliverables.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose

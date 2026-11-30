@@ -288,19 +288,21 @@ function SampleRow({ sample }: { sample: PriceSample }) {
         ) : pending ? (
           <ProductPicker compact label="Producto del catálogo" onPick={(p) => setProduct(p)} />
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-slate-500">—</span>
         )}
       </td>
       <td className="w-28 px-4 py-3">
         {pending ? (
-          <input type="number" min="1" className={inputClass} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+          <input type="number" min="1" aria-label={`Cantidad de ${sample.extracted_product_text}`}
+            className={inputClass} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         ) : (
           sample.quantity
         )}
       </td>
       <td className="w-40 px-4 py-3">
         {pending ? (
-          <input type="number" min="1" className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} />
+          <input type="number" min="1" aria-label={`Precio unitario de ${sample.extracted_product_text}`}
+            className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} />
         ) : (
           formatCOP(sample.unit_price)
         )}

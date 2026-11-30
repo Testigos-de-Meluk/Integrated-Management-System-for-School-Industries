@@ -170,7 +170,7 @@ export function AuditLogPage() {
                       {entry.entity_label}{entry.reference && ` · ${entry.reference}`}
                     </p>
                   </td>
-                  <td className="max-w-xs px-4 py-3 text-slate-700">{entry.reason || <span className="text-slate-400">—</span>}</td>
+                  <td className="max-w-xs px-4 py-3 text-slate-700">{entry.reason || <span className="text-slate-500">—</span>}</td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-xs ${entry.result === "FAILURE" ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800"}`}>
                       {entry.result_label}
