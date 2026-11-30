@@ -66,6 +66,7 @@ Everyday commands:
 | Delete the database and start clean | `docker compose down -v` |
 | Backend tests (coverage gate 90 %) | `docker compose exec backend pytest --cov` |
 | Frontend lint and tests (coverage gate 70 %) | `cd frontend`, then `npm run lint` and `npm run test:coverage` |
+| API tests (Newman and Schemathesis, disposable environment) | See [`api-tests/README.md`](api-tests/README.md) |
 
 Every push runs the same checks in GitHub Actions; the test plan is in
 [`docs/testing/test-plan.md`](docs/testing/test-plan.md).
@@ -102,6 +103,7 @@ Integrated-Management-System-for-School-Industries/
 │   ├── tests/
 │   ├── Dockerfile
 │   └── README.md
+├── api-tests/                  # Postman/Newman collection and Schemathesis (API tests)
 ├── frontend/                   # React + TypeScript + Vite (SPA, client-side rendering)
 │   ├── src/
 │   │   ├── app/                # Providers and router

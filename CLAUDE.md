@@ -41,9 +41,10 @@ Sources of truth, in order of precedence:
 - **CI:** GitHub Actions `.github/workflows/ci.yml` on every push / PR (NFR-05-02): backend ruff
   lint + format, import-linter, migrations check, pytest with coverage (PostgreSQL 16 + Redis
   services, pg_dump 16 + xdelta3); frontend ESLint (0 warnings), Vitest with coverage (gate 70 %),
-  type check, build. Coverage gate
+  type check, build; separate job `api` (Newman + Schemathesis, see "API tests"). Coverage gate
   **90 % line + branch** (`fail_under`; team decision, NFR-05-02 only asks 70 %; not a correction).
-  Results: job summaries + artifacts `backend-test-results` / `frontend-test-results`. Test plan and results log:
+  Results: job summaries + artifacts `backend-test-results` /
+  `frontend-test-results` / `api-test-results`. Test plan and results log:
   `docs/testing/test-plan.md` (levels of the course material *Testing Engineering*); update it with
   each new test level. The repository is public (user decision).
 
@@ -157,6 +158,20 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `NUM_PROXIES` to the real number of reverse proxies in production, never higher.
 - **Tests:** an autouse fixture clears the cache before and after each test (rate-limit counters
   and unknown-email locks live there).
+- **API tests (phase 3, done; Andrés):** `api-tests/` (see its README) + `docker-compose.api-tests.yml`,
+  a disposable project (`imsi-api-tests`: in-memory database, no `.env`, no ports, no AI, no worker,
+  relaxed rate limits, 180-minute token). `seed.py` creates one Superadministrador per tool with
+  random passwords in the `run-data` volume; both tools do the real TOTP login. Always
+  `down -v` first (each account enrolls once). Newman = 57 requests by flow (run in order).
+  Schemathesis excludes backups, logout, the AI proposal and the WhatsApp upload, never changes its own
+  account (`before_call`) and fails if its session closes (`session_stays_open`): never remove that
+  check, without it a closed session looks green. `MAX_EXAMPLES` 10 on push, 100 by hand. Only
+  JUnit reports are published (the repository is public; others could include tokens). A new
+  endpoint must match its schema: declare its success responses and file content types; the shared
+  4xx errors and the required token are added by `shared_kernel.infrastructure.api.schema`.
+- **API errors outside DRF** (unknown URL, id that is not a UUID, unexpected error) are JSON through the
+  `handler400/404/500` of `config/urls.py` (only with `DEBUG=False`). Pages are limited to `MAX_PAGE`
+  (1,000,000): a larger one overflowed the database offset and answered 500.
 - **State transitions** are `POST` actions (`/activate/`, `/deactivate/`, later `/approve/`…).
 - **Customers:** abstract `Customer` with `NaturalPerson` / `LegalEntity` (factory
   `Customer.register`). NIT validated with the DIAN check digit; natural ID 5–15 digits; tax id and
@@ -417,14 +432,14 @@ The first push/PR happens when the user decides (first release with several modu
 
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
-  Cristofer); 2 frontend unit/component tests (done, Carlos: 105 tests, 82.6 %); 3 API: Postman
-  collection from `/api/schema/` with Newman in CI + Schemathesis; 4 system: **Playwright** E2E
+  Cristofer); 2 frontend unit/component tests (done, Carlos: 105 tests, 82.6 %); 3 API:
+  Newman + Schemathesis (done, Andrés); 4 system: **Playwright** E2E
   (user choice over Selenium), axe, 1366 × 768, security (Bandit, pip-audit, npm audit, gitleaks,
   ZAP); 5 stress with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
   presentation (Thursday 3 December 2026) and before deployment**: Gherkin scenarios from the user
   story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
   company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
-  users is still to confirm. Backend today: 317 tests, 94 % line + branch coverage.
+  users is still to confirm. Backend today: 340 tests, 94 % line + branch coverage.
 - **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
   requires Strategy, Factory, Observer, Singleton) for the deliverables.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose

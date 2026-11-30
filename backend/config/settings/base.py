@@ -167,6 +167,12 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/",
     # Separate request/response components, so read-only fields are not required on input.
     "COMPONENT_SPLIT_REQUEST": True,
+    # Standard errors of every operation + required authentication (shared kernel). The first hook
+    # is drf-spectacular's default one (shared enums), which this setting would replace.
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "modules.shared_kernel.infrastructure.api.schema.document_shared_behaviour",
+    ],
     # Explicit names for enums that share a field name across modules (e.g. "status").
     # Products and accounts share the same ACTIVE/INACTIVE set, so they share one enum.
     "ENUM_NAME_OVERRIDES": {

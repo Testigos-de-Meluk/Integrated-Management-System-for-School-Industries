@@ -29,7 +29,7 @@ and never use the company's real chats or workset.
 | Unit | Backend: domain rules without a database, use cases with in-memory fakes. Frontend: HTTP client, session, formats, validation rules | pytest; Vitest | **Done** (frontend: phase 2) |
 | Component (frontend) | Screens and shared components as the user uses them (labels, roles, messages), with the API mocked by MSW | Vitest + React Testing Library + MSW | **Phase 2 — done** |
 | Integration (bottom-up) | Adapters with the real PostgreSQL, Redis, pg_dump, xdelta3; modules through their inbound ports | pytest + pytest-django | Backend done |
-| API | Every endpoint with real sessions: status codes, permissions, error body, pagination | pytest (DRF client); Postman/Newman and Schemathesis in phase 3 | Partly done |
+| API | Every endpoint with real sessions: status codes, permissions, error body, pagination | pytest (DRF client); Postman/Newman; Schemathesis | **Phase 3 — done** (functional, regression; response time only as a warning) |
 | System — functional | Whole flows in the browser (quote → review → O.T. → export → reconcile) | Playwright | Phase 4 |
 | System — non-functional | Accessibility, 1366 × 768, security (SAST, dependencies, secrets, DAST) | axe, Playwright, Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | Phase 4 |
 | System — regression | The whole automated suite on every change | GitHub Actions | **Phase 1 — done** |
@@ -49,14 +49,14 @@ out, and each layer is integrated only after the layer below passed.
 4. **REST API** with real sessions (`logged_in_client(RoleType.X)` in `tests/conftest.py`), which
    also exercises the modules talking to each other through their inbound ports.
 
-### Backend suite today (29 November 2026)
+### Backend suite today (29 November 2026, after phase 3)
 
 | Kind | Tests | Files |
 |---|---:|---|
-| Unit — domain (no database) | 112 | `test_domain.py`, `test_review_domain.py`, `test_chat.py`, `test_dispatch_estimator.py`, `test_business_days.py`, … |
+| Unit — domain (no database) | 113 | `test_domain.py`, `test_review_domain.py`, `test_chat.py`, `test_dispatch_estimator.py`, `test_business_days.py`, … |
 | Unit — use cases with fakes | 76 | `test_service.py`, `test_review_service.py`, `test_ai.py` |
-| Integration and API (PostgreSQL, real tools) | 129 | `test_api.py`, `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
-| **Total** | **317** | Coverage 94 % (line + branch) |
+| Integration and API (PostgreSQL, real tools) | 151 | `test_api.py`, `test_api_contract.py` (phase 3 regressions), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
+| **Total** | **340** | Coverage 94 % (line + branch) |
 
 ### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo)
 
@@ -77,6 +77,33 @@ Coverage scope (team decision, option A): `src/shared/**`, `src/app/guards.tsx`,
 by their component tests and, end to end, by Playwright (phase 4). Not covered yet by component
 tests: backups, WhatsApp price history and activity log screens (their `api.ts` are at 0 %).
 
+### API suite (phase 3, 29 November 2026; Andrés Franco)
+
+Files and instructions: [`api-tests/README.md`](../../api-tests/README.md). Both tools call the **real**
+backend in the disposable environment of `docker-compose.api-tests.yml` (own in-memory database, no
+`.env`, no published ports, no AI, no emails; synthetic accounts with random passwords per run).
+
+| Tool | Scope | What it checks |
+|---|---|---|
+| Postman / Newman | 57 requests, 176 checks, 8 folders in order | Login with a real authenticator code (first access, logout, second login), roles, products, customers, public quotation, review, work order, Odoo export, reconciliation, traceability; 400, 401, 403, 404 and 409 cases; standard error body and no 5xx on every request |
+| Schemathesis | 72 of the 84 operations of `/api/schema/`, reads and writes; about 4,200 cases in the short run | No server error; documented status, content type and body; protected operations reject requests without a valid token |
+
+- **Short run on every push** (10 cases per operation) and **long run by hand** before a delivery (100:
+  Actions → CI → Run workflow).
+- **Left out of Schemathesis:** backups and restore (they create and replace whole databases), logout (it
+  would close the session of the run) and the two operations that need the AI provider (off here).
+  pytest covers them.
+- **A green result must mean something.** In one run Schemathesis changed the password of its own account;
+  IMSI correctly closed its session and the rest of the run only got 401, yet everything looked
+  green. Now the tool never changes its own account, and the `session_stays_open` check fails
+  the run if its session is closed.
+- **Known limit:** Schemathesis warns that some operations mostly get 404 or 400, because generated ids
+  and data rarely match existing records. It is strong on invalid input; Newman and pytest
+  cover the successful paths.
+- **Response time:** a Newman request over 2 s is listed as a warning and never fails CI (the speed of
+  the runners varies). This does not prove NFR-02-01 (20 concurrent users): that is phase 5.
+- Rate limits and the 5-minute access token are relaxed only in this environment; pytest tests the real ones.
+
 ## 3. Entry and exit criteria
 
 - **Entry:** the change builds, migrations are created, the developer ran the module's tests.
@@ -88,7 +115,8 @@ tests: backups, WhatsApp price history and activity log screens (their `api.ts` 
     (94 %) from eroding. It is not a correction to the documents, since the requirement is met;
   - frontend: ESLint with zero warnings, 100 % of the Vitest tests pass, **coverage ≥ 70 % of lines**
     of the gated scope (`thresholds` in `frontend/vitest.config.ts`; team decision, phase 2),
-    TypeScript type check and production build.
+    TypeScript type check and production build;
+  - API: every Newman check and every Schemathesis check passes (short run).
 
 ## 4. Continuous integration
 
@@ -98,6 +126,7 @@ Workflow `.github/workflows/ci.yml`, on every push to any branch, on pull reques
 |---|---|
 | Backend | PostgreSQL 16 + Redis services → pg_dump 16 and xdelta3 → ruff lint → ruff format → import-linter → migrations check → pytest with coverage → summary → artifact |
 | Frontend | Node 22 → `npm ci` → ESLint → Vitest with coverage → type check + build → summary → artifact |
+| API | Build the images → disposable backend → Newman → Schemathesis → summary (with slow requests) → artifact. A separate job because it needs the whole backend running |
 
 Run the same checks locally before pushing:
 
@@ -117,6 +146,7 @@ cd frontend; npm run lint; npm run test:coverage; npm run build
 | Unit / integration / API (backend) | Totals, failed tests, coverage table | Job summary of each run |
 | Same | `junit.xml`, `coverage.xml`, HTML coverage report | Artifact `backend-test-results` (30 days) |
 | Unit / component (frontend) | Totals, failed tests, coverage table | Job summary; artifact `frontend-test-results` (`junit.xml`, HTML and Cobertura coverage) |
+| API | Totals, failed checks, requests over 2 s | Job summary; artifact `api-test-results` (JUnit XML of both tools; the only report kept, because others could include tokens) |
 | System, stress, security (later phases) | Playwright HTML report, Locust report, ZAP and axe reports | Artifacts of their workflows (added with each phase) |
 | Acceptance | Gherkin report + signed acceptance record | Section 7 and `docs/testing/` |
 
@@ -126,6 +156,11 @@ Results log of milestone runs (add a row for each delivery or presentation):
 |---|---|---|---|---|
 | 2026-11-29 | Local run before the first CI push | Backend + frontend checks | 317 passed, 0 failed; coverage 94.03 %; ESLint 0 problems; build OK | This plan (section 2) |
 | 2026-11-29 | Phase 2, local (Windows) and Linux container (`npm ci`, Node 22) | Frontend unit + component | 105 passed, 0 failed; coverage 82.63 % of lines (gate 70 %) | Section 2 |
+| 2026-11-29 | Phase 3, local (Docker) | Backend after the fixes | 340 passed, 0 failed; coverage 94.11 % | Section 2 |
+| 2026-11-29 | Phase 3, local (Docker) | Newman | 57 requests, 176 of 176 checks passed; none over 2 s | Section 2 |
+| 2026-11-29 | Phase 3, local (Docker) | Schemathesis, first complete run | 4,180 cases, **64 failures** (fixed, see below) | Section 2 |
+| 2026-11-29 | Phase 3, local (Docker) | Schemathesis, short run after the fixes | 4,188 of 4,188 cases passed; session active to the end | Section 2 |
+| 2026-11-29 | Phase 3, local (Docker) | Schemathesis, long run (`MAX_EXAMPLES=100`) | 10,460 of 10,460 cases passed in about 12 minutes | Section 2 |
 
 Defects found by the tests (fixed in the same phase, each with a regression test):
 
@@ -133,6 +168,13 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 |---|---|---|---|---|
 | 2026-11-29 | 2 | Export queue said "2 ordenes seleccionadas" / "2 ordenes de trabajo" (missing accent: "órdenes") | Plural written in full in `ExportQueuePage.tsx` | `exportQueue.test.tsx` |
 | 2026-11-29 | 2 | `ProductPicker` listed the catalog on every review/O.T. screen before the user typed 2 letters (needless request) | `useProducts(…, enabled)`; the picker queries only from 2 letters | `ProductPicker.test.tsx` |
+| 2026-11-29 | 3 | A huge page number (`?page=10^18`) overflowed the database offset: **500** in 11 listings, including the public catalog | Page limited to 1,000,000 (API and domain): 400 with a field error | `test_api_contract.py` |
+| 2026-11-29 | 3 | Invalid ids in the URL, unknown URLs and unexpected errors answered Django's **HTML** page instead of the standard JSON error | `handler400`, `handler404` and `handler500` in JSON (with `DEBUG=False`) | `test_api_contract.py` |
+| 2026-11-29 | 3 | The public health check answered 401 when it received the token of a closed session | It no longer reads the token (`authentication_classes([])`) | `test_api_contract.py` |
+| 2026-11-29 | 3 | Schema: almost no operation documented its errors, protected operations showed the token as optional, and the health check was not marked public | drf-spectacular hook `document_shared_behaviour`; the health check is public | `test_api_contract.py` |
+| 2026-11-29 | 3 | Schema: `price_source` did not allow `WHATSAPP`, which the API returns since step 6c (found by reviewing the schema) | Added to the two serializers | `test_api_contract.py` |
+| 2026-11-29 | 3 | Schema: `.xlsx`, PDF and backup downloads documented as JSON | Real content type in each view | `test_api_contract.py` |
+| 2026-11-29 | 3 | Schema: the 404 of `POST /api/work-orders/` (unknown quotation or customer) was missing | Documented in the view | `test_api_contract.py` |
 
 ## 6. Phases
 
@@ -140,7 +182,7 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 |---|---|---|---|
 | 1 | Base: CI on GitHub Actions, coverage gate, ESLint, this plan | Cristofer | Done |
 | 2 | Frontend unit and component tests (Vitest + React Testing Library + MSW), coverage gate 70 % | Carlos Cuervo | Done |
-| 3 | API: Postman collection from `/api/schema/` run with Newman in CI; Schemathesis | — | Pending |
+| 3 | API: Postman collection by business flow run with Newman, and Schemathesis, both in CI | Andrés Franco | Done |
 | 4 | System: Playwright E2E, accessibility (axe), 1366 × 768, security (Bandit, pip-audit, npm audit, gitleaks, ZAP) | — | Pending |
 | 5 | Stress: Locust (NFR-02-01, then up to the breaking point) | — | Pending |
 | 6 | Acceptance (section 7) | — | **Pending: defined after the first presentation, before deployment** |

@@ -127,7 +127,9 @@ class WeeklyReportPdfView(APIView):
         operation_id="reports_weekly_pdf",
         summary="Weekly report as PDF (REPORT_VIEW)",
         parameters=[WeekQuerySerializer],
-        responses={200: OpenApiResponse(OpenApiTypes.BINARY, description="PDF")},
+        responses={
+            (200, "application/pdf"): OpenApiResponse(OpenApiTypes.BINARY, description="PDF")
+        },
     )
     def get(self, request: Request) -> HttpResponse:
         query = WeekQuerySerializer(data=request.query_params)

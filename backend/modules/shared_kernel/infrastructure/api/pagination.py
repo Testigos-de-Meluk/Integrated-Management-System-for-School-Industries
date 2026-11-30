@@ -5,7 +5,12 @@ from typing import Any
 from rest_framework import serializers
 from rest_framework.pagination import PageNumberPagination
 
-from modules.shared_kernel.domain.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, Page
+from modules.shared_kernel.domain.pagination import (
+    DEFAULT_PAGE_SIZE,
+    MAX_PAGE,
+    MAX_PAGE_SIZE,
+    Page,
+)
 
 
 class StandardPagination(PageNumberPagination):
@@ -19,7 +24,7 @@ class StandardPagination(PageNumberPagination):
 class PageQuerySerializer(serializers.Serializer):
     """Common ``page`` / ``page_size`` query parameters. Listing filters extend it."""
 
-    page = serializers.IntegerField(required=False, min_value=1, default=1)
+    page = serializers.IntegerField(required=False, min_value=1, max_value=MAX_PAGE, default=1)
     page_size = serializers.IntegerField(
         required=False, min_value=1, max_value=MAX_PAGE_SIZE, default=DEFAULT_PAGE_SIZE
     )

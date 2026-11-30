@@ -4,6 +4,7 @@ Usage (from the backend or frontend folder, after the tests ran):
   python test_summary.py reports/junit.xml --title "Backend tests" --coverage-py
   python test_summary.py reports/junit.xml --title "Frontend tests" \
       --coverage-json reports/coverage/coverage-summary.json
+  python test_summary.py reports/newman-junit.xml --title "Newman" --slow-seconds 2
 
 Prints the totals of the JUnit report (every test suite in it), the failed tests and the
 coverage: the coverage.py table (backend) or the Istanbul/V8 summary (frontend).
@@ -40,6 +41,21 @@ def junit_totals(path: Path) -> None:
         print()
 
 
+def slow_requests(path: Path, limit: float) -> None:
+    """Newman writes one suite per request. Slow ones are a warning, never a failure."""
+    slow = [
+        (float(suite.get("time", 0)), suite.get("name"))
+        for suite in ET.parse(path).getroot().iter("testsuite")
+        if float(suite.get("time", 0)) > limit
+    ]
+    if not slow:
+        print(f"No request took more than {limit:g} s.\n")
+        return
+    print(f"⚠️ {len(slow)} request(s) took more than {limit:g} s (warning only):\n")
+    print("\n".join(f"- {name}: {seconds:.2f} s" for seconds, name in sorted(slow, reverse=True)))
+    print()
+
+
 def coverage_py() -> None:
     result = subprocess.run(
         ["coverage", "report", "--format=markdown"], capture_output=True, text=True, check=False
@@ -67,6 +83,7 @@ def main() -> None:
     parser.add_argument("--title", default="Tests")
     parser.add_argument("--coverage-py", action="store_true")
     parser.add_argument("--coverage-json")
+    parser.add_argument("--slow-seconds", type=float)
     args = parser.parse_args()
 
     print(f"## {args.title}\n")
@@ -75,6 +92,8 @@ def main() -> None:
         print("No test report was produced (the job failed before the tests).")
         return
     junit_totals(path)
+    if args.slow_seconds:
+        slow_requests(path, args.slow_seconds)
     if args.coverage_py:
         coverage_py()
     if args.coverage_json:

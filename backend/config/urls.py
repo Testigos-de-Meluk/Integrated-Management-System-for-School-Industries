@@ -42,3 +42,9 @@ urlpatterns = [
         for prefix, module in MODULE_ROUTES.items()
     ],
 ]
+
+# JSON instead of Django's HTML error pages.
+_ERRORS = "modules.shared_kernel.infrastructure.api.views"
+handler400 = f"{_ERRORS}.bad_request"
+handler404 = f"{_ERRORS}.not_found"
+handler500 = f"{_ERRORS}.server_error"

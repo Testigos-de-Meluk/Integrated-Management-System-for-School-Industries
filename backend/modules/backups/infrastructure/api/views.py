@@ -88,7 +88,11 @@ class BackupFileView(APIView):
         tags=TAG,
         operation_id="backups_download",
         summary="Downloads the encrypted file as stored, after verifying it (US 1.12)",
-        responses={200: OpenApiResponse(OpenApiTypes.BINARY, description="Respaldo cifrado")},
+        responses={
+            (200, "application/octet-stream"): OpenApiResponse(
+                OpenApiTypes.BINARY, description="Respaldo cifrado"
+            )
+        },
     )
     def get(self, request: Request, backup_id: UUID) -> HttpResponse:
         result = backup_inventory().download(get_current_actor(request), backup_id)

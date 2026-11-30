@@ -43,6 +43,9 @@ def audit_log() -> AuditLog:
     )
 
 
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
 class EntrySerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
     occurred_at = serializers.DateTimeField(read_only=True)
@@ -161,7 +164,7 @@ class AuditExportView(APIView):
         operation_id="audit_log_export",
         summary="Excel of the filtered entries (max 5000); the export itself is audited",
         parameters=[FilterSerializer],
-        responses={200: OpenApiResponse(OpenApiTypes.BINARY, description="Archivo .xlsx")},
+        responses={(200, XLSX): OpenApiResponse(OpenApiTypes.BINARY, description="Archivo .xlsx")},
     )
     def get(self, request: Request) -> HttpResponse:
         query = FilterSerializer(data=request.query_params)

@@ -3,6 +3,8 @@
 # tests of the backend (PostgreSQL 16 + Redis as services), regression of the whole suite, and the
 # static analysis, unit and component tests and build of the frontend. Results: the job summary and
 # the "backend-test-results" / "frontend-test-results" artifacts (JUnit XML + coverage).
+# API tests (phase 3): Postman/Newman and Schemathesis against the real backend, in the disposable
+# environment of docker-compose.api-tests.yml. Artifact: "api-test-results" (JUnit XML only).
 name: CI
 
 on:
@@ -10,6 +12,12 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      schemathesis_examples:
+        description: "Schemathesis cases per operation (10 = short, as on every push; 100 = long)"
+        type: choice
+        options: ["10", "100"]
+        default: "100"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -144,4 +152,46 @@ jobs:
         with:
           name: frontend-test-results
           path: frontend/reports/
+          retention-days: 30
+
+  # A separate job because it needs the whole backend running (API + PostgreSQL + Redis).
+  api:
+    name: API (Postman/Newman, Schemathesis)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      COMPOSE_FILE: docker-compose.api-tests.yml
+      MAX_EXAMPLES: ${{ inputs.schemathesis_examples || '10' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the images
+        run: |
+          mkdir -p api-tests/reports
+          docker compose build backend newman schemathesis
+
+      - name: Business flows and error cases (Postman/Newman)
+        run: docker compose run --rm newman
+
+      # Also when Newman fails: the two tools find different problems.
+      - name: Generated requests against the OpenAPI schema (Schemathesis)
+        if: success() || failure()
+        run: docker compose run --rm schemathesis
+
+      - name: Backend log
+        if: failure()
+        run: docker compose logs --tail 300 seed backend
+
+      - name: Summary
+        if: always()
+        run: |
+          python3 .github/scripts/test_summary.py api-tests/reports/newman-junit.xml             --title "API: Postman/Newman" --slow-seconds 2 >> "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/test_summary.py api-tests/reports/schemathesis-junit.xml             --title "API: Schemathesis" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: api-tests/reports/*.xml
           retention-days: 30

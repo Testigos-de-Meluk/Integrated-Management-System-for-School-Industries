@@ -1,0 +1,117 @@
+# Disposable environment of the API tests (phase 3 of docs/testing/test-plan.md): Postman/Newman
+# and Schemathesis against the REAL backend. Independent of docker-compose.yml: own project name,
+# no .env, no published ports, database and Redis in memory, no AI provider and no Celery worker
+# (emails stay queued and are never sent). Usage: see api-tests/README.md.
+name: imsi-api-tests
+
+x-backend: &backend
+  image: imsi-backend:dev
+  build:
+    context: ./backend
+    target: dev
+  volumes:
+    - ./backend:/app:ro
+    - ./api-tests:/api-tests:ro
+    - run-data:/run-data
+  environment:
+    # Values of a throwaway environment: they are not secrets.
+    DJANGO_SETTINGS_MODULE: config.settings.dev
+    DJANGO_DEBUG: "false"
+    DJANGO_SECRET_KEY: api-tests-only-not-a-secret-0123456789
+    DJANGO_ALLOWED_HOSTS: backend
+    POSTGRES_HOST: db
+    POSTGRES_DB: imsi
+    POSTGRES_USER: imsi
+    POSTGRES_PASSWORD: imsi-api-tests
+    REDIS_URL: redis://redis:6379/0
+    LLM_API_KEY: ""
+    # The real limits and the 5-minute token are covered by pytest; here they would only
+    # interrupt thousands of generated requests.
+    ACCESS_TOKEN_MINUTES: "180"
+    THROTTLE_PUBLIC_CATALOG: 100000/min
+    THROTTLE_PUBLIC_ESTIMATE: 100000/min
+    THROTTLE_PUBLIC_QUOTATION: 100000/min
+    THROTTLE_PUBLIC_DOCUMENT: 100000/min
+    THROTTLE_PUBLIC_PROPOSAL: 100000/min
+    THROTTLE_AUTH_LOGIN: 100000/min
+    THROTTLE_AUTH_CODE: 100000/min
+    THROTTLE_AUTH_REFRESH: 100000/min
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: imsi
+      POSTGRES_USER: imsi
+      POSTGRES_PASSWORD: imsi-api-tests
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U imsi -d imsi"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Migrations + one synthetic Superadministrador per tool, with random passwords that exist only
+  # in the run-data volume.
+  seed:
+    <<: *backend
+    user: root
+    command: sh -c "python manage.py migrate --noinput && python /api-tests/seed.py"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    command: python manage.py runserver --noreload 0.0.0.0:8000
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/health/', headers={'Host': 'backend'}))"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  newman:
+    profiles: ["tests"]
+    build: ./api-tests/postman
+    volumes:
+      - ./api-tests/postman:/collection:ro
+      - ./api-tests/reports:/reports
+      - run-data:/run-data:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  schemathesis:
+    profiles: ["tests"]
+    build: ./api-tests/schemathesis
+    environment:
+      MAX_EXAMPLES: ${MAX_EXAMPLES:-10}
+      SCHEMATHESIS_HOOKS: hooks
+    volumes:
+      - ./api-tests/schemathesis:/work:ro
+      - ./api-tests/reports:/reports
+      - run-data:/run-data:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  run-data:

@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -162,7 +163,9 @@ class QuotationPdfView(APIView):
     @extend_schema(
         tags=TAG,
         summary="PDF: formal once approved, preliminary before",
-        responses={(200, "application/pdf"): OpenApiResponse(description="PDF file")},
+        responses={
+            (200, "application/pdf"): OpenApiResponse(OpenApiTypes.BINARY, description="PDF file")
+        },
     )
     def get(self, request: Request, quotation_id: UUID) -> HttpResponse:
         document = quotation_review().document(get_current_actor(request), quotation_id)

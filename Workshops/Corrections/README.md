@@ -659,6 +659,24 @@ deployed. See [3.5](#35-no-company-server-backups-and-deployment).
   the backend (Django, Celery, PostgreSQL, Redis), which needs a machine that runs processes. Keeping
   everything on one host avoids cross-origin (CORS) setup and SPA routing workarounds.
 
+### 6.4 Testing tools
+
+**New (November 2026).** The documents only name GitHub Actions (NFR-05-02). These tools must be **added
+to the documentation and PDFs** (technology decisions and test sections). Details, results and
+defects found: [`docs/testing/test-plan.md`](../../docs/testing/test-plan.md).
+
+| Level | Tools |
+|---|---|
+| Static analysis | ruff and import-linter (hexagonal architecture rules) in the backend; ESLint and the TypeScript compiler in the frontend |
+| Backend unit, integration and API | pytest, pytest-django, pytest-cov |
+| Frontend unit and component | Vitest, React Testing Library, MSW (simulated API) |
+| API against the real system | **Postman + Newman** (business flows and error cases) and **Schemathesis** (requests generated from the OpenAPI schema), in a disposable Docker environment |
+| Planned | Playwright, axe, Bandit, pip-audit, npm audit, gitleaks and OWASP ZAP (system); Locust (stress); pytest-bdd with Gherkin (acceptance) |
+
+**API behaviour completed with the API tests:** page numbers go up to 1,000,000 (more answers 400);
+every error of the API is JSON, including unknown URLs and unexpected errors; the OpenAPI
+schema documents the standard errors, which operations need a session, and the real type of each file.
+
 ---
 
 ## 7. Open items
@@ -670,7 +688,7 @@ deployed. See [3.5](#35-no-company-server-backups-and-deployment).
 | 3 | ~~Docker setup and development workflow.~~ Done: see the root `README.md`. | Done |
 | 4 | ~~Dashboard, weekly report and audit log screens.~~ **Done** (see [3.3](#33-screens-defined-later)). | Done |
 | 5 | ~~Screenshots for the WhatsApp import.~~ **Resolved (6c):** out of scope for now; `.txt`, `.md` and the iPhone `.zip` are supported. | Done |
-| 6 | Postman collection for the API (can be imported from the OpenAPI schema at `/api/schema/`). | Later |
+| 6 | ~~Postman collection for the API.~~ **Done:** `api-tests/postman/` (see [6.4](#64-testing-tools)). | Done |
 | 8 | Dispatch-date estimation options: let the user choose the history window (today fixed at 365 days) and evaluate other estimators besides the median (e.g. percentiles, weighting recent dispatches). | Later |
 | 9 | Deployment: confirm **Azure for Students** (credit amount and virtual machine size when signing up) or fall back to Oracle Cloud Always Free / a Cloudflare Tunnel from a team laptop; production Compose file (built frontend, reverse proxy with HTTPS), real email account (e.g. Gmail app password or Brevo). | Deployment step |
 | 7 | Production configuration: a settings module that refuses to start without `JWT_SIGNING_KEY` / `TOTP_ENCRYPTION_KEY`, with `DEBUG` off, the refresh cookie `Secure` and `/api/docs/` hidden; and the non-owner database role of NFR-08-01 (security audit 2026-11-26, N-01…N-03). | Before any real deployment |

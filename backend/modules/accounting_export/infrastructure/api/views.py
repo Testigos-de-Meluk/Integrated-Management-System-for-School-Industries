@@ -27,6 +27,8 @@ from .serializers import (
 
 TAG = ["accounting-export"]
 
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
 
 class QueueView(APIView):
     @extend_schema(
@@ -92,7 +94,7 @@ class BatchFileView(APIView):
         tags=TAG,
         operation_id="export_batches_file",
         summary="Downloads the file of a batch again (importing it twice duplicates the orders)",
-        responses={200: OpenApiResponse(OpenApiTypes.BINARY, description="Archivo .xlsx")},
+        responses={(200, XLSX): OpenApiResponse(OpenApiTypes.BINARY, description="Archivo .xlsx")},
     )
     def get(self, request: Request, batch_id: UUID) -> HttpResponse:
         file = export_queue().batch_file(get_current_actor(request), batch_id)
