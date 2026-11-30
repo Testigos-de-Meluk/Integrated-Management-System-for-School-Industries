@@ -52,6 +52,7 @@ BUSINESS_MODULES = [
 ]
 
 INSTALLED_APPS = [
+    "django.contrib.postgres",  # the indexes of the text searches (pg_trgm)
     "rest_framework",
     "drf_spectacular",
     *[f"modules.{module}.infrastructure" for module in BUSINESS_MODULES],
@@ -83,9 +84,15 @@ TEMPLATES = [
 
 # --- Database ---------------------------------------------------------------------------------
 
+# Connection pool (NFR-05-01, Singleton): Django keeps ONE pool per process, shared by its threads.
+# 0 = no pool: each request opens and closes its connection. Only for Gunicorn (never runserver,
+# which has a new thread per request, nor Celery). It needs DB_CONN_MAX_AGE=0. The total is
+# GUNICORN_WORKERS x DB_POOL_MAX_SIZE: keep it well below PostgreSQL's max_connections (100).
+DB_POOL_MAX_SIZE = int(env("DB_POOL_MAX_SIZE", "0"))
+
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql",
+        "ENGINE": "modules.shared_kernel.infrastructure.database",
         "NAME": env("POSTGRES_DB", "imsi"),
         "USER": env("POSTGRES_USER", "imsi"),
         "PASSWORD": env("POSTGRES_PASSWORD", ""),
@@ -100,7 +107,13 @@ DATABASES = {
         # that reuses its workers.
         "CONN_MAX_AGE": int(env("DB_CONN_MAX_AGE", "0")),
         # A restore swaps the database (step 6b): reconnect instead of failing on a closed one.
-        "CONN_HEALTH_CHECKS": True,
+        # With a pool, our database backend (ENGINE) checks them instead.
+        "CONN_HEALTH_CHECKS": not DB_POOL_MAX_SIZE,
+        "OPTIONS": (
+            {"pool": {"min_size": 1, "max_size": DB_POOL_MAX_SIZE, "timeout": 10}}
+            if DB_POOL_MAX_SIZE
+            else {}
+        ),
     }
 }
 

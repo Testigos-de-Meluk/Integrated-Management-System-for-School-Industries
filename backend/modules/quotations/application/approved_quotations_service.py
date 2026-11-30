@@ -54,18 +54,17 @@ class ApprovedQuotationsService(ApprovedQuotations):
         self._customers = customers
         self._audit = audit_logger
 
-    def search_approved(
-        self,
-        actor: Actor,
-        text: str | None,
-        excluded_ids: frozenset[UUID],
-        page_request: PageRequest,
+    def search_available(
+        self, actor: Actor, text: str | None, page_request: PageRequest
     ) -> Page[ApprovedQuotationView]:
         actor.require(Permission.WORK_ORDER_MANAGE)
-        page = self._repository.search_approved(
-            (text or "").strip() or None, excluded_ids, page_request
-        )
+        page = self._repository.search_available((text or "").strip() or None, page_request)
         return Page([approved_view(q) for q in page.items], page.total, page.request)
+
+    def set_active_work_order(self, actor: Actor, quotation_id: UUID, active: bool) -> None:
+        actor.require(Permission.WORK_ORDER_MANAGE)
+        # Not audited: the O.T. that causes it already is.
+        self._repository.set_active_work_order(quotation_id, active)
 
     def get_approved(self, actor: Actor, quotation_id: UUID) -> ApprovedQuotationView:
         actor.require(Permission.WORK_ORDER_MANAGE)

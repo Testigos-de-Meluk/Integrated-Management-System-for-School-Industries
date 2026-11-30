@@ -13,7 +13,7 @@ section, the status table and the results log in the same commit.
 | Functionality | Functional requirements and user stories (Workshop 1, corrections README) | Unit, integration, API, system and acceptance tests |
 | Reliability | NFR-05-02: 100 % of the tests pass on every integration | CI (GitHub Actions) on every push |
 | Maintainability | NFR-05-01 (patterns), hexagonal architecture | Static analysis, import-linter contracts, coverage gate |
-| Performance | NFR-02-01: 95 % of requests ≤ 2 s with 20 concurrent users | Stress tests (phase 5) |
+| Performance and scalability | NFR-02-01 (95 % ≤ 2 s with 20 users), NFR-02-02 (50 assistant users), NFR-07-01 (1,000 sessions) and NFR-07-02 (millions of rows) | Load, stress and volume tests (phase 5) |
 | Usability | NFR-03-01 (from 1366 × 768), NFR-03-02 (2 users per role, < 5 min) | System tests (phase 4) and acceptance (phase 6) |
 | Security | Security audit 2026-11-26 (ISO 27001 spirit: risk assessment, controls) | Static security analysis and DAST (phase 4) |
 
@@ -34,7 +34,7 @@ and never use the company's real chats or workset.
 | System — accessibility and screens | WCAG 2.1 AA, keyboard, 1366 × 768 and 1920 × 1080 (NFR-03-01) | axe, Playwright | **Phase 4a — done** |
 | System — security | SAST, dependencies, secrets, DAST | Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | **Phase 4b — done** |
 | System — regression | The whole automated suite on every change | GitHub Actions | **Phase 1 — done** |
-| Stress (load, performance, scalability) | NFR-02-01 and the breaking point | Locust | Phase 5 |
+| Stress (load, performance, scalability, volume) | NFR-02-01, NFR-02-02, NFR-07-01 and NFR-07-02; the breaking point, the recovery and that no data is lost | Locust, Playwright | **Phase 5 — done** (on a laptop, as an estimate; repeated on the real server) |
 | Acceptance (user, alpha, beta) | User story criteria from the user's point of view; usability with the company | pytest-bdd (Gherkin) + sessions with the company | Phase 6 — **pending**, see section 7 |
 
 ### Integration strategy: bottom-up
@@ -50,14 +50,14 @@ out, and each layer is integrated only after the layer below passed.
 4. **REST API** with real sessions (`logged_in_client(RoleType.X)` in `tests/conftest.py`), which
    also exercises the modules talking to each other through their inbound ports.
 
-### Backend suite today (30 November 2026, after phase 4b)
+### Backend suite today (30 November 2026, after phase 5)
 
 | Kind | Tests | Files |
 |---|---:|---|
 | Unit — domain (no database) | 113 | `test_domain.py`, `test_review_domain.py`, `test_chat.py`, `test_dispatch_estimator.py`, `test_business_days.py`, … |
 | Unit — use cases with fakes | 76 | `test_service.py`, `test_review_service.py`, `test_ai.py` |
-| Integration and API (PostgreSQL, real tools) | 268 | `test_api.py`, `test_api_contract.py` (phases 3 and 4b), `test_sql_injection.py`, `test_spreadsheet_security.py`, `test_llm_security.py` (phase 4b), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
-| **Total** | **457** | Coverage 94 % (line + branch) |
+| Integration and API (PostgreSQL, real tools) | 282 | `test_api.py`, `test_connection_pool.py`, `test_refused_requests.py` and `test_volume.py` (phase 5; one of its tests uses no database), `test_api_contract.py` (phases 3 and 4b), `test_sql_injection.py`, `test_spreadsheet_security.py`, `test_llm_security.py` (phase 4b), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
+| **Total** | **471** | Coverage 94 % (line + branch) |
 
 ### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo)
 
@@ -164,6 +164,32 @@ Files, instructions, limits and every exception: [`security/README.md`](../../se
   and restore, and the two operations that need the AI. No tool replaces a manual review: the formulas
   and the invisible characters in the Excel files were found by hand.
 
+### Load, stress and volume (phase 5, 30 November 2026; Cristofer Ordoñez)
+
+Files, instructions, **every result**, decisions and limits: [`load/README.md`](../../load/README.md).
+Locust simulates employees and requesters with the real login, against IMSI with Gunicorn limited to the size of
+two servers (2 CPU and 4 GB; 1 CPU and 1 GB). At the same time, Playwright measures the screens until their
+data is visible.
+
+| Requirement | Result (estimate: team laptop, simulated AI of 2 s) |
+|---|---|
+| NFR-02-01, 20 users | Met on both sizes. Also with **millions of rows** on the reference one (97.81 % of all the actions), but three slow actions alone are below 95 % just after starting |
+| NFR-02-02, 50 assistant users | PDFs: met. AI: IMSI adds about 20 ms, but the real provider is **not measured yet** |
+| NFR-07-01, 1,000 sessions | 1,020 people without errors, at a rate of 533,000 quotations a day, on the reference server (with few rows) |
+| NFR-07-02, millions of rows | Every query: 95 % under 1.4 s for one person. With 20 people, see the first row. The quotation searches are the slowest |
+| NFR-04-02, no lost data | Nothing lost or duplicated, also after the stress. A transaction error was found and fixed (see section 5) |
+| NFR-05-01, Singleton | Connection pool: 600 people within 2 s in the stress test, and 150 without it |
+
+- **On every push:** 1 minute with 25 people. It fails with errors, lost data or too little activity. Times are only
+  reported, because the runner is shared. The long runs are done by hand before a delivery.
+- **A green result must mean something.** These were wrong in the tests themselves and were fixed:
+  - the recovery after the stress counted the AI answers, which always take 2 s, so a good run failed;
+  - an expected 409 (another employee was first) counted as an error;
+  - the first generated data was too regular (some customers never had orders), so some searches found nothing;
+  - Compose ran the data preparation again during the measurement.
+- **Checks seen failing:** the screens with a slower API, the connection pool with Django's own backend, the text
+  index on another column, and the two refused requests before the fix.
+
 ## 3. Entry and exit criteria
 
 - **Entry:** the change builds, migrations are created, the developer ran the module's tests.
@@ -178,6 +204,7 @@ Files, instructions, limits and every exception: [`security/README.md`](../../se
     TypeScript type check and production build;
   - API: every Newman check and every Schemathesis check passes (short run);
   - security: the limits of each tool in `security/README.md`; every exception has a written reason.
+  - load: 25 people for 1 minute without errors or lost data (times are only reported);
   - browser: the 21 tests pass in Chromium, without retries, and axe finds no critical or serious problem.
 
 ## 4. Continuous integration
@@ -190,6 +217,7 @@ Workflow `.github/workflows/ci.yml`, on every push to any branch, on pull reques
 | Frontend | Node 22 → `npm ci` → ESLint → Vitest with coverage → type check + build → summary → artifact |
 | API | Build the images → disposable backend → Newman → Schemathesis → summary (with slow requests) → artifact. A separate job because it needs the whole backend running |
 | Browser | Build the images → disposable whole system → Playwright (Chromium) → remove secrets from the reports → summary → artifact |
+| Load | Build the images → disposable system with Gunicorn → Locust for 1 minute → check of the saved data → summary → artifact. A separate job so the others do not use its CPU |
 | Security | Whole Git history → gitleaks → Bandit and pip-audit → npm audit → disposable whole system → ZAP (passive) → summary → artifact. Every check runs although another one fails |
 
 Run the same checks locally before pushing:
@@ -213,7 +241,7 @@ cd frontend; npm run lint; npm run test:coverage; npm run build
 | API | Totals, failed checks, requests over 2 s | Job summary; artifact `api-test-results` (JUnit XML of both tools; the only report kept, because others could include tokens) |
 | Browser, accessibility and screens | Totals, failed tests, axe findings | Job summary; artifact `e2e-test-results` (JUnit, accessibility JSON, 34 screenshots of both sizes) |
 | Security | Result of each tool; ZAP alerts and operations reached | Job summary; artifact `security-results` (summaries only, without requests, answers or evidence) |
-| Stress (phase 5) | Locust report | Artifact (added with the phase) |
+| Load, stress and volume | Times, errors, CPU, memory and check of the saved data | Job summary; artifact `load-results` (1-minute run, without passwords). Long runs: `load/README.md` |
 | Acceptance | Gherkin report + signed acceptance record | Section 7 and `docs/testing/` |
 
 Results log of milestone runs (add a row for each delivery or presentation):
@@ -233,6 +261,10 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | 2026-11-30 | Phase 4b, local (Docker) | Backend (cryptography 50, pytest 9) | 457 passed; coverage 94.21 % |
 | 2026-11-30 | Phase 4b, local (Docker) | Browser tests | 63 of 63 passed (21 per browser) in 3.6 minutes |
 | 2026-11-30 | Phase 4b, local | Other suites again | Frontend 106 passed (82.45 %); Newman 176 of 176; Schemathesis 4,204 of 4,204 |
+| 2026-11-30 | Phase 5, local (Docker) | Load, stress and volume | See `load/README.md` |
+| 2026-11-30 | Phase 5, local (Docker) | Real restore with the connection pool, twice in a row | Passed, also with a pool in the Celery worker |
+| 2026-11-30 | Phase 5, local (Docker) | Backend | 471 passed; coverage 94.30 % |
+| 2026-11-30 | Phase 5, local (Docker) | Other suites again | Browser tests 63 of 63 (21 per browser); Newman 176 of 176; Schemathesis 4,212 of 4,212; security: gitleaks, Bandit, pip-audit and passive ZAP pass |
 
 Defects found by the tests (fixed in the same phase, each with a regression test):
 
@@ -259,6 +291,16 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 2026-11-30 | 4b | Known vulnerabilities in cryptography 46 and pytest 8 (IMSI does not use the affected functions directly) | cryptography 50 and pytest 9. Data encrypted with version 46 can be read with 50, and the other way round | pip-audit |
 | 2026-11-30 | 4b | The web pages had no Content-Security-Policy, clickjacking protection or `nosniff`, and showed nginx's version. With the policy, Zod reported an `eval` violation on every page | `frontend/nginx-security-headers.conf`, `XFrameOptionsMiddleware`; `zodConfig.ts` | `security.spec.ts`, `test_api_contract.py` |
 | 2026-11-30 | 4b | The focus border of the fields had too little contrast (WCAG 1.4.11) | Darker border | `keyboard.spec.ts` |
+| 2026-11-30 | 5 | **A refused request kept what it had already written**, because the business errors became a normal answer without undoing the transaction (NFR-04-02). Reproduced in two cases: two people generating the same O.T. used up a number (seen in the load test), and a refused Odoo export left its O.T.s as "Registrada en Odoo" without a file | `set_rollback()` in the error handler; the O.T. is saved before linking its customer, so the right error is shown | `test_refused_requests.py` |
+| 2026-11-30 | 5 | Pool (new): after a restore, or if PostgreSQL restarts, a person alone waited 10 s and got an error 500, several times | Own database backend: checks the whole pool at once | `test_connection_pool.py`, `load/run.py restore` |
+| 2026-11-30 | 5 | Gunicorn (new): renewing the processes (`max_requests`) stopped IMSI while they started (300 people: p95 of 6.2 s, and 0.16 s without it) | They are not renewed | `load/run.py stress` (by hand) |
+| 2026-11-30 | 5 | Pool (new): the temporary connection of the restore copied the pool options, which could keep it open and block the database swap (found by reading the code, not reproduced) | That connection has no pool | `load/run.py restore` with `WORKER_POOL_MAX_SIZE=4` (by hand) |
+| 2026-11-30 | 5 | With 1 million quotations, Home and the list of available quotations took 14 s: 512,811 ids were sent from one module to another | `has_active_work_order` in the quotation, kept up to date through the port | `test_volume.py`, `test_api.py` (work orders) |
+| 2026-11-30 | 5 | With millions of rows, text searches and lists read whole tables (up to 2.5 s), and the dispatch median loaded thousands of complete O.T.s (up to 2.6 s when requesting a quotation) | Indexes (`pg_trgm` for text); only the needed data is read | `test_volume.py` (indexes), `load/run.py queries` |
+| 2026-11-30 | 5 | The quotation counter stayed locked while the dispatch date was calculated, so the other requests waited | The number is taken last | `test_volume.py` |
+| 2026-11-30 | 5 | Quotation number 10,000,000 did not fit in its column (200 days at 50,000 a day) | Columns of 30 characters; same visible format | `test_api.py` (work orders) |
+| 2026-11-30 | 5 | The first version of the migration had not finished after 9 minutes with 1 million quotations (found before releasing it) | The new column is filled before creating the indexes (6.6 minutes in total) | Comment in the migration (measured by hand) |
+| 2026-11-30 | 5 | Test, not IMSI: an access test failed once in Firefox, because the person's name is also in the recent activity of Home | It looks for the exact text | `access.spec.ts` |
 
 ## 6. Phases
 
@@ -269,7 +311,7 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 3 | API: Postman collection by business flow run with Newman, and Schemathesis, both in CI | Andrés Franco | Done |
 | 4a | System: Playwright in the browser, accessibility (axe, keyboard) and screen sizes | Juan Sebastián Gil | Done |
 | 4b | System: security (gitleaks, Bandit, pip-audit, npm audit, OWASP ZAP) | Cristofer Ordoñez | Done |
-| 5 | Stress: Locust (NFR-02-01, then up to the breaking point) | — | Pending |
+| 5 | Load, stress and volume: Locust and Playwright (NFR-02-01, 02-02, 07-01 and 07-02) | Cristofer Ordoñez | Done (repeat on the real server; real AI pending) |
 | 6 | Acceptance (section 7) | — | **Pending: defined after the first presentation, before deployment** |
 
 The responsible person of each phase is chosen when the phase starts.

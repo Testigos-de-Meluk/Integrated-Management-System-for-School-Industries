@@ -26,7 +26,11 @@ from modules.work_orders.ports.inbound.work_order_management import (
     WorkOrderFilters,
     WorkOrderItemInput,
 )
-from modules.work_orders.ports.outbound.ports import WorkOrderNumberGenerator, WorkOrderRepository
+from modules.work_orders.ports.outbound.ports import (
+    DispatchedItem,
+    WorkOrderNumberGenerator,
+    WorkOrderRepository,
+)
 
 from ..quotations.fakes import BOARD, CHAIR, DESK, FakeCatalog, FakeCustomers
 from ..shared_fakes import SpyAuditLogger, SpyEventPublisher
@@ -66,16 +70,17 @@ class MemoryWorkOrders(WorkOrderRepository):
             None,
         )
 
-    def quotations_with_active_order(self):
-        return frozenset(o.quotation_id for o in self.items.values() if o.is_active)
-
-    def reconciled_since(self, dispatched_since, product_ids):
+    def dispatches_since(self, dispatched_since, product_ids):
         return [
-            o
+            DispatchedItem(
+                i.product_id, i.quantity, o.quotation_approved_at, o.actual_dispatch_date
+            )
             for o in self.items.values()
+            for i in o.items
             if o.status.value == "RECONCILED"
             and o.actual_dispatch_date >= dispatched_since
-            and any(i.product_id in product_ids for i in o.items)
+            and o.quotation_approved_at is not None
+            and i.product_id in product_ids
         ]
 
     def for_customer(self, customer_id, page_request):
@@ -107,10 +112,14 @@ class FakeApprovedQuotations(ApprovedQuotations):
     def __init__(self, *quotations):
         self.quotations = {q.id: q for q in quotations}
         self.linked = []
+        self.with_work_order = set()
 
-    def search_approved(self, actor, text, excluded_ids, page_request):
-        found = [q for q in self.quotations.values() if q.id not in excluded_ids]
+    def search_available(self, actor, text, page_request):
+        found = [q for q in self.quotations.values() if q.id not in self.with_work_order]
         return Page(found, len(found), page_request)
+
+    def set_active_work_order(self, actor, quotation_id, active):
+        (self.with_work_order.add if active else self.with_work_order.discard)(quotation_id)
 
     def get_approved(self, actor, quotation_id):
         if quotation_id not in self.quotations:

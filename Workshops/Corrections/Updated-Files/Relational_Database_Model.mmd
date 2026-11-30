@@ -177,6 +177,7 @@ erDiagram
         uuid approved_by FK
         varchar approved_by_name "Snapshot of the approver's name"
         timestamptz rejected_at "Nullable; weekly report"
+        boolean has_active_work_order "Copy kept by the work orders module"
     }
 
     QUOTATION_ITEM {

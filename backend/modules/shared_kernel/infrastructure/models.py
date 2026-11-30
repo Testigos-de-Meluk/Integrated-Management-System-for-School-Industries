@@ -2,8 +2,10 @@
 
 import uuid
 
+from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Cast, Upper
 
 
 class AuditEntryModel(models.Model):
@@ -44,6 +46,15 @@ class AuditEntryModel(models.Model):
             models.Index(fields=["occurred_at"], name="audit_occurred_at_idx"),
             models.Index(fields=["entity_type", "entity_id"], name="audit_entity_idx"),
             models.Index(fields=["user_id"], name="audit_user_idx"),
+            # The text search of the screen (``icontains``): the same expressions as its query.
+            GinIndex(
+                OpClass(Upper("entity_id"), name="gin_trgm_ops"),
+                OpClass(Upper("reason"), name="gin_trgm_ops"),
+                OpClass(Upper("actor_label"), name="gin_trgm_ops"),
+                OpClass(Upper(Cast("new_values", models.TextField())), name="gin_trgm_ops"),
+                OpClass(Upper(Cast("old_values", models.TextField())), name="gin_trgm_ops"),
+                name="audit_text_idx",
+            ),
         ]
         constraints = [
             models.CheckConstraint(

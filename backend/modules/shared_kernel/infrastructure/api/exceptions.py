@@ -11,6 +11,7 @@ from rest_framework.exceptions import Throttled
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
+from rest_framework.views import set_rollback
 
 from modules.shared_kernel.domain.exceptions import (
     AuthenticationError,
@@ -49,6 +50,8 @@ def error_response(exc: DomainError) -> Response:
 
 def api_exception_handler(exc, context):
     if isinstance(exc, DomainError):
+        # Turned into a normal response, Django would save what the request had already written.
+        set_rollback()
         return error_response(exc)
 
     response = drf_exception_handler(exc, context)

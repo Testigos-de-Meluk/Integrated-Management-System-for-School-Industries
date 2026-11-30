@@ -42,12 +42,12 @@ Sources of truth, in order of precedence:
   lint + format, import-linter, migrations check, pytest with coverage (PostgreSQL 16 + Redis
   services, pg_dump 16 + xdelta3); frontend ESLint (0 warnings), Vitest with coverage (gate 70 %),
   type check, build; separate jobs `api` (Newman + Schemathesis, see "API tests"),
-  `e2e` (Playwright, see "Browser tests")
+  `e2e` (Playwright, see "Browser tests"), `load` (Locust, see "Load tests")
   and `security` (see "Security checks"). Coverage gate
   **90 % line + branch** (`fail_under`; team decision, NFR-05-02 only asks 70 %; not a correction).
   Results: job summaries + artifacts `backend-test-results` /
   `frontend-test-results` / `api-test-results` / `e2e-test-results` /
-  `security-results`. Test plan and results log:
+  `load-results` / `security-results`. Test plan and results log:
   `docs/testing/test-plan.md` (levels of the course material *Testing Engineering*); update it with
   each new test level. The repository is public (user decision).
 
@@ -111,7 +111,9 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `{"detail", "errors": {field: [...]}, "code"?}`. Messages in Spanish.
 - **Transactions:** one per request (`ATOMIC_REQUESTS`). Failures that must be persisted (failed
   logins, lockout counter, their audit) are **returned as `Outcome` errors**, not raised, and the
-  view uses `error_response()`; raising would roll them back.
+  view uses `error_response()`; raising rolls them back, because `api_exception_handler` calls
+  `set_rollback()`. **Never remove it** (missing until phase 5: refused requests kept partial
+  writes, e.g. O.T.s exported without a file).
 - **Audit:** `DatabaseAuditLogger` writes to `audit_entry`, insert-only: PostgreSQL triggers
   reject UPDATE / DELETE (row, `0002`) and TRUNCATE (statement, `0004`), so `manage.py flush` and
   `transaction=True` tests cannot work (use the default transactional rollback tests). The
@@ -191,13 +193,32 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   limit; fix its data and examples (ASCII only) when the API changes. Exceptions: rule + operation +
   named parameters + reason in `zap/exceptions.json` (today only a false positive in the activity log
   export, whose filters must all be in `test_sql_injection.py`), or `# nosec` with its reason.
+- **Load tests (phase 5, done; Cristofer):** `load/` (see its README: every result, decision and limit) +
+  `docker-compose.load.yml` on top of `docker-compose.e2e.yml`; `python load/run.py <scenario>`
+  (`smoke` on push; `normal`, `assistant`, `growth`, `stress`, `queries`, `restore` by hand), simulated AI
+  of 2 s, `--server reference|small`, `--data few|millions`, `--screens`, `--enforce`. **Never point
+  Locust at another system or at the real AI.** `verify.py` fails every scenario if data is lost, duplicated
+  or half saved: never relax it. Stop the development system while measuring.
+- **Production server (phase 5):** Gunicorn (`backend/gunicorn.conf.py`), 32 threads, no `max_requests`
+  (renewing the workers stopped IMSI). `DB_POOL_MAX_SIZE` = threads, **only for Gunicorn** (0, no pool, for
+  `runserver`, Celery and commands); workers × size well below PostgreSQL's 100. ENGINE is
+  `modules.shared_kernel.infrastructure.database`: after a restore it replaces all the broken
+  connections of the pool at once (Django's own check made people wait 10 s and get a 500). After
+  touching it, the pool or the restore, run `python load/run.py restore`.
+- **Millions of rows (NFR-07-02):** never send a growing list of ids between modules:
+  `quotation.has_active_work_order` is a copy that the work orders module keeps through
+  `ApprovedQuotations.set_active_work_order` (same transaction; the partial unique index of `work_order`
+  is still the rule). `icontains` searches on large tables need a GIN `pg_trgm` index on the same
+  `Upper(...)` expressions (`text_index()` in quotations), checked in `test_volume.py`. Data migrations
+  go **before** the ones that create indexes. Document numbers are taken just before saving (they lock the
+  counter); their columns have 30 characters.
 - **Excel files:** always add rows with `shared_kernel.infrastructure.spreadsheets.append_row`, never
   `sheet.append`: text stays text (no formulas) and invisible characters cannot break the file.
 - **Security headers:** `frontend/nginx-security-headers.conf` (CSP without `unsafe-*`, X-Frame-Options,
   nosniff…), also for the production nginx, which must add HSTS. `shared/zodConfig.ts` (`jitless`)
   must be the first import of `main.tsx`, or Zod breaks the CSP. New external resources are blocked.
 - **Database connections:** `DB_CONN_MAX_AGE` is 0 by default, because `runserver` leaks persistent connections
-  until PostgreSQL has none left. Raise it only with a production server that reuses its workers.
+  until PostgreSQL has none left. Keep it at 0: the pool of Gunicorn needs it too.
 - **Forms in dialogs:** create the form component when the dialog opens, with `defaultValues`. Never
   `reset()` it in an effect: it erases what the user types in the first milliseconds.
 - **API errors outside DRF** (unknown URL, id that is not a UUID, unexpected error) are JSON through the
@@ -298,8 +319,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
 - **Work orders (5a, done):** `work_orders` module, API `/api/work-orders/` (list with filters,
   `available-quotations/`, POST generate, GET/PATCH `<id>/`, `<id>/cancel/`, `<id>/reconcile/`),
   `WORK_ORDER_MANAGE`. Reaches quotations through the new `quotations.ApprovedQuotations` inbound
-  port (requires `WORK_ORDER_MANAGE`; lists approved quotations minus the ids that have an active
-  O.T., links the customer and audits it in the quotations module), customers through
+  port (requires `WORK_ORDER_MANAGE`; lists approved quotations without an active O.T., links the customer and audits it in the quotations module), customers through
   `CustomerDirectory` and products through `ProductCatalog`. O.T. rows keep snapshots of the
   quotation number, customer (tax id, name) and items. One active O.T. per quotation is enforced
   by a partial unique index (`work_order_one_active_per_quotation`, mapped to 409
@@ -468,17 +488,21 @@ The first push/PR happens when the user decides (first release with several modu
   Cristofer); 2 frontend unit/component tests (done, Carlos; 106 tests today, 82.6 %); 3 API:
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
   (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
-  Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); **5 stress (next)** with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
+  Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); 5 load, stress and volume (done,
+  Cristofer); 6 acceptance: **pending, to define after the first
   presentation (Thursday 3 December 2026) and before deployment**: Gherkin scenarios from the user
   story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
   company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
-  users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 457 tests, 94 % line + branch coverage.
+  users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 471 tests, 94 % line + branch coverage.
+- **Real AI time (NFR-02-02):** the load tests simulate it. With the user's permission, send about 10
+  synthetic questions to the production provider and check that each answer takes ≤ 3 s.
+- **Repeat the load tests on the real server** when deploying (today's results are an estimate).
 - **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
 - **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
   requires Strategy, Factory, Observer, Singleton) for the deliverables.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
-  (built frontend, reverse proxy with Let's Encrypt HTTPS + HSTS, the security headers, a production
-  WSGI server instead of `runserver`), real email account, plus the
+  (built frontend, reverse proxy with Let's Encrypt HTTPS + HSTS, the security headers,
+  Gunicorn with its pool: see "Production server"), real email account, plus the
   production settings module and database roles listed below.
 - **WhatsApp screenshots** (6c left them out): only if there is time, with a vision-capable model
   or OCR.

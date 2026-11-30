@@ -21,20 +21,10 @@ class WorkOrderHistoryService(DispatchHistory, CustomerWorkOrders):
     def samples(self, product_ids: list[UUID], dispatched_since: date) -> list[DispatchSample]:
         if not product_ids:
             return []
-        wanted = set(product_ids)
-        samples = []
-        for order in self._repository.reconciled_since(dispatched_since, product_ids):
-            if order.quotation_approved_at is None or order.actual_dispatch_date is None:
-                continue  # generated before step 5b: no approval date to measure from
-            approved_on = business_date(order.quotation_approved_at)
-            samples.extend(
-                DispatchSample(
-                    item.product_id, item.quantity, approved_on, order.actual_dispatch_date
-                )
-                for item in order.items
-                if item.product_id in wanted
-            )
-        return samples
+        return [
+            DispatchSample(d.product_id, d.quantity, business_date(d.approved_at), d.dispatched_on)
+            for d in self._repository.dispatches_since(dispatched_since, product_ids)
+        ]
 
     def work_orders_of(
         self, customer_id: UUID, page_request: PageRequest

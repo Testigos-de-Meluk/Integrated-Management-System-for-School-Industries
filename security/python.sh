@@ -4,8 +4,8 @@
 cd /repo || exit 1
 pip install -q --root-user-action=ignore --disable-pip-version-check -r security/requirements.txt || exit 1
 
-bandit -q -ll -r backend/modules backend/config backend/manage.py .github/scripts \
-  api-tests/seed.py api-tests/schemathesis e2e/seed.py security
+bandit -q -ll -r backend/modules backend/config backend/manage.py backend/gunicorn.conf.py \
+  .github/scripts api-tests/seed.py api-tests/schemathesis e2e/seed.py load security
 bandit_code=$?
 
 # The same versions that the backend image installs today (runtime and test tools).

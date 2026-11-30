@@ -375,16 +375,16 @@ samples keep no personal data (Law 1581 of 2012).
 | NFR-01-02 | Kept | — |
 | NFR-01-03 | **Changed** | "Origin server" means the machine that runs IMSI. Backups are encrypted with **AES-256-GCM** before being written; the key lives in `.env` (`BACKUP_ENCRYPTION_KEY`), never in the repository nor next to the backups, and a **second copy of the key is kept by the Administrador** outside the system (for example in a password manager or a sealed envelope). Backups stay in a local folder (no transfer to an external location). |
 | NFR-02-01 | Kept | — |
-| NRF-02-02 | **Changed** | ID typo fixed: **NFR-02-02**. "Conversational sessions" means concurrent assistant users; there are no WebSocket sessions (see [6.1](#61-backend)). |
+| NRF-02-02 | **Changed** | ID typo fixed: **NFR-02-02**. "Conversational sessions" means concurrent assistant users; there are no WebSocket sessions (see [6.1](#61-backend)). **The PDFs are generated inside the request, not "asynchronously"** (phase 5 decision): with 50 users, the longest one took 77 ms of the 3 seconds allowed, so a background task would only add complexity. The 3-second limit of the AI can only be confirmed with the production provider: the load tests use a simulated one. |
 | NFR-03-01, NFR-03-02 | Kept | — |
 | **NFR-03-03** | **New** | **Accessibility.** *The web interface must meet WCAG 2.1 levels A and AA. The automated pipeline checks the public pages, every step of the login, the main screens and the dialogs, and any critical or serious problem makes it fail. The main flow must be usable with the keyboard only.* Automatic tools find only part of the problems, so they are complemented with keyboard tests. |
 | NFR-04-01 | **Changed** | The system runs on a **cloud virtual machine**, not on the company's local network (the company has no server). The 99 % availability target, automatic restart of the services and maintenance outside business hours are kept. |
 | NFR-04-02 | **Changed** | "transitioning Work Orders to 'Conciliada'" is kept. "Generating Siigo export batches" now means generating **Odoo** export batches; it marks the **work orders** as exported ("Registrada en Odoo"). |
-| NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations → confirmed WhatsApp samples → AI: `StatisticalPriceEstimator`, `ImportedHistoryPriceEstimator`, `AiPriceEstimator`), the export file formatter and the backup storage (local folder today, cloud later). |
+| NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations → confirmed WhatsApp samples → AI: `StatisticalPriceEstimator`, `ImportedHistoryPriceEstimator`, `AiPriceEstimator`), the export file formatter and the backup storage (local folder today, cloud later). **Singleton (phase 5):** each Gunicorn process has one database connection pool, shared by its threads (Django's pool). IMSI's own database backend (`shared_kernel/infrastructure/database`) makes it recover at once when PostgreSQL closes its connections, for example after a restore. |
 | NFR-05-02 | Kept | — |
 | NFR-06-01 | Kept | — |
 | NFR-06-02 | **Changed** | The accounting system is **Odoo Community 20** (it replaces Siigo Pyme 10.1, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). The export file follows Odoo's sale order import: an **`.xlsx`** workbook whose row 1 holds Odoo's technical field names, one row per item. CSV/TXT and the UTF-8 encoding rule no longer apply (Excel files carry their own encoding). The import into a real Odoo is tested by hand by the team. |
-| NFR-07-01, NFR-07-02 | Kept | — |
+| NFR-07-01, NFR-07-02 | Kept | Measured in phase 5 ([results and limits](../../load/README.md)). They needed new indexes, one new column and longer number columns (see [5.5](#55-relational-database-model)). |
 | NFR-08-01 | **Changed** | Implemented by the redesigned `AUDIT_ENTRY` (see [5.5](#55-relational-database-model)). Insert-only is enforced by triggers that reject `UPDATE`, `DELETE` and `TRUNCATE` (implemented), **and**, before any real deployment, by connecting the application with a role that does not own the table and has only `SELECT`/`INSERT` on it (pending: today the development role owns the table and could disable the triggers). |
 | NFR-08-02 | **Changed** | Also applies to WhatsApp imports: the chat file is never stored (only its SHA-256), names, phones and emails are removed before anything is sent to the AI, and samples keep no personal data (see FR-02-24, step 6c decisions). |
 
@@ -535,6 +535,7 @@ PostgreSQL as the single database.
 | Clients | The web clients are a React SPA (see [6.2](#62-frontend)). |
 | Dispatch history | The quotations module reads real dispatches through the work orders inbound port `DispatchHistory` (port `DispatchSamples` in quotations); `MedianDispatchDateEstimator` is the Strategy of FR-02-06. Business days and Colombian holidays live in the shared kernel (`/api/calendar/holidays/` for the screens). |
 | Customer 360 history | The customers module reads quotations (`CustomerQuotations`) and work orders (`CustomerWorkOrders`) through inbound ports; the profile shows them in two tabs, each paginated. |
+| Available quotations (phase 5) | The work orders module tells quotations when an O.T. is generated or annulled, in the same transaction (`ApprovedQuotations.set_active_work_order`), and lists the available ones with `search_available`. Before, it sent the ids of every quotation that already had an O.T.: with one million quotations, Home took 14 seconds. |
 | Work orders → export queue | **Observer:** generating an O.T. publishes `WorkOrderGenerated` and annulling it publishes `WorkOrderCancelled`; the accounting export module subscribes to both (enqueue / withdraw). It reads the O.T. data through the work orders inbound port `ExportableWorkOrders` and only stores which O.T. is queued and since when. Exporting calls the work orders module (inbound port) to move the O.T.s to "Registrada en Odoo". |
 
 > **Why `SessionRepository`?** FR-01-05 (one active session) and FR-01-06 (15-minute inactivity) cannot be
@@ -570,12 +571,13 @@ The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Update
 | `BACKUP_FILE` | New `kind` (FULL / DIFFERENTIAL), self-reference `base_backup_id`, `last_verified_at` and nullable `created_by` (manual backups). `storage_path` is a path inside the local backup folder. |
 | `RESTORE_PROCESS` | New statuses `CANCELLED` (user declines final confirmation, US 1.14.3) and `FAILED` (restore failed, production intact). `backup_id` is a plain id plus a `backup_file_name` snapshot (the backup may be purged later). New `requested_by_name`, `requested_by_role`, `confirmed_at`, `with_safety_backup`, `safety_backup_file_name`, `failure_detail`. Rows survive restores. |
 | `COMMERCIAL_NOTE` | New `updated_by`. |
-| `QUOTATION` | New `rejected_at` (weekly report). New `quotation_number` (`COT-YYYYMMDD-NNNNN`), `final_total`, `approved_at`, `approved_by` (plus an `approved_by_name` snapshot). The stored estimated and final totals let the review tray filter by amount (US 2.26.4). |
+| `QUOTATION` | New `has_active_work_order` (boolean, phase 5): a copy of what the work orders module says, only to list the quotations available for an O.T.; the partial unique index of `WORK_ORDER` is still what prevents a second active O.T. New `rejected_at` (weekly report). New `quotation_number` (`COT-YYYYMMDD-NNNNN`), `final_total`, `approved_at`, `approved_by` (plus an `approved_by_name` snapshot). The stored estimated and final totals let the review tray filter by amount (US 2.26.4). |
 | `QUOTATION_ITEM` | New `final_unit_price`. |
 | `WORK_ORDER` | New `registered_at` (exported) and `cancelled_at` (weekly report). Status `REGISTERED_IN_SIIGO` becomes the neutral `REGISTERED_IN_ACCOUNTING` ("Registrada en Odoo"). `order_number` becomes `varchar` `OT-YYYYMMDD-NNNNN`. New `quotation_approved_at` (snapshot used for the dispatch lead time). New `quotation_id` (FK, not null; **unique among non-cancelled O.T.s**, a partial unique index) and `actual_dispatch_date`. |
 | `PROCESSING_QUEUE_ENTRY` | `quotation_id` → **`work_order_id`** (FK, unique). Status adds `WITHDRAWN` ("Retirada": annulled before export); new `withdrawn_at` and `exported_at`. |
 | `EXPORT_BATCH` | Keeps the generated file (`content` bytea, `content_type`) so it can be downloaded again, plus a `created_by_name` snapshot. `file_name` is `IMSI-Odoo-YYYYMMDD-HHMMSS.xlsx`. |
-| Numbering | One global counter per document type (quotation, work order) that never restarts. |
+| Numbering | One global counter per document type (quotation, work order) that never restarts. The number columns have 30 characters (phase 5): with 20, quotation 10,000,000 could not be saved (200 days at the 50,000 a day of NFR-07-01). The visible format does not change. |
+| Indexes (phase 5) | **New**, for NFR-07-02. Lists: `QUOTATION (issued_at, quotation_number)` and `WORK_ORDER (created_at, order_number)`. Available quotations: a partial index of `QUOTATION (approved_at, quotation_number)`. Text searches: GIN indexes with PostgreSQL's `pg_trgm` **extension** on the requester's data, the code and description of the quoted products, and the text of `AUDIT_ENTRY`. With one million quotations and log entries, they use about 520 MB. |
 | `SESSION` | `access_token_id` is not stored (the access token carries the session id). Termination reasons add `PASSWORD_CHANGED` and `TOKEN_REUSE` (replayed refresh token). |
 | `TOTP_ENROLLMENT` | The TOTP secret is stored encrypted (Fernet) in `encrypted_secret`; `last_used_step` prevents reusing a code. The QR image is generated on demand, not stored. |
 | `PRICE_IMPORT_BATCH` | **New** table. `import_source` becomes `chat_format` (TXT / MD; screenshots out of scope); new `file_sha256` (the file itself is never stored), `fragments`, `failure_detail`, `uploaded_by_name`, `finished_at`. |
@@ -616,6 +618,14 @@ as in the class diagram). SimpleJWT requires Django's own user model and has no 
 token for the 2FA step; with PyJWT the access token carries the session id, which is checked against
 the `SESSION` table on every request (single session and inactivity, FR-01-05/06). The refresh token
 travels in an `httpOnly` cookie and the access token is kept only in the browser's memory.
+
+**New (phase 5): Gunicorn is the API server** outside development (`backend/gunicorn.conf.py`): processes with 32
+threads each (a thread waits while the AI answers) and one connection pool per process. Django's `runserver` is
+only for development. It must be **added to the technology decisions and the deployment diagram**.
+
+**A refused request saves nothing (NFR-04-02).** Fixed in phase 5: the business errors became a normal answer
+without undoing the transaction, so a request refused halfway kept what it had already written. Only the results
+that must be kept (for example, a failed login) are returned instead of raised.
 
 **Roles are stored as a column of `APP_USER`.** Because roles and their permissions are fixed
 (RN-M1-01, FR-01-04), the role-permission matrix lives in code (`shared_kernel.domain.security`)
@@ -674,7 +684,8 @@ defects found: [`docs/testing/test-plan.md`](../../docs/testing/test-plan.md).
 | API against the real system | **Postman + Newman** (business flows and error cases) and **Schemathesis** (requests generated from the OpenAPI schema), in a disposable Docker environment |
 | System in the browser | **Playwright** (Chromium on every push; also Firefox and WebKit, Safari's engine, by hand because the company uses a Mac) and **axe** (accessibility, NFR-03-03), in a disposable Docker environment with the whole system |
 | Security | **gitleaks** (keys in the whole Git history), **Bandit** (Python code), **pip-audit** and **npm audit** (dependencies) and **OWASP ZAP** (the running system: passive on every push, active by hand, only in a disposable environment) |
-| Planned | Locust (stress); pytest-bdd with Gherkin (acceptance) |
+| Load, stress and volume | **Locust** (simulated people with the real login) and **Playwright** (time until each screen is visible), in a disposable environment with the size of the server and a simulated AI |
+| Planned | pytest-bdd with Gherkin (acceptance) |
 
 **New (November 2026): web security.** Also to be **added to the documentation and the architecture diagram**:
 the web server sends a Content-Security-Policy and other security headers; every text in the Excel files is
@@ -698,5 +709,5 @@ schema documents the standard errors, which operations need a session, and the r
 | 5 | ~~Screenshots for the WhatsApp import.~~ **Resolved (6c):** out of scope for now; `.txt`, `.md` and the iPhone `.zip` are supported. | Done |
 | 6 | ~~Postman collection for the API.~~ **Done:** `api-tests/postman/` (see [6.4](#64-testing-tools)). | Done |
 | 8 | Dispatch-date estimation options: let the user choose the history window (today fixed at 365 days) and evaluate other estimators besides the median (e.g. percentiles, weighting recent dispatches). | Later |
-| 9 | Deployment: confirm **Azure for Students** (credit amount and virtual machine size when signing up) or fall back to Oracle Cloud Always Free / a Cloudflare Tunnel from a team laptop; production Compose file (built frontend, reverse proxy with HTTPS), real email account (e.g. Gmail app password or Brevo). | Deployment step |
+| 9 | Deployment: confirm **Azure for Students** (credit amount and virtual machine size when signing up) or fall back to Oracle Cloud Always Free / a Cloudflare Tunnel from a team laptop; production Compose file (built frontend, Gunicorn, reverse proxy with HTTPS), **repeating the load tests on the real server** (today's are an estimate on a laptop), real email account (e.g. Gmail app password or Brevo). | Deployment step |
 | 7 | Production configuration: a settings module that refuses to start without `JWT_SIGNING_KEY` / `TOTP_ENCRYPTION_KEY`, with `DEBUG` off, the refresh cookie `Secure` and `/api/docs/` hidden; and the non-owner database role of NFR-08-01 (security audit 2026-11-26, N-01…N-03). | Before any real deployment |

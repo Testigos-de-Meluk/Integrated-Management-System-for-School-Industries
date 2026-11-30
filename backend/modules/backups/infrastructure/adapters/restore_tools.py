@@ -170,7 +170,16 @@ def _migrate(name: str) -> None:
     settings left the old connection cached, so the next restore in the same worker connected to
     the first restore's database, which no longer existed (OperationalError)."""
     alias = f"restore_target_{secrets.token_hex(4)}"
-    connections.databases[alias] = {**_settings(), "NAME": name, "ATOMIC_REQUESTS": False}
+    settings = _settings()
+    # Without the pool: closing a pooled connection keeps it open, and then the new database
+    # could not be renamed.
+    options = {key: value for key, value in settings["OPTIONS"].items() if key != "pool"}
+    connections.databases[alias] = {
+        **settings,
+        "NAME": name,
+        "ATOMIC_REQUESTS": False,
+        "OPTIONS": options,
+    }
     try:
         call_command("migrate", database=alias, interactive=False, verbosity=0)
     finally:

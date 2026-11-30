@@ -32,11 +32,13 @@ class QuotationRepository(ABC):
         """Quotations linked to a customer, newest first."""
 
     @abstractmethod
-    def search_approved(
-        self, text: str | None, excluded_ids: frozenset[UUID], page_request: PageRequest
-    ) -> Page[Quotation]:
-        """APPROVED quotations not in ``excluded_ids``, newest approval first; ``text`` matches
+    def search_available(self, text: str | None, page_request: PageRequest) -> Page[Quotation]:
+        """APPROVED quotations without an active O.T., newest approval first; ``text`` matches
         the number, requester name, institution or NIT."""
+
+    @abstractmethod
+    def set_active_work_order(self, quotation_id: UUID, active: bool) -> None:
+        """Saves only that mark (``update`` never changes it)."""
 
 
 class QuotationNumberGenerator(ABC):

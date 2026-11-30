@@ -258,6 +258,35 @@ jobs:
           retention-days: 30
 
   # Every check runs although another one fails: they find different problems.
+  load:
+    name: Load (Locust, 1 minute)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # It fails with errors, lost data or almost no activity. The times are only informative: the
+      # runner is shared, so they change. The long tests are run by hand (load/README.md).
+      - name: 20 employees and 5 requesters
+        run: python3 load/run.py smoke
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Load" >> "$GITHUB_STEP_SUMMARY"
+          cat load/reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-results
+          # Only times and counts. The passwords of the simulated employees stay in a volume.
+          path: |
+            load/reports/smoke-reference-few.json
+            load/reports/smoke-reference-few.md
+          retention-days: 30
+
   security:
     name: Security (secrets, code, dependencies, ZAP)
     runs-on: ubuntu-24.04

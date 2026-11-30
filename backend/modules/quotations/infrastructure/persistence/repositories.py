@@ -195,11 +195,9 @@ class DjangoQuotationRepository(QuotationRepository):
     def for_customer(self, customer_id: UUID, page_request: PageRequest) -> Page[Quotation]:
         return _page(QuotationModel.objects.filter(customer_id=customer_id), page_request)
 
-    def search_approved(
-        self, text: str | None, excluded_ids: frozenset[UUID], page_request: PageRequest
-    ) -> Page[Quotation]:
-        queryset = QuotationModel.objects.filter(status=QuotationModel.Status.APPROVED).exclude(
-            pk__in=excluded_ids
+    def search_available(self, text: str | None, page_request: PageRequest) -> Page[Quotation]:
+        queryset = QuotationModel.objects.filter(
+            status=QuotationModel.Status.APPROVED, has_active_work_order=False
         )
         if text:
             queryset = queryset.filter(
@@ -214,6 +212,9 @@ class DjangoQuotationRepository(QuotationRepository):
             start : start + page_request.size
         ]
         return Page([_to_domain(m) for m in models], total, page_request)
+
+    def set_active_work_order(self, quotation_id: UUID, active: bool) -> None:
+        QuotationModel.objects.filter(pk=quotation_id).update(has_active_work_order=active)
 
 
 class DjangoQuotationNumberGenerator(QuotationNumberGenerator):

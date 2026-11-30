@@ -168,15 +168,17 @@ class QuotationRequestService(QuotationRequests):
         )
         lines = self._build_items(command.items)
         now = self._now()
+        dispatch_date = self._dispatch.suggest(
+            [(i.product_id, i.quantity) for i in lines], business_date(now)
+        )
         quotation = Quotation.request(
+            # The last step before saving: from here until the end, the other requests wait.
             number=self._numbers.next_number(now),
             requester=requester,
             items=lines,
             now=now,
             access_key=secrets.token_urlsafe(24),
-            suggested_dispatch_date=self._dispatch.suggest(
-                [(i.product_id, i.quantity) for i in lines], business_date(now)
-            ),
+            suggested_dispatch_date=dispatch_date,
             validity_days=self._validity_days,
         )
         self._repository.add(quotation)

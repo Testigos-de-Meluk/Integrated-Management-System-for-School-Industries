@@ -1,0 +1,140 @@
+# Load, stress and volume tests (phase 5 of docs/testing/test-plan.md). Always used on top of the
+# browser tests' file, which defines the whole disposable system (no .env, no published ports).
+# Run it with load/run.py, which chooses the sizes, watches the containers and checks the data.
+#
+# NEVER point Locust at another system: it can make it unavailable. See load/README.md.
+#
+# All IMSI shares the SAME processors (cpuset) and its memory limits add up to the simulated
+# server. Locust, the browser, the simulated AI and the test mailbox are outside: in reality
+# they are other computers.
+name: imsi-load
+
+x-imsi: &imsi
+  cpuset: ${IMSI_CPUS:-0,1}
+
+x-outside: &outside
+  cpuset: ${OUTSIDE_CPUS:-2,3}
+
+x-environment: &environment
+  LOAD_TESTS: "1"
+  DJANGO_ALLOWED_HOSTS: localhost,backend,web
+  # All the load comes from one address. pytest tests the real limits.
+  THROTTLE_PUBLIC_CATALOG: 10000000/min
+  THROTTLE_PUBLIC_ESTIMATE: 10000000/min
+  THROTTLE_PUBLIC_QUOTATION: 10000000/min
+  THROTTLE_PUBLIC_DOCUMENT: 10000000/min
+  THROTTLE_PUBLIC_PROPOSAL: 10000000/min
+  THROTTLE_AUTH_LOGIN: 10000000/min
+  THROTTLE_AUTH_CODE: 10000000/min
+  THROTTLE_AUTH_REFRESH: 10000000/min
+  ACCESS_TOKEN_MINUTES: "5" # the real one: the simulated employees renew it
+  # "localhost" because the simulated AI shares the network of the backend (IMSI only accepts
+  # HTTPS or this same computer). The key is not a secret.
+  LLM_BASE_URL: http://localhost:9000/v1
+  LLM_API_KEY: simulated
+  LLM_MODEL: simulated
+
+services:
+  db:
+    <<: *imsi
+    mem_limit: ${DB_MEMORY:-1536m}
+    memswap_limit: ${DB_MEMORY:-1536m}
+    shm_size: 256m
+    tmpfs: !reset [] # on disk, as in reality: millions of rows do not fit in memory
+    volumes:
+      - load-db:/var/lib/postgresql/data
+
+  redis:
+    <<: *imsi
+    mem_limit: ${REDIS_MEMORY:-256m}
+    memswap_limit: ${REDIS_MEMORY:-256m}
+
+  mailpit:
+    <<: *outside
+
+  seed:
+    environment:
+      <<: *environment
+      LOAD_QUOTATIONS: ${LOAD_QUOTATIONS:-1000}
+      LOAD_CUSTOMERS: ${LOAD_CUSTOMERS:-200}
+      LOAD_AUDIT: ${LOAD_AUDIT:-1000}
+    command: sh -c "python manage.py migrate --noinput && python /e2e/seed.py && python /load/prepare.py"
+    volumes:
+      - ./load:/load:ro
+
+  backend:
+    <<: *imsi
+    mem_limit: ${BACKEND_MEMORY:-1152m}
+    memswap_limit: ${BACKEND_MEMORY:-1152m}
+    environment:
+      <<: *environment
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-32}
+      DB_POOL_MAX_SIZE: ${DB_POOL_MAX_SIZE:-32}
+    command: gunicorn config.wsgi
+    tmpfs: !reset []
+    volumes:
+      - ./load:/load:ro
+      - backups:/backups
+    # The health check starts a whole Python: less often, so it does not use the measured CPU.
+    healthcheck:
+      interval: 30s
+      start_period: 60s
+      start_interval: 2s
+
+  fake-ai:
+    <<: *outside
+    image: python:3.12-slim
+    network_mode: "service:backend"
+    command: python /load/fake_ai.py
+    environment:
+      AI_SECONDS: "2"
+    volumes:
+      - ./load:/load:ro
+
+  worker:
+    <<: *imsi
+    mem_limit: ${WORKER_MEMORY:-768m}
+    memswap_limit: ${WORKER_MEMORY:-768m}
+    environment:
+      <<: *environment
+      DB_POOL_MAX_SIZE: ${WORKER_POOL_MAX_SIZE:-0}
+    volumes:
+      - backups:/backups # it restores the ones the API creates
+    command: celery -A config worker --loglevel=warning --concurrency=2
+
+  web:
+    <<: *imsi
+    mem_limit: ${WEB_MEMORY:-128m}
+    memswap_limit: ${WEB_MEMORY:-128m}
+    depends_on:
+      fake-ai:
+        condition: service_started
+
+  locust:
+    <<: *outside
+    profiles: ["tests"]
+    build: ./load
+    environment:
+      SCENARIO: ${SCENARIO:-smoke}
+      MINUTES: ${MINUTES:-1}
+      ENFORCE: ${ENFORCE:-0}
+    volumes:
+      - ./load:/load:ro
+      - ./load/reports:/reports
+      - run-data:/run-data
+    ulimits:
+      nofile: 65536
+
+  playwright:
+    <<: *outside
+    environment:
+      MINUTES: ${MINUTES:-1}
+    volumes:
+      - ./e2e/performance:/e2e/performance:ro
+      - ./e2e/performance.config.ts:/e2e/performance.config.ts:ro
+      - ./load/reports:/reports
+
+volumes:
+  load-db:
+  backups:

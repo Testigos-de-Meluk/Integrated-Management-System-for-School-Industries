@@ -11,11 +11,11 @@ test.describe("Access (FR-01-01 … FR-01-06)", () => {
     await expect(page).toHaveURL(/\/login$/);
 
     await signIn(page, account);
-    await expect(page.getByText(account.name)).toBeVisible();
+    await expect(page.getByText(account.name, { exact: true })).toBeVisible(); // Home also has it in its activity
 
     // The refresh cookie keeps the session after a reload, and no token is left in the storage.
     await page.reload();
-    await expect(page.getByText(account.name)).toBeVisible();
+    await expect(page.getByText(account.name, { exact: true })).toBeVisible(); // Home also has it in its activity
     expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
     const cookies = await page.context().cookies("http://localhost:8080/api/auth/");
     expect(cookies).toHaveLength(1);
