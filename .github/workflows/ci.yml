@@ -8,6 +8,8 @@
 # Browser tests (phase 4a): Playwright + axe against the whole system, in the disposable
 # environment of docker-compose.e2e.yml. Artifact: "e2e-test-results" (no traces, videos or HTML
 # report: they could show passwords, codes or tokens, and this repository is public).
+# Security (phase 4b): gitleaks, Bandit, pip-audit, npm audit and OWASP ZAP. Artifact:
+# "security-results" (summaries only). See security/README.md.
 name: CI
 
 on:
@@ -26,6 +28,11 @@ on:
         type: choice
         options: ["chromium", "all"]
         default: "all"
+      zap:
+        description: "OWASP ZAP (passive = as on every push; active = also simulates attacks)"
+        type: choice
+        options: ["passive", "active"]
+        default: "active"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -248,4 +255,57 @@ jobs:
             e2e/reports/*.xml
             e2e/reports/*.json
             e2e/reports/screens/*.png
+          retention-days: 30
+
+  # Every check runs although another one fails: they find different problems.
+  security:
+    name: Security (secrets, code, dependencies, ZAP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      COMPOSE_FILE: docker-compose.e2e.yml:docker-compose.security.yml
+      ZAP_MODE: ${{ inputs.zap || 'passive' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # gitleaks reads the whole history of every branch
+
+      - run: mkdir -p security/reports
+
+      - name: Secrets in the whole history (gitleaks)
+        run: docker compose run --rm --no-deps secrets
+
+      - name: Python code and dependencies (Bandit, pip-audit)
+        if: success() || failure()
+        run: docker compose run --rm --no-deps python
+
+      - name: npm dependencies (npm audit)
+        if: success() || failure()
+        run: docker compose run --rm --no-deps npm
+
+      # Only against the disposable system of this job.
+      - name: Running system (OWASP ZAP)
+        if: success() || failure()
+        run: |
+          docker compose build seed web
+          docker compose run --rm zap "$ZAP_MODE"
+
+      - name: Backend log
+        if: failure()
+        run: docker compose logs --tail 300 seed backend
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Security" >> "$GITHUB_STEP_SUMMARY"
+          cat security/reports/*.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-results
+          path: |
+            security/reports/*.md
+            security/reports/*.json
           retention-days: 30

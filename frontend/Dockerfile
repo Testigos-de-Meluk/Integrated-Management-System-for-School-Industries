@@ -18,3 +18,4 @@ RUN npm run build
 # Static files served by nginx. The configuration (proxy of /api/) is mounted by Compose.
 FROM nginx:1.28-alpine AS web
 COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx-security-headers.conf /etc/nginx/security-headers.conf

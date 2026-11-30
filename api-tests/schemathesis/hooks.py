@@ -23,7 +23,8 @@ def _post(path: str, body: dict) -> dict:
     request = urllib.request.Request(
         f"{BASE_URL}{path}", json.dumps(body).encode(), {"Content-Type": "application/json"}
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    # The address is the constant BASE_URL of the disposable environment.
+    with urllib.request.urlopen(request, timeout=30) as response:  # nosec B310
         return json.load(response)
 
 

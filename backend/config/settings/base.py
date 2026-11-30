@@ -62,6 +62,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # X-Frame-Options: DENY (nobody can show an answer, e.g. /api/docs/, inside another page).
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # 503 for the API while a backup is being restored (step 6b).
     "modules.shared_kernel.infrastructure.maintenance.MaintenanceMiddleware",
 ]
@@ -92,7 +94,11 @@ DATABASES = {
         # NFR-04-02: every API request runs in one ACID transaction (Read Committed, the
         # PostgreSQL default). A failure anywhere — business rule, audit entry — rolls back all.
         "ATOMIC_REQUESTS": True,
-        "CONN_MAX_AGE": 60,
+        # 0 = close the connection after each request. runserver answers each request in a new
+        # thread: with persistent connections every one left its own open, and PostgreSQL ran out
+        # of them (found by the ZAP active scan). Only set it (e.g. 60) with a production server
+        # that reuses its workers.
+        "CONN_MAX_AGE": int(env("DB_CONN_MAX_AGE", "0")),
         # A restore swaps the database (step 6b): reconnect instead of failing on a closed one.
         "CONN_HEALTH_CHECKS": True,
     }

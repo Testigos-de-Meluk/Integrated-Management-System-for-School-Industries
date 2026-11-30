@@ -9,7 +9,8 @@ Celery worker, PostgreSQL, Redis and Mailpit (to check that the emails arrive).
 | `business.spec.ts` | Public quotation → review and approval → work order → Odoo file → reconciliation, with three people, the emails and the downloaded files |
 | `administration.spec.ts` | What the Operador can see and open; creating an account, a product and a customer; activity log; backup, verification and download |
 | `accessibility.spec.ts` | axe, WCAG 2.1 A and AA, in 31 views (public pages, login steps, main screens, dialogs). Critical and serious problems fail |
-| `keyboard.spec.ts` | Requesting and approving a quotation with the keyboard only; Esc closes the dialog and returns the focus |
+| `security.spec.ts` | Security headers; the Content-Security-Policy blocks an injected script and no screen breaks it; saved HTML is shown as text |
+| `keyboard.spec.ts` | Contrast of the focus border; requesting and approving a quotation with the keyboard only; Esc closes the dialog and returns the focus |
 | `layout.spec.ts` | NFR-03-01 in 17 screens with long texts, at 1366 × 768 and 1920 × 1080, plus resizing three of them without reloading. A first test proves that the check finds each kind of problem |
 
 `docker-compose.e2e.yml` is a separate project with everything in memory and no published ports. **It never

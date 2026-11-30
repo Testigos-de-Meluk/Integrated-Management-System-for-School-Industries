@@ -16,7 +16,7 @@ import { CustomerFormModal } from "./CustomerFormModal";
 const PAGE_SIZE = 20;
 const EMPTY: CustomerFilters = { tax_id: "", name: "", commercial_contact: "", status: "" };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
 
 /** Customer list (US 2.14, US 2.15). */
 export function CustomersPage() {

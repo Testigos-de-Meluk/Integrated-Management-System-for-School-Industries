@@ -673,7 +673,13 @@ defects found: [`docs/testing/test-plan.md`](../../docs/testing/test-plan.md).
 | Frontend unit and component | Vitest, React Testing Library, MSW (simulated API) |
 | API against the real system | **Postman + Newman** (business flows and error cases) and **Schemathesis** (requests generated from the OpenAPI schema), in a disposable Docker environment |
 | System in the browser | **Playwright** (Chromium on every push; also Firefox and WebKit, Safari's engine, by hand because the company uses a Mac) and **axe** (accessibility, NFR-03-03), in a disposable Docker environment with the whole system |
-| Planned | Bandit, pip-audit, npm audit, gitleaks and OWASP ZAP (security); Locust (stress); pytest-bdd with Gherkin (acceptance) |
+| Security | **gitleaks** (keys in the whole Git history), **Bandit** (Python code), **pip-audit** and **npm audit** (dependencies) and **OWASP ZAP** (the running system: passive on every push, active by hand, only in a disposable environment) |
+| Planned | Locust (stress); pytest-bdd with Gherkin (acceptance) |
+
+**New (November 2026): web security.** Also to be **added to the documentation and the architecture diagram**:
+the web server sends a Content-Security-Policy and other security headers; every text in the Excel files is
+saved as text, never as a formula; and the AI provider is only called over HTTPS, without following redirects
+(except a model installed on the same computer).
 
 **API behaviour completed with the API tests:** page numbers go up to 1,000,000 (more answers 400);
 every error of the API is JSON, including unknown URLs and unexpected errors; the OpenAPI

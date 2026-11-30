@@ -1,0 +1,52 @@
+# Security checks (phase 4b of docs/testing/test-plan.md): gitleaks, Bandit, pip-audit, npm audit and
+# OWASP ZAP. Always used on top of the browser tests' file, which defines the whole disposable
+# system that ZAP scans (no .env, no published ports, all in memory, no AI):
+#
+#   docker compose -f docker-compose.e2e.yml -f docker-compose.security.yml run --rm zap passive
+#
+# The first three services only read the repository.
+#
+# NEVER point ZAP at another system: the active scan simulates attacks. See security/README.md.
+name: imsi-security
+
+services:
+  web:
+    volumes:
+      - ./security/zap/nginx-log.conf:/etc/nginx/conf.d/00-log.conf:ro
+      - run-data:/run-data
+
+  secrets:
+    profiles: ["tests"]
+    image: zricethezav/gitleaks:v8.30.1
+    entrypoint: ["sh", "/repo/security/secrets.sh"]
+    user: root
+    volumes: &repository
+      - .:/repo:ro
+      - ./security/reports:/reports
+
+  python:
+    profiles: ["tests"]
+    image: python:3.12-slim
+    entrypoint: ["sh", "/repo/security/python.sh"]
+    volumes: *repository
+
+  npm:
+    profiles: ["tests"]
+    image: node:22-alpine
+    entrypoint: ["sh", "/repo/security/npm.sh"]
+    volumes: *repository
+
+  zap:
+    profiles: ["tests"]
+    image: ghcr.io/zaproxy/zaproxy:2.17.0
+    user: root # writes the report and empties nginx's log in the shared volume
+    # Same network as nginx: the only system ZAP is told about is http://localhost:8080.
+    network_mode: "service:web"
+    entrypoint: ["python3", "/security/zap/scan.py"]
+    volumes:
+      - ./security:/security:ro
+      - ./security/reports:/reports
+      - run-data:/run-data
+    depends_on:
+      web:
+        condition: service_started

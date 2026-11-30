@@ -35,6 +35,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from modules.accounting_export.ports.outbound.ports import OrderFileFormatter, QueuedWorkOrder
+from modules.shared_kernel.infrastructure.spreadsheets import append_row
 
 HEADERS = (
     "partner_id",
@@ -56,7 +57,7 @@ class OdooSaleOrderXlsxFormatter(OrderFileFormatter):
         workbook = Workbook()
         sheet = workbook.active
         sheet.title = "Pedidos de venta"
-        sheet.append(HEADERS)
+        append_row(sheet, HEADERS)
         for cell in sheet[1]:
             cell.font = Font(bold=True)
         for order in orders:
@@ -71,7 +72,7 @@ class OdooSaleOrderXlsxFormatter(OrderFileFormatter):
                     if position == 0
                     else (None, None, None, None)
                 )
-                sheet.append((*header, item.product_code, item.description, item.quantity))
+                append_row(sheet, (*header, item.product_code, item.description, item.quantity))
                 if position == 0:
                     sheet.cell(sheet.max_row, 4).number_format = "yyyy-mm-dd hh:mm:ss"
         for column, width in zip("ABCDEFG", (40, 20, 20, 20, 22, 50, 14), strict=True):

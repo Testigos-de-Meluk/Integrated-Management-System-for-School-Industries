@@ -32,7 +32,7 @@ and never use the company's real chats or workset.
 | API | Every endpoint with real sessions: status codes, permissions, error body, pagination | pytest (DRF client); Postman/Newman; Schemathesis | **Phase 3 — done** (functional, regression; response time only as a warning) |
 | System — functional | Whole flows in the browser (access, quote → review → O.T. → export → reconcile, permissions, administration, backups) | Playwright | **Phase 4a — done** |
 | System — accessibility and screens | WCAG 2.1 AA, keyboard, 1366 × 768 and 1920 × 1080 (NFR-03-01) | axe, Playwright | **Phase 4a — done** |
-| System — security | SAST, dependencies, secrets, DAST | Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | Phase 4b |
+| System — security | SAST, dependencies, secrets, DAST | Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | **Phase 4b — done** |
 | System — regression | The whole automated suite on every change | GitHub Actions | **Phase 1 — done** |
 | Stress (load, performance, scalability) | NFR-02-01 and the breaking point | Locust | Phase 5 |
 | Acceptance (user, alpha, beta) | User story criteria from the user's point of view; usability with the company | pytest-bdd (Gherkin) + sessions with the company | Phase 6 — **pending**, see section 7 |
@@ -50,14 +50,14 @@ out, and each layer is integrated only after the layer below passed.
 4. **REST API** with real sessions (`logged_in_client(RoleType.X)` in `tests/conftest.py`), which
    also exercises the modules talking to each other through their inbound ports.
 
-### Backend suite today (29 November 2026, after phase 3)
+### Backend suite today (30 November 2026, after phase 4b)
 
 | Kind | Tests | Files |
 |---|---:|---|
 | Unit — domain (no database) | 113 | `test_domain.py`, `test_review_domain.py`, `test_chat.py`, `test_dispatch_estimator.py`, `test_business_days.py`, … |
 | Unit — use cases with fakes | 76 | `test_service.py`, `test_review_service.py`, `test_ai.py` |
-| Integration and API (PostgreSQL, real tools) | 151 | `test_api.py`, `test_api_contract.py` (phase 3 regressions), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
-| **Total** | **340** | Coverage 94 % (line + branch) |
+| Integration and API (PostgreSQL, real tools) | 268 | `test_api.py`, `test_api_contract.py` (phases 3 and 4b), `test_sql_injection.py`, `test_spreadsheet_security.py`, `test_llm_security.py` (phase 4b), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
+| **Total** | **457** | Coverage 94 % (line + branch) |
 
 ### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo)
 
@@ -107,7 +107,7 @@ backend in the disposable environment of `docker-compose.api-tests.yml` (own in-
 
 ### Browser suite (phase 4a, 29 November 2026; Juan Sebastián Gil)
 
-Files and instructions: [`e2e/README.md`](../../e2e/README.md). 17 tests use the **whole** system (built SPA,
+Files and instructions: [`e2e/README.md`](../../e2e/README.md). 21 tests (17 in phase 4a, 4 more in phase 4b) use the **whole** system (built SPA,
 nginx, API, worker, database and email) in the disposable environment of `docker-compose.e2e.yml`,
 with the real login and synthetic data.
 
@@ -115,8 +115,10 @@ with the real login and synthetic data.
 |---|---:|---|
 | Functional flows | 7 | Access (first and second login, reload, logout, wrong password, one session per user); the whole business flow with three people, its emails and files; the Operador's permissions; accounts, product, customer and activity log; backup, verification and download |
 | Accessibility | 2 | axe with WCAG 2.1 A and AA in 31 views. Critical and serious problems fail; the others are only reported (today there are none of any level) |
-| Keyboard | 2 | Requesting and approving a quotation with the keyboard only; Esc and the return of the focus. In the approval, the date is set directly after reaching its field, because typing it depends on the browser |
+| Keyboard | 3 | Requesting and approving a quotation with the keyboard only; contrast of the focus border (at least 3:1, also with an error); Esc and the return of the focus. In the approval, the date is set directly after reaching its field, because typing it depends on the browser |
 | Screens (NFR-03-01) | 6 | 17 screens with long texts at both sizes: no horizontal scrolling, nothing cut off, controls inside the screen and their box. Public pages, resizing without reloading (3 screens), long dialogs, and one test that proves the check finds each kind of problem |
+
+| Security (phase 4b) | 3 | Security headers; the Content-Security-Policy blocks an injected script and no screen breaks it; saved HTML is shown as text |
 
 - **Browsers:** Chromium (Chrome and Edge) on every push; also Firefox and WebKit by hand. The company uses
   a Mac, so WebKit (Safari's engine) is included. **It runs on Linux and is not Safari itself:** a
@@ -129,9 +131,38 @@ with the real login and synthetic data.
   two tokens: none was left.
 - **Left out:** restore (it replaces the database; tested by hand in step 6b), the AI (off) and the HTTPS and
   HSTS checks (NFR-01-01), which need the deployment. axe finds only part of the accessibility problems.
-- **Open decision:** the focus border of the form fields is visible but light gray, with less contrast than the
-  3:1 of WCAG 1.4.11 (axe does not measure it). Making it darker changes the design of every form, so the team
-  must decide.
+- **Focus border:** it was light gray, below the 3:1 of WCAG 1.4.11 (axe does not measure it). The team
+  decided to make it darker (30 November 2026), and `keyboard.spec.ts` measures it.
+- **One unexplained failure:** a download in WebKit did not start once, while the ZAP active scan was using the
+  computer. It passed every time afterwards (10 of 10 in the same test, 5 of them with the processor
+  overloaded on purpose, and 36 more in other trials), so its cause is unknown. Downloads must be tried
+  in Safari on the company's Mac (phase 6).
+
+### Security (phase 4b, 30 November 2026; Cristofer Ordoñez)
+
+Files, instructions, limits and every exception: [`security/README.md`](../../security/README.md).
+
+| Check | Tool | Result on 30 November 2026 |
+|---|---|---|
+| Secrets in the whole history, all branches and merges | gitleaks | No keys. Of 112 commits, the 92 that add text are covered (gitleaks counts 93); the others only have binary files, deletions or renames |
+| Python code | Bandit | Nothing of medium or high severity; IMSI's own code has no exceptions |
+| Backend dependencies | pip-audit | No known vulnerabilities, without exceptions |
+| npm dependencies | npm audit | Frontend and browser tests: none. Newman (not installed with IMSI): 12 high and 1 critical without a fixed version; only reported, with its written reason |
+| Running system, passive (every push) | OWASP ZAP | No high alerts; 59 of 59 protected operations reached |
+| Running system, active (by hand) | OWASP ZAP | 44,301 requests, no 5xx, 59 of 59 operations. One high alert: a tested false positive |
+
+- **A green result must mean something.** These checks were green, or could have been, without proving it:
+  - gitleaks skips merges by default: a made-up key added only in a merge was **not** found until
+    `--diff-merges=first-parent` was added. A shallow clone also fails now.
+  - The first ZAP scan only reached 37 of 59 protected operations: it sent invalid data and got 400. Now it has
+    real ids and valid examples (59 of 59) and fails below 55.
+  - In the first active scan, 8,398 of 42,630 answers were 500 (no database connections left). That hid the
+    result and caused 89 of its 90 SQL injection alerts. Now any 5xx fails.
+- **Every check was seen failing:** incomplete history, unsafe code, old Django, old lodash, npm without an
+  answer, and ZAP with a page that was vulnerable on purpose (it found its XSS and nothing in the safe one).
+- **Not covered:** HTTPS and HSTS (deployment), binary files (gitleaks), and what ZAP excludes: logout, backups
+  and restore, and the two operations that need the AI. No tool replaces a manual review: the formulas
+  and the invisible characters in the Excel files were found by hand.
 
 ## 3. Entry and exit criteria
 
@@ -146,7 +177,8 @@ with the real login and synthetic data.
     of the gated scope (`thresholds` in `frontend/vitest.config.ts`; team decision, phase 2),
     TypeScript type check and production build;
   - API: every Newman check and every Schemathesis check passes (short run);
-  - browser: the 17 tests pass in Chromium, without retries, and axe finds no critical or serious problem.
+  - security: the limits of each tool in `security/README.md`; every exception has a written reason.
+  - browser: the 21 tests pass in Chromium, without retries, and axe finds no critical or serious problem.
 
 ## 4. Continuous integration
 
@@ -158,6 +190,7 @@ Workflow `.github/workflows/ci.yml`, on every push to any branch, on pull reques
 | Frontend | Node 22 → `npm ci` → ESLint → Vitest with coverage → type check + build → summary → artifact |
 | API | Build the images → disposable backend → Newman → Schemathesis → summary (with slow requests) → artifact. A separate job because it needs the whole backend running |
 | Browser | Build the images → disposable whole system → Playwright (Chromium) → remove secrets from the reports → summary → artifact |
+| Security | Whole Git history → gitleaks → Bandit and pip-audit → npm audit → disposable whole system → ZAP (passive) → summary → artifact. Every check runs although another one fails |
 
 Run the same checks locally before pushing:
 
@@ -179,7 +212,8 @@ cd frontend; npm run lint; npm run test:coverage; npm run build
 | Unit / component (frontend) | Totals, failed tests, coverage table | Job summary; artifact `frontend-test-results` (`junit.xml`, HTML and Cobertura coverage) |
 | API | Totals, failed checks, requests over 2 s | Job summary; artifact `api-test-results` (JUnit XML of both tools; the only report kept, because others could include tokens) |
 | Browser, accessibility and screens | Totals, failed tests, axe findings | Job summary; artifact `e2e-test-results` (JUnit, accessibility JSON, 34 screenshots of both sizes) |
-| Stress, security (later phases) | Locust report, ZAP report | Artifacts of their workflows (added with each phase) |
+| Security | Result of each tool; ZAP alerts and operations reached | Job summary; artifact `security-results` (summaries only, without requests, answers or evidence) |
+| Stress (phase 5) | Locust report | Artifact (added with the phase) |
 | Acceptance | Gherkin report + signed acceptance record | Section 7 and `docs/testing/` |
 
 Results log of milestone runs (add a row for each delivery or presentation):
@@ -195,6 +229,10 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | 2026-11-29 | Phase 3, local (Docker) | Schemathesis, long run (`MAX_EXAMPLES=100`) | 10,460 of 10,460 cases passed in about 12 minutes | Section 2 |
 | 2026-11-29 | Phase 4a, local (Docker) | Browser tests in Chromium, Firefox and WebKit | 51 of 51 passed (17 per browser) in 3.1 minutes; 31 views per browser without axe findings | Section 2 |
 | 2026-11-29 | Phase 4a, local (Windows) | Frontend unit + component | 106 passed; coverage 82.63 % of lines | Section 2 |
+| 2026-11-30 | Phase 4b, local (Docker) | Security tools | All pass; see section 2. ZAP: passive with 196 requests, active with 44,301 in 10.3 minutes |
+| 2026-11-30 | Phase 4b, local (Docker) | Backend (cryptography 50, pytest 9) | 457 passed; coverage 94.21 % |
+| 2026-11-30 | Phase 4b, local (Docker) | Browser tests | 63 of 63 passed (21 per browser) in 3.6 minutes |
+| 2026-11-30 | Phase 4b, local | Other suites again | Frontend 106 passed (82.45 %); Newman 176 of 176; Schemathesis 4,204 of 4,204 |
 
 Defects found by the tests (fixed in the same phase, each with a regression test):
 
@@ -214,6 +252,13 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 2026-11-29 | 4a | Accessibility (critical): the quantity and price fields of the WhatsApp price history had no name for screen readers | `aria-label` with the product text | `accessibility.spec.ts` |
 | 2026-11-29 | 4a | Accessibility (serious): the character counter of the notes had too little contrast; the same gray was in four more texts | One shade darker (`slate-500`) | `accessibility.spec.ts` |
 | 2026-11-29 | 4a | Backups at 1366 × 768: the "Limpiar" button stuck out of the filter box (8 px) | Filters in 4 columns (7 only from 1536 px) | `layout.spec.ts` |
+| 2026-11-30 | 4b | **Public:** somebody without an account could write an invisible character in the login email, and every activity log export that included that entry answered 500 (the log cannot be changed). The Odoo file had the same problem | `append_row` replaces the characters Excel does not support | `test_spreadsheet_security.py` |
+| 2026-11-30 | 4b | A text starting with `=` (e.g. a rejection reason) was saved as a formula in the Excel files: it would run on the computer of whoever opened them | `append_row` always saves text as text, without changing it | `test_spreadsheet_security.py` |
+| 2026-11-30 | 4b | If the AI provider answered with a redirect, its API key was sent to the other server (reproduced with local servers); with an `http://` address it traveled unencrypted | No redirects; HTTPS required (except a model on the same computer) | `test_llm_security.py` |
+| 2026-11-30 | 4b | With `runserver`, database connections stayed open (36 after 60 requests) until PostgreSQL had none left | `CONN_MAX_AGE` 0 by default (`DB_CONN_MAX_AGE`): 0 stay open | ZAP fails with any 5xx |
+| 2026-11-30 | 4b | Known vulnerabilities in cryptography 46 and pytest 8 (IMSI does not use the affected functions directly) | cryptography 50 and pytest 9. Data encrypted with version 46 can be read with 50, and the other way round | pip-audit |
+| 2026-11-30 | 4b | The web pages had no Content-Security-Policy, clickjacking protection or `nosniff`, and showed nginx's version. With the policy, Zod reported an `eval` violation on every page | `frontend/nginx-security-headers.conf`, `XFrameOptionsMiddleware`; `zodConfig.ts` | `security.spec.ts`, `test_api_contract.py` |
+| 2026-11-30 | 4b | The focus border of the fields had too little contrast (WCAG 1.4.11) | Darker border | `keyboard.spec.ts` |
 
 ## 6. Phases
 
@@ -223,7 +268,7 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 2 | Frontend unit and component tests (Vitest + React Testing Library + MSW), coverage gate 70 % | Carlos Cuervo | Done |
 | 3 | API: Postman collection by business flow run with Newman, and Schemathesis, both in CI | Andrés Franco | Done |
 | 4a | System: Playwright in the browser, accessibility (axe, keyboard) and screen sizes | Juan Sebastián Gil | Done |
-| 4b | System: security (gitleaks, Bandit, pip-audit, npm audit, OWASP ZAP) | Cristofer Ordoñez | Pending |
+| 4b | System: security (gitleaks, Bandit, pip-audit, npm audit, OWASP ZAP) | Cristofer Ordoñez | Done |
 | 5 | Stress: Locust (NFR-02-01, then up to the breaking point) | — | Pending |
 | 6 | Acceptance (section 7) | — | **Pending: defined after the first presentation, before deployment** |
 

@@ -6,7 +6,7 @@ import { Button } from "./Button";
 import { Modal } from "./Modal";
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200 disabled:bg-slate-100";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500 disabled:bg-slate-100";
 
 /** Asks for a mandatory reason (reject a quotation, annul a work order…). */
 export function ReasonDialog({

@@ -93,6 +93,15 @@ def test_public_endpoints_ignore_the_token_of_a_closed_session(logged_in_client,
     assert client.get(path).status_code != 401
 
 
+@pytest.mark.parametrize("path", ["/api/health/", "/api/docs/", "/api/does-not-exist/"])
+def test_every_answer_has_the_security_headers(path):
+    headers = Client().get(path).headers
+
+    assert headers["X-Frame-Options"] == "DENY"
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert headers["Referrer-Policy"] == "same-origin"
+
+
 def test_the_schema_documents_the_shared_errors(schema):
     for name, operation in operations(schema):
         responses = operation["responses"]

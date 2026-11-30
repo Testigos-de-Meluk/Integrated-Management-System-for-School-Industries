@@ -10,6 +10,7 @@ from openpyxl.styles import Font
 
 from modules.shared_kernel.domain.pagination import Page, PageRequest
 from modules.shared_kernel.infrastructure.models import AuditEntryModel
+from modules.shared_kernel.infrastructure.spreadsheets import append_row
 from modules.shared_kernel.ports.outbound.audit_reader import (
     ActorNames,
     AuditQuery,
@@ -100,11 +101,11 @@ class XlsxAuditSpreadsheet(AuditSpreadsheet):
         workbook = Workbook()
         sheet = workbook.active
         sheet.title = "Bitácora"
-        sheet.append(header)
+        append_row(sheet, header)
         for cell in sheet[1]:
             cell.font = Font(bold=True)
         for row in rows:
-            sheet.append(row)
+            append_row(sheet, row)
         for column in sheet.iter_cols(min_row=2, max_row=sheet.max_row, min_col=1, max_col=1):
             for cell in column:
                 cell.number_format = "yyyy-mm-dd hh:mm:ss"

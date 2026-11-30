@@ -27,6 +27,8 @@ from modules.shared_kernel.ports.outbound.language_model import LanguageModelErr
 
 from .fakes import BOARD, CHAIR, DESK, BrokenEstimator, FakeCatalog, FakeLanguageModel, FixedHistory
 
+LLM_OPEN = "modules.shared_kernel.infrastructure.llm.openai_compatible._open"
+
 
 def ai_estimator(answer=None, **model_options):
     model = FakeLanguageModel(answer, **model_options)
@@ -196,7 +198,7 @@ def test_adapter_sends_the_key_only_in_the_header(monkeypatch):
         content = json.dumps({"choices": [{"message": {"content": '{"ok": true}'}}]})
         return io.BytesIO(content.encode())
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr(LLM_OPEN, fake_urlopen)
     model = OpenAICompatibleLanguageModel("https://llm.test/api/v1/", "test-key", "some/model")
 
     assert model.complete_json("system", "user") == {"ok": True}
@@ -214,7 +216,7 @@ def test_session_header_is_sent_only_when_configured(monkeypatch):
         content = json.dumps({"choices": [{"message": {"content": "{}"}}]})
         return io.BytesIO(content.encode())
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr(LLM_OPEN, fake_urlopen)
     go = OpenAICompatibleLanguageModel(
         "https://llm.test", "k", "m", session_header="x-opencode-session"
     )
@@ -232,7 +234,7 @@ def test_adapter_errors_log_the_provider_reason(monkeypatch, caplog):
         body = io.BytesIO(b'{"error": {"message": "No endpoints found", "code": 404}}')
         raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, body)
 
-    monkeypatch.setattr("urllib.request.urlopen", failing)
+    monkeypatch.setattr(LLM_OPEN, failing)
     with pytest.raises(LanguageModelError):
         OpenAICompatibleLanguageModel("https://llm.test", "k", "m").complete_json("s", "u")
     assert "HTTP 404: No endpoints found" in caplog.text
@@ -242,7 +244,7 @@ def test_adapter_errors_log_the_provider_reason(monkeypatch, caplog):
             request.full_url, 403, "Forbidden", {}, io.BytesIO(b"error code: 1010")
         )
 
-    monkeypatch.setattr("urllib.request.urlopen", firewall)
+    monkeypatch.setattr(LLM_OPEN, firewall)
     with pytest.raises(LanguageModelError):
         OpenAICompatibleLanguageModel("https://llm.test", "k", "m").complete_json("s", "u")
     assert "HTTP 403: error code: 1010" in caplog.text
@@ -250,7 +252,7 @@ def test_adapter_errors_log_the_provider_reason(monkeypatch, caplog):
     def reset(request, timeout):
         raise ConnectionResetError("connection reset by peer")
 
-    monkeypatch.setattr("urllib.request.urlopen", reset)
+    monkeypatch.setattr(LLM_OPEN, reset)
     with pytest.raises(LanguageModelError):  # not a 500: the provider dropped the connection
         OpenAICompatibleLanguageModel("https://llm.test", "k", "m").complete_json("s", "u")
 

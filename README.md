@@ -68,6 +68,7 @@ Everyday commands:
 | Frontend lint and tests (coverage gate 70 %) | `cd frontend`, then `npm run lint` and `npm run test:coverage` |
 | API tests (Newman and Schemathesis, disposable environment) | See [`api-tests/README.md`](api-tests/README.md) |
 | Browser tests (Playwright and axe, disposable environment) | See [`e2e/README.md`](e2e/README.md) |
+| Security checks (gitleaks, Bandit, pip-audit, npm audit, ZAP) | See [`security/README.md`](security/README.md) |
 
 Every push runs the same checks in GitHub Actions; the test plan is in
 [`docs/testing/test-plan.md`](docs/testing/test-plan.md).
@@ -106,6 +107,7 @@ Integrated-Management-System-for-School-Industries/
 │   └── README.md
 ├── api-tests/                  # Postman/Newman collection and Schemathesis (API tests)
 ├── e2e/                        # Playwright: browser, accessibility and screen-size tests
+├── security/                   # Security checks (secrets, code, dependencies, OWASP ZAP)
 ├── frontend/                   # React + TypeScript + Vite (SPA, client-side rendering)
 │   ├── src/
 │   │   ├── app/                # Providers and router

@@ -28,7 +28,7 @@ export function CodeInput({
         placeholder="000000"
         aria-invalid={Boolean(error)}
         className={`w-full rounded-md border px-3 py-3 text-center font-mono text-2xl tracking-[0.5em] outline-none focus:ring-2 ${
-          error ? "border-red-400 focus:ring-red-200" : "border-slate-300 focus:ring-slate-200"
+          error ? "border-red-400 focus:ring-red-600" : "border-slate-300 focus:ring-slate-500"
         }`}
       />
       <p className="mt-1 text-xs text-slate-500">

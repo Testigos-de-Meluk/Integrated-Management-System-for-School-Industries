@@ -1,0 +1,17 @@
+[
+  {
+    "rule": "40018",
+    "place": "GET /api/audit-log/export/",
+    "parameters": [
+      "text",
+      "entity_type",
+      "action",
+      "result",
+      "user_id",
+      "occurred_from",
+      "occurred_to"
+    ],
+    "reason": "False positive. ZAP compares two answers, and this Excel file is different every time because each export adds its own entry to the activity log (that is why the filter it reports changes from one scan to another). The filters use Django's parameterized queries, and backend/tests/test_sql_injection.py attacks every one of these parameters.",
+    "reviewed": "2026-11-30"
+  }
+]

@@ -41,11 +41,13 @@ Sources of truth, in order of precedence:
 - **CI:** GitHub Actions `.github/workflows/ci.yml` on every push / PR (NFR-05-02): backend ruff
   lint + format, import-linter, migrations check, pytest with coverage (PostgreSQL 16 + Redis
   services, pg_dump 16 + xdelta3); frontend ESLint (0 warnings), Vitest with coverage (gate 70 %),
-  type check, build; separate jobs `api` (Newman + Schemathesis, see "API tests")
-  and `e2e` (Playwright, see "Browser tests"). Coverage gate
+  type check, build; separate jobs `api` (Newman + Schemathesis, see "API tests"),
+  `e2e` (Playwright, see "Browser tests")
+  and `security` (see "Security checks"). Coverage gate
   **90 % line + branch** (`fail_under`; team decision, NFR-05-02 only asks 70 %; not a correction).
   Results: job summaries + artifacts `backend-test-results` /
-  `frontend-test-results` / `api-test-results` / `e2e-test-results`. Test plan and results log:
+  `frontend-test-results` / `api-test-results` / `e2e-test-results` /
+  `security-results`. Test plan and results log:
   `docs/testing/test-plan.md` (levels of the course material *Testing Engineering*); update it with
   each new test level. The repository is public (user decision).
 
@@ -173,13 +175,29 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
 - **Browser tests (phase 4a, done; Juan Sebastián):** `e2e/` (see its README) +
   `docker-compose.e2e.yml`, a disposable project (`imsi-e2e`) with the whole system: built SPA (target
   `web` of `frontend/Dockerfile`) behind nginx, API, worker, Mailpit; Playwright shares nginx's network
-  to open `http://localhost:8080` (secure context). 17 tests, 1 worker, **no retries**; Chromium on
+  to open `http://localhost:8080` (secure context). 21 tests, 1 worker, **no retries**; Chromium on
   push, plus Firefox and WebKit by hand (the company uses a Mac). Always `down -v` first. Accessibility:
   WCAG 2.1 AA (NFR-03-03, new), critical/serious fail. Layout (NFR-03-01) is measured at 1349 × 633, what
   a 1366 × 768 screen leaves; new screens go in `tests/screens.ts`. Public reports: never enable
   traces, videos or the HTML report, never take screenshots of logins or passwords, and pass
   every new secret through `secret()` (`redact.mjs` removes them). `@playwright/test`,
   `playwright-core` and the image must have the same version.
+- **Security checks (phase 4b, done; Cristofer):** `security/` (see its README) +
+  `docker-compose.security.yml` on top of `docker-compose.e2e.yml`: gitleaks (all branches **and merges**:
+  keep `--diff-merges=first-parent`, the default misses them), Bandit (medium+), pip-audit (any), npm
+  audit (high+; Newman only reported) and ZAP signed in (`security/zap/scan.py`; passive on push, active
+  by hand and alone). **Never point ZAP at another system.** It fails with a high alert, any 5xx, a closed
+  session or fewer than 55 of 59 protected operations reached: never remove those checks nor lower the
+  limit; fix its data and examples (ASCII only) when the API changes. Exceptions: rule + operation +
+  named parameters + reason in `zap/exceptions.json` (today only a false positive in the activity log
+  export, whose filters must all be in `test_sql_injection.py`), or `# nosec` with its reason.
+- **Excel files:** always add rows with `shared_kernel.infrastructure.spreadsheets.append_row`, never
+  `sheet.append`: text stays text (no formulas) and invisible characters cannot break the file.
+- **Security headers:** `frontend/nginx-security-headers.conf` (CSP without `unsafe-*`, X-Frame-Options,
+  nosniff…), also for the production nginx, which must add HSTS. `shared/zodConfig.ts` (`jitless`)
+  must be the first import of `main.tsx`, or Zod breaks the CSP. New external resources are blocked.
+- **Database connections:** `DB_CONN_MAX_AGE` is 0 by default, because `runserver` leaks persistent connections
+  until PostgreSQL has none left. Raise it only with a production server that reuses its workers.
 - **Forms in dialogs:** create the form component when the dialog opens, with `defaultValues`. Never
   `reset()` it in an effect: it erases what the user types in the first milliseconds.
 - **API errors outside DRF** (unknown URL, id that is not a UUID, unexpected error) are JSON through the
@@ -228,7 +246,9 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   or model = changing env vars. Shared kernel port `LanguageModel.complete_json()` + adapter
   `OpenAICompatibleLanguageModel` (stdlib `urllib`, no extra dependency); tests force
   `LLM_API_KEY=""` and never call a real provider. It sends its own `User-Agent` (Cloudflare
-  blocks `Python-urllib`, error 1010) and logs the provider's error message, never the key.
+  blocks `Python-urllib`, error 1010) and logs the provider's error message, never the key. It never
+  follows redirects (the key would go to the other server) and requires HTTPS, except for a model on
+  the same computer; with any other address the AI is off.
   `LLM_SESSION_HEADER` (optional) sends a new `ses_<random>` id per call for providers that
   require it. **OpenCode Go** (team subscription, owned by Carlos Cuervo): base URL
   `https://opencode.ai/inference/go/openai/v1`, model `deepseek-v4.1-flash`,
@@ -447,21 +467,18 @@ The first push/PR happens when the user decides (first release with several modu
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
   Cristofer); 2 frontend unit/component tests (done, Carlos; 106 tests today, 82.6 %); 3 API:
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
-  (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); **4b security (next;
-  Cristofer)**, decided: gitleaks over the whole history (any real key fails and must be rotated),
-  Bandit (medium/high fail), pip-audit (any), npm audit (high/critical), ZAP passive on push and
-  active by hand (high risk fails), only against a disposable environment; every exception needs a
-  written reason; HTTPS/HSTS (NFR-01-01) are checked in the deployment; 5 stress with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
+  (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
+  Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); **5 stress (next)** with Locust (NFR-02-01); 6 acceptance: **pending, to define after the first
   presentation (Thursday 3 December 2026) and before deployment**: Gherkin scenarios from the user
   story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
   company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
-  users is still to confirm; include a short check in Safari on the company's Mac. Backend today: 340 tests, 94 % line + branch coverage.
-- **Focus border of the form fields** (team decision pending): light gray, below the 3:1 contrast of
-  WCAG 1.4.11; making it darker changes the design of every form.
+  users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 457 tests, 94 % line + branch coverage.
+- **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
 - **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
   requires Strategy, Factory, Observer, Singleton) for the deliverables.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
-  (built frontend, reverse proxy with Let's Encrypt HTTPS), real email account, plus the
+  (built frontend, reverse proxy with Let's Encrypt HTTPS + HSTS, the security headers, a production
+  WSGI server instead of `runserver`), real email account, plus the
   production settings module and database roles listed below.
 - **WhatsApp screenshots** (6c left them out): only if there is time, with a vision-capable model
   or OCR.

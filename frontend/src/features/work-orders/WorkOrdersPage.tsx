@@ -33,7 +33,7 @@ const EMPTY: WorkOrderFilters = {
   status: "",
 };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
 
 /** Work orders (US 2.35, US 2.36) and "Generar O.T." from approved quotations (US 2.37). */
 export function WorkOrdersPage() {

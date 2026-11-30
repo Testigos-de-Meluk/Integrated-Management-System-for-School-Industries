@@ -19,7 +19,8 @@ from pathlib import Path
 
 
 def junit_totals(path: Path) -> None:
-    root = ET.parse(path).getroot()
+    # Our own report, written by the test tools in the same job: not external XML.
+    root = ET.parse(path).getroot()  # nosec B314
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
     total = sum(int(s.get("tests", 0)) for s in suites)
     failed = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
@@ -44,9 +45,11 @@ def junit_totals(path: Path) -> None:
 
 def slow_requests(path: Path, limit: float) -> None:
     """Newman writes one suite per request. Slow ones are a warning, never a failure."""
+    # Our own report, as in junit_totals().
+    root = ET.parse(path).getroot()  # nosec B314
     slow = [
         (float(suite.get("time", 0)), suite.get("name"))
-        for suite in ET.parse(path).getroot().iter("testsuite")
+        for suite in root.iter("testsuite")
         if float(suite.get("time", 0)) > limit
     ]
     if not slow:
