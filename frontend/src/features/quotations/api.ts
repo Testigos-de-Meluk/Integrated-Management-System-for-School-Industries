@@ -49,7 +49,7 @@ export type ReviewItem = {
   subtotal_max: string | null;
   final_unit_price: string | null;
   final_subtotal: string | null;
-  price_source: "HISTORY" | "AI" | null;
+  price_source: "HISTORY" | "AI" | "WHATSAPP" | null;
 };
 
 export type LinkedCustomer = { id: string; tax_id: string; name: string; is_active: boolean };

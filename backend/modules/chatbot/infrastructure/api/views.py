@@ -8,6 +8,7 @@ catalog (``ProductCatalog``) and the quotation requests (``QuotationRequests``).
 from uuid import UUID
 
 from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
@@ -148,7 +149,9 @@ class QuotationPdfView(PublicView):
         tags=TAG,
         summary="Download the preliminary quotation as PDF",
         request=AccessKeySerializer,
-        responses={(200, "application/pdf"): OpenApiResponse(description="PDF file")},
+        responses={
+            (200, "application/pdf"): OpenApiResponse(OpenApiTypes.BINARY, description="PDF file")
+        },
     )
     def post(self, request: Request, quotation_id: UUID) -> HttpResponse:
         # POST, not GET: the access key in a query string ends up in proxy and server logs.

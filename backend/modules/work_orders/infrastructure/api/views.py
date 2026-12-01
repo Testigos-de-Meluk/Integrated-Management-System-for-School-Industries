@@ -5,7 +5,7 @@ Each view only translates HTTP <-> use-case calls. State changes are POST action
 
 from uuid import UUID
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -71,7 +71,10 @@ class WorkOrderListCreateView(APIView):
         tags=TAG,
         summary="Generate a work order from an approved quotation (US 2.37)",
         request=GenerateWorkOrderSerializer,
-        responses={201: WorkOrderDetailSerializer},
+        responses={
+            201: WorkOrderDetailSerializer,
+            404: OpenApiResponse(description="The quotation or the customer does not exist"),
+        },
     )
     def post(self, request: Request) -> Response:
         payload = GenerateWorkOrderSerializer(data=request.data)
@@ -150,7 +153,7 @@ class WorkOrderCancelView(APIView):
 class WorkOrderReconcileView(APIView):
     @extend_schema(
         tags=TAG,
-        summary="Registrada en Siigo → Conciliada with the real dispatch date (US 2.40)",
+        summary="Registrada en Odoo → Conciliada with the real dispatch date (US 2.40)",
         request=ReconcileWorkOrderSerializer,
         responses=WorkOrderDetailSerializer,
     )

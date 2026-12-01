@@ -120,9 +120,12 @@ class ReviewItemSerializer(serializers.Serializer):
     final_unit_price = serializers.CharField(allow_null=True)
     final_subtotal = serializers.CharField(allow_null=True)
     price_source = serializers.ChoiceField(
-        choices=["HISTORY", "AI"],
+        choices=["HISTORY", "WHATSAPP", "AI"],
         allow_null=True,
-        help_text="HISTORY = this product's approved prices; AI = similar products",
+        help_text=(
+            "HISTORY = this product's approved prices; WHATSAPP = its confirmed WhatsApp prices; "
+            "AI = similar products"
+        ),
     )
 
 

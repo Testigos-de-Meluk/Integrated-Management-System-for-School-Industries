@@ -39,15 +39,17 @@ class ApprovedQuotationView:
 
 class ApprovedQuotations(ABC):
     @abstractmethod
-    def search_approved(
-        self,
-        actor: Actor,
-        text: str | None,
-        excluded_ids: frozenset[UUID],
-        page_request: PageRequest,
+    def search_available(
+        self, actor: Actor, text: str | None, page_request: PageRequest
     ) -> Page[ApprovedQuotationView]:
-        """Approved quotations, newest approval first, leaving out ``excluded_ids`` (those that
-        already have an active O.T.). ``text`` matches the number or the requester."""
+        """Approved quotations without an active O.T., newest approval first. ``text`` matches
+        the number or the requester."""
+
+    @abstractmethod
+    def set_active_work_order(self, actor: Actor, quotation_id: UUID, active: bool) -> None:
+        """The work orders module tells it, in the same transaction, when it generates an O.T.
+        (True) or annuls it (False). Only for ``search_available``: the rule "one active O.T. per
+        quotation" belongs to the work orders module."""
 
     @abstractmethod
     def get_approved(self, actor: Actor, quotation_id: UUID) -> ApprovedQuotationView:

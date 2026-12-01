@@ -7,6 +7,8 @@ import { Button } from "@/shared/ui/Button";
 import { Modal } from "@/shared/ui/Modal";
 import { NonBusinessDayWarning } from "@/shared/calendar/businessDays";
 
+import { itemsText, todayIso } from "./format";
+
 import {
   useAvailableQuotations,
   useGenerateWorkOrder,
@@ -15,7 +17,6 @@ import {
   WORK_ORDER_STATUS_STYLES,
   type AvailableQuotation,
   type WorkOrderFilters,
-  type WorkOrderItem,
   type WorkOrderStatus,
   type WorkOrderSummary,
 } from "./api";
@@ -32,17 +33,7 @@ const EMPTY: WorkOrderFilters = {
   status: "",
 };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200";
-
-export function todayIso(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
-}
-
-export function itemsText(items: Pick<WorkOrderItem, "description" | "quantity">[], limit = 2): string {
-  const shown = items.slice(0, limit).map((i) => `${i.description} × ${i.quantity}`);
-  const rest = items.length - limit;
-  return rest > 0 ? `${shown.join(", ")} y ${rest} más` : shown.join(", ");
-}
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
 
 /** Work orders (US 2.35, US 2.36) and "Generar O.T." from approved quotations (US 2.37). */
 export function WorkOrdersPage() {

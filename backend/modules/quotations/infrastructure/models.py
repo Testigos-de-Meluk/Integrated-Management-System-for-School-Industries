@@ -2,7 +2,15 @@
 
 import uuid
 
+from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models
+from django.db.models.functions import Upper
+
+
+def text_index(name: str, *fields: str) -> GinIndex:
+    """For ``icontains`` (``UPPER(field) LIKE '%TEXT%'``): a normal index cannot find a text that
+    is in the middle. All the fields joined with OR in a search must be in an index."""
+    return GinIndex(*(OpClass(Upper(f), name="gin_trgm_ops") for f in fields), name=name)
 
 
 class QuotationModel(models.Model):
@@ -17,7 +25,7 @@ class QuotationModel(models.Model):
         MANUAL = "MANUAL"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    quotation_number = models.CharField(max_length=20, unique=True)
+    quotation_number = models.CharField(max_length=30, unique=True)
     customer_id = models.UUIDField(null=True, blank=True)  # customers module: plain UUID
     issued_at = models.DateTimeField()
     requester_full_name = models.CharField(max_length=150)
@@ -46,6 +54,10 @@ class QuotationModel(models.Model):
     approved_at = models.DateTimeField(null=True, blank=True)
     approved_by_id = models.UUIDField(null=True, blank=True)  # user_accounts: plain UUID
     approved_by_name = models.CharField(max_length=150, blank=True, default="")
+    rejected_at = models.DateTimeField(null=True, blank=True)  # weekly report (response time)
+    # Copy of what the work orders module says (``set_active_work_order``), so the quotations that
+    # can generate an O.T. are found without sending every id from one module to the other.
+    has_active_work_order = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -55,6 +67,20 @@ class QuotationModel(models.Model):
         indexes = [
             models.Index(fields=["status", "-issued_at"], name="quotation_status_date_idx"),
             models.Index(fields=["customer_id"], name="quotation_customer_idx"),
+            models.Index(fields=["-issued_at", "-quotation_number"], name="quotation_list_idx"),
+            models.Index(
+                fields=["-approved_at", "-quotation_number"],
+                condition=models.Q(status="APPROVED", has_active_work_order=False),
+                name="quotation_available_idx",
+            ),
+            text_index(
+                "quotation_requester_text_idx",
+                "requester_full_name",
+                "requester_email",
+                "requester_phone",
+                "requester_institution",
+                "requester_tax_id",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -79,7 +105,10 @@ class QuotationItemModel(models.Model):
     class Meta:
         db_table = "quotation_item"
         ordering = ["position"]
-        indexes = [models.Index(fields=["product_id"], name="quotation_item_product_idx")]
+        indexes = [
+            models.Index(fields=["product_id"], name="quotation_item_product_idx"),
+            text_index("quotation_item_text_idx", "product_code", "description"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.product_code} x {self.quantity}"

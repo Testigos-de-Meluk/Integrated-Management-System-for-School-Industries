@@ -22,7 +22,11 @@ from modules.work_orders.infrastructure.models import (
 )
 from modules.work_orders.ports.inbound.exportable_work_orders import ExportFilters
 from modules.work_orders.ports.inbound.work_order_management import WorkOrderFilters
-from modules.work_orders.ports.outbound.ports import WorkOrderNumberGenerator, WorkOrderRepository
+from modules.work_orders.ports.outbound.ports import (
+    DispatchedItem,
+    WorkOrderNumberGenerator,
+    WorkOrderRepository,
+)
 
 WORK_ORDER_PREFIX = "OT"
 _ACTIVE = ~Q(status=WorkOrderModel.Status.CANCELLED)
@@ -51,6 +55,8 @@ def _to_domain(model: WorkOrderModel) -> WorkOrder:
         actual_dispatch_date=model.actual_dispatch_date,
         status=WorkOrderStatus(model.status),
         cancellation_reason=model.cancellation_reason,
+        registered_at=model.registered_at,
+        cancelled_at=model.cancelled_at,
         created_at=model.created_at,
         created_by_id=model.created_by_id,
         created_by_name=model.created_by_name,
@@ -70,6 +76,8 @@ def _header_fields(order: WorkOrder) -> dict:
         "actual_dispatch_date": order.actual_dispatch_date,
         "status": order.status.value,
         "cancellation_reason": order.cancellation_reason,
+        "registered_at": order.registered_at,
+        "cancelled_at": order.cancelled_at,
         "created_at": order.created_at,
         "created_by_id": order.created_by_id,
         "created_by_name": order.created_by_name,
@@ -174,6 +182,16 @@ class DjangoWorkOrderRepository(WorkOrderRepository):
             )
         )
 
+    def many(self, work_order_ids: frozenset[UUID], *, lock: bool = False) -> list[WorkOrder]:
+        if not work_order_ids:
+            return []
+        queryset = WorkOrderModel.objects.filter(pk__in=work_order_ids)
+        if lock:
+            # Locks only the O.T. rows (``of=("self",)``), in a fixed order to avoid deadlocks.
+            list(queryset.select_for_update(of=("self",)).order_by("pk").values_list("pk"))
+        models = queryset.prefetch_related("items").order_by("created_at", "order_number")
+        return [_to_domain(m) for m in models]
+
     def active_for_quotation(self, quotation_id: UUID) -> WorkOrder | None:
         model = (
             WorkOrderModel.objects.prefetch_related("items")
@@ -182,16 +200,25 @@ class DjangoWorkOrderRepository(WorkOrderRepository):
         )
         return _to_domain(model) if model else None
 
-    def reconciled_since(self, dispatched_since: date, product_ids: list[UUID]) -> list[WorkOrder]:
-        with_products = WorkOrderItemModel.objects.filter(product_id__in=product_ids).values(
-            "work_order_id"
-        )
-        models = WorkOrderModel.objects.prefetch_related("items").filter(
-            status=WorkOrderModel.Status.RECONCILED,
-            actual_dispatch_date__gte=dispatched_since,
-            pk__in=with_products,
-        )
-        return [_to_domain(m) for m in models]
+    def dispatches_since(
+        self, dispatched_since: date, product_ids: list[UUID]
+    ) -> list[DispatchedItem]:
+        # Only these four values: there can be thousands of them.
+        rows = WorkOrderItemModel.objects.filter(
+            product_id__in=product_ids,
+            work_order__status=WorkOrderModel.Status.RECONCILED,
+            work_order__actual_dispatch_date__gte=dispatched_since,
+            work_order__quotation_approved_at__isnull=False,
+        ).order_by()
+        return [
+            DispatchedItem(*row)
+            for row in rows.values_list(
+                "product_id",
+                "quantity",
+                "work_order__quotation_approved_at",
+                "work_order__actual_dispatch_date",
+            )
+        ]
 
     def for_customer(self, customer_id: UUID, page_request: PageRequest) -> Page[WorkOrder]:
         queryset = WorkOrderModel.objects.filter(customer_id=customer_id)
@@ -201,11 +228,6 @@ class DjangoWorkOrderRepository(WorkOrderRepository):
             start : start + page_request.size
         ]
         return Page([_to_domain(m) for m in models], total, page_request)
-
-    def quotations_with_active_order(self) -> frozenset[UUID]:
-        return frozenset(
-            WorkOrderModel.objects.filter(_ACTIVE).values_list("quotation_id", flat=True)
-        )
 
 
 class DjangoWorkOrderNumberGenerator(WorkOrderNumberGenerator):

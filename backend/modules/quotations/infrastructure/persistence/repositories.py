@@ -77,6 +77,7 @@ def _to_domain(model: QuotationModel) -> Quotation:
         rejection_reason=model.rejection_reason,
         access_key=model.access_key,
         approved_at=model.approved_at,
+        rejected_at=model.rejected_at,
         approved_by_id=model.approved_by_id,
         approved_by_name=model.approved_by_name,
     )
@@ -106,6 +107,7 @@ def _header_fields(quotation: Quotation) -> dict:
         "estimated_total_max": total.max if total else None,
         "final_total": quotation.final_total,
         "approved_at": quotation.approved_at,
+        "rejected_at": quotation.rejected_at,
         "approved_by_id": quotation.approved_by_id,
         "approved_by_name": quotation.approved_by_name,
     }
@@ -193,11 +195,9 @@ class DjangoQuotationRepository(QuotationRepository):
     def for_customer(self, customer_id: UUID, page_request: PageRequest) -> Page[Quotation]:
         return _page(QuotationModel.objects.filter(customer_id=customer_id), page_request)
 
-    def search_approved(
-        self, text: str | None, excluded_ids: frozenset[UUID], page_request: PageRequest
-    ) -> Page[Quotation]:
-        queryset = QuotationModel.objects.filter(status=QuotationModel.Status.APPROVED).exclude(
-            pk__in=excluded_ids
+    def search_available(self, text: str | None, page_request: PageRequest) -> Page[Quotation]:
+        queryset = QuotationModel.objects.filter(
+            status=QuotationModel.Status.APPROVED, has_active_work_order=False
         )
         if text:
             queryset = queryset.filter(
@@ -212,6 +212,9 @@ class DjangoQuotationRepository(QuotationRepository):
             start : start + page_request.size
         ]
         return Page([_to_domain(m) for m in models], total, page_request)
+
+    def set_active_work_order(self, quotation_id: UUID, active: bool) -> None:
+        QuotationModel.objects.filter(pk=quotation_id).update(has_active_work_order=active)
 
 
 class DjangoQuotationNumberGenerator(QuotationNumberGenerator):

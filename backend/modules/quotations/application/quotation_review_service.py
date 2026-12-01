@@ -235,7 +235,7 @@ class QuotationReviewService(QuotationReview):
         actor.require(Permission.QUOTATION_MANAGE)
         quotation = self._get_or_fail(quotation_id)
         before = quotation.snapshot()
-        quotation.reject(reason)
+        quotation.reject(reason, self._now())
         self._repository.update(quotation)
         self._log(AuditAction.REJECTED, actor, quotation, before, quotation.rejection_reason)
         self._notifier.send(  # US 2.29.5

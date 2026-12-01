@@ -30,6 +30,7 @@ class Permission(StrEnum):
     WORK_ORDER_MANAGE = "WORK_ORDER_MANAGE"
     AUDIT_LOG_VIEW = "AUDIT_LOG_VIEW"
     PRICE_HISTORY_IMPORT = "PRICE_HISTORY_IMPORT"
+    REPORT_VIEW = "REPORT_VIEW"  # weekly report (Administrador, Superadministrador)
 
 
 _OPERATOR_PERMISSIONS = frozenset(

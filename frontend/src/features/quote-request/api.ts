@@ -18,7 +18,7 @@ export type EstimatedItem = {
   subtotal_min: string | null;
   subtotal_max: string | null;
   /** HISTORY = this product's approved prices; AI = estimated from similar products. */
-  price_source: "HISTORY" | "AI" | null;
+  price_source: "HISTORY" | "AI" | "WHATSAPP" | null;
 };
 
 export type ProposedItem = {

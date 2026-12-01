@@ -57,12 +57,16 @@ class MemoryRepository(QuotationRepository):
         found = [q for q in self.items.values() if q.customer_id == customer_id]
         return Page(found, len(found), page_request)
 
-    def search_approved(self, text, excluded_ids, page_request):
+    def set_active_work_order(self, quotation_id, active):
+        self.with_work_order = getattr(self, "with_work_order", set())
+        (self.with_work_order.add if active else self.with_work_order.discard)(quotation_id)
+
+    def search_available(self, text, page_request):
         found = [
             q
             for q in self.items.values()
             if q.status.value == "APPROVED"
-            and q.id not in excluded_ids
+            and q.id not in getattr(self, "with_work_order", set())
             and (not text or text.lower() in q.number.lower())
         ]
         return Page(found[: page_request.size], len(found), page_request)

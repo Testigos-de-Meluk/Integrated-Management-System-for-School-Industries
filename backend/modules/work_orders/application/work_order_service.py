@@ -88,7 +88,7 @@ def detail_view(order: WorkOrder) -> WorkOrderDetailView:
         created_at=order.created_at,
         created_by_name=order.created_by_name,
         can_edit=order.is_editable,
-        can_reconcile=order.status is WorkOrderStatus.REGISTERED_IN_SIIGO,
+        can_reconcile=order.status is WorkOrderStatus.REGISTERED_IN_ACCOUNTING,
         can_cancel=order.is_active,
         was_exported=order.was_exported,
     )
@@ -136,9 +136,7 @@ class WorkOrderService(WorkOrderManagement):
         self, actor: Actor, text: str | None, page_request: PageRequest
     ) -> Page[AvailableQuotationView]:
         actor.require(Permission.WORK_ORDER_MANAGE)
-        page = self._quotations.search_approved(
-            actor, text, self._repository.quotations_with_active_order(), page_request
-        )
+        page = self._quotations.search_available(actor, text, page_request)
         return Page([self._available(q) for q in page.items], page.total, page.request)
 
     # --- Commands -----------------------------------------------------------------------------
@@ -170,10 +168,12 @@ class WorkOrderService(WorkOrderManagement):
             by_id=actor.user_id,
             by_name=actor.display_name or actor.role.value,
         )
+        # First of all: if another person generated it at the same time, this is the error to show.
+        self._repository.add(order)
         if quotation.customer_id is None:
             # The customer chosen here also belongs to the quotation (FR-02-15, US 2.37.2).
             self._quotations.link_customer(actor, quotation.id, customer.id)
-        self._repository.add(order)
+        self._quotations.set_active_work_order(actor, order.quotation_id, True)
         self._log(AuditAction.CREATED, actor, order, None)
         self._events.publish(
             WorkOrderGenerated(
@@ -209,8 +209,9 @@ class WorkOrderService(WorkOrderManagement):
         actor.require(Permission.WORK_ORDER_MANAGE)
         order = self._get_or_fail(work_order_id)
         before = order.snapshot()
-        order.cancel(reason)
+        order.cancel(reason, self._now())
         self._repository.update(order)
+        self._quotations.set_active_work_order(actor, order.quotation_id, False)
         self._log(AuditAction.CANCELLED, actor, order, before, order.cancellation_reason)
         self._events.publish(
             WorkOrderCancelled(work_order_id=order.id, number=order.number, occurred_at=self._now())

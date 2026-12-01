@@ -8,6 +8,8 @@ from .exceptions import ValidationError
 
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 50
+# Far beyond any real listing; a larger page would overflow the database offset (a bigint).
+MAX_PAGE = 1_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,8 +19,8 @@ class PageRequest:
 
     def __post_init__(self) -> None:
         errors: dict[str, list[str]] = {}
-        if self.page < 1:
-            errors["page"] = ["La página debe ser mayor o igual a 1."]
+        if not 1 <= self.page <= MAX_PAGE:
+            errors["page"] = [f"La página debe estar entre 1 y {MAX_PAGE}."]
         if not 1 <= self.size <= MAX_PAGE_SIZE:
             errors["page_size"] = [f"El tamaño de página debe estar entre 1 y {MAX_PAGE_SIZE}."]
         if errors:

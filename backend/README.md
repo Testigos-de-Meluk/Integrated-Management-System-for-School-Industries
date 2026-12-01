@@ -39,9 +39,10 @@ backend/
 | `chatbot` | `/api/chatbot/` | Hybrid virtual assistant (guided steps + free-text proposals) | Done |
 | `quotations` | `/api/quotations/` | Price-range estimation, PDF, review, approval, rejection | Done |
 | `work_orders` | `/api/work-orders/` | O.T. generation from approved quotations and status lifecycle | Done (5a) |
-| `accounting_export` | `/api/accounting-export/` | Processing queue and Siigo Pyme 10.1 flat-file batches | Queue done (5c); file in 5d |
-| `backups` | `/api/backups/` | Scheduled full/differential backups, inventory, verified restore | Skeleton |
-| `price_history` | `/api/price-history/` | WhatsApp chat import and review of price samples | Skeleton |
+| `accounting_export` | `/api/accounting-export/` | Export queue of work orders and Odoo export batches (sale order import `.xlsx`) | Done (5c queue, 5d batches) |
+| `backups` | `/api/backups/` | Daily encrypted full/differential backups, inventory, verification, download | Done (6a backups, 6b restore with sandbox) |
+| `price_history` | `/api/price-history/` | WhatsApp chat import and review of price samples | Done (6c) |
+| `reports` | `/api/reports/` | Home dashboard and weekly report (read-only, no tables) | Done |
 
 A *Skeleton* module only has its package layout, permission and empty `urlpatterns`: it has no
 endpoint yet. `chatbot` exposes the public side of the assistant; the admin review of quotations
@@ -139,14 +140,18 @@ docker compose exec backend python manage.py reset_password --email admin@empres
 
 ## Common commands
 
+The same checks run in GitHub Actions on every push (`.github/workflows/ci.yml`); the test plan
+is in `docs/testing/test-plan.md`.
+
 Run them inside the backend container (the project must be running with `docker compose up`):
 
 ```bash
 docker compose exec backend pytest                    # tests
-docker compose exec backend pytest --cov              # tests + coverage
+docker compose exec backend pytest --cov              # tests + coverage (gate: 90 % line + branch)
 docker compose exec backend ruff check .              # lint
 docker compose exec backend ruff format .             # format
 docker compose exec backend lint-imports              # architecture rules
+docker compose exec backend python manage.py makemigrations --check --dry-run   # as in CI
 docker compose exec backend python manage.py makemigrations
 docker compose exec backend python manage.py migrate
 ```

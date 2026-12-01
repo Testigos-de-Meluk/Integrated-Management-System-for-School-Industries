@@ -28,6 +28,7 @@ class TerminationReason(StrEnum):
     ACCOUNT_DEACTIVATED = "ACCOUNT_DEACTIVATED"
     PASSWORD_CHANGED = "PASSWORD_CHANGED"
     TOKEN_REUSE = "TOKEN_REUSE"  # an old refresh token was presented again (possible theft)
+    SYSTEM_RESTORED = "SYSTEM_RESTORED"  # the database was restored from a backup (step 6b)
 
 
 @dataclass(eq=False, slots=True)

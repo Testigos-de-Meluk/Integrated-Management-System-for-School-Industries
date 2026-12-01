@@ -69,6 +69,15 @@ Everyday commands:
 | Rebuild after changing `requirements/*.txt` | `docker compose up --build` |
 | Rebuild after changing `package.json` | `docker compose up --build -V frontend` |
 | Delete the database and start clean | `docker compose down -v` |
+| Backend tests (coverage gate 90 %) | `docker compose exec backend pytest --cov` |
+| Frontend lint and tests (coverage gate 70 %) | `cd frontend`, then `npm run lint` and `npm run test:coverage` |
+| API tests (Newman and Schemathesis, disposable environment) | See [`api-tests/README.md`](api-tests/README.md) |
+| Browser tests (Playwright and axe, disposable environment) | See [`e2e/README.md`](e2e/README.md) |
+| Security checks (gitleaks, Bandit, pip-audit, npm audit, ZAP) | See [`security/README.md`](security/README.md) |
+| Load, stress and volume tests (Locust) | See [`load/README.md`](load/README.md) |
+
+Every push runs the same checks in GitHub Actions; the test plan is in
+[`docs/testing/test-plan.md`](docs/testing/test-plan.md).
 
 Code changes are picked up automatically (Django and Vite reload). The Celery worker does **not**
 reload: restart it with `docker compose restart worker beat` after changing tasks.
@@ -102,6 +111,10 @@ Integrated-Management-System-for-School-Industries/
 │   ├── tests/
 │   ├── Dockerfile
 │   └── README.md
+├── api-tests/                  # Postman/Newman collection and Schemathesis (API tests)
+├── e2e/                        # Playwright: browser, accessibility and screen-size tests
+├── security/                   # Security checks (secrets, code, dependencies, OWASP ZAP)
+├── load/                       # Locust: load, stress and volume tests
 ├── frontend/                   # React + TypeScript + Vite (SPA, client-side rendering)
 │   ├── src/
 │   │   ├── app/                # Providers and router
@@ -178,7 +191,7 @@ Integrated-Management-System-for-School-Industries/
 | `Architecture Diagram/Architecture_Diagram_Testigos_De_Meluk.drawio` | Editable software architecture diagram (draw.io). |
 | `Architecture Diagram/Architecture_Diagram_Testigos_De_Meluk.pdf` | Software architecture diagram in PDF format. |
 | `Business Model Processes/Big ones/` | BPMN models of the larger business processes: Quote Request and Approval, Work Order Management, and Customer Management. |
-| `Business Model Processes/Small ones/` | BPMN models of the smaller processes: Session Control, Role-Based Access Control, Automated Backup, Siigo Pyme Export, Product Catalog Management, and Customer Notes. |
+| `Business Model Processes/Small ones/` | BPMN models of the smaller processes: Session Control, Role-Based Access Control, Automated Backup, Siigo Pyme Export (now Odoo, see the corrections), Product Catalog Management, and Customer Notes. |
 | `Class Diagram/UML_Class_Diagrams_Testigos_de_Meluk.drawio` | Editable UML class diagrams (draw.io). |
 | `Mockups/` | Interface mockups: Backups, Catalog, Export Siigo, Login, Other views, Quotation, and Work orders. |
 | `Relational Database Model/Relational Database Model.mmd` | Editable relational database model (Mermaid). |

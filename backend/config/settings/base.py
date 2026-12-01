@@ -8,6 +8,8 @@ import hashlib
 import os
 from pathlib import Path
 
+from celery.schedules import crontab
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -46,9 +48,11 @@ BUSINESS_MODULES = [
     "accounting_export",
     "backups",
     "price_history",
+    "reports",
 ]
 
 INSTALLED_APPS = [
+    "django.contrib.postgres",  # the indexes of the text searches (pg_trgm)
     "rest_framework",
     "drf_spectacular",
     *[f"modules.{module}.infrastructure" for module in BUSINESS_MODULES],
@@ -59,6 +63,10 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # X-Frame-Options: DENY (nobody can show an answer, e.g. /api/docs/, inside another page).
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # 503 for the API while a backup is being restored (step 6b).
+    "modules.shared_kernel.infrastructure.maintenance.MaintenanceMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -76,9 +84,15 @@ TEMPLATES = [
 
 # --- Database ---------------------------------------------------------------------------------
 
+# Connection pool (NFR-05-01, Singleton): Django keeps ONE pool per process, shared by its threads.
+# 0 = no pool: each request opens and closes its connection. Only for Gunicorn (never runserver,
+# which has a new thread per request, nor Celery). It needs DB_CONN_MAX_AGE=0. The total is
+# GUNICORN_WORKERS x DB_POOL_MAX_SIZE: keep it well below PostgreSQL's max_connections (100).
+DB_POOL_MAX_SIZE = int(env("DB_POOL_MAX_SIZE", "0"))
+
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql",
+        "ENGINE": "modules.shared_kernel.infrastructure.database",
         "NAME": env("POSTGRES_DB", "imsi"),
         "USER": env("POSTGRES_USER", "imsi"),
         "PASSWORD": env("POSTGRES_PASSWORD", ""),
@@ -87,7 +101,19 @@ DATABASES = {
         # NFR-04-02: every API request runs in one ACID transaction (Read Committed, the
         # PostgreSQL default). A failure anywhere — business rule, audit entry — rolls back all.
         "ATOMIC_REQUESTS": True,
-        "CONN_MAX_AGE": 60,
+        # 0 = close the connection after each request. runserver answers each request in a new
+        # thread: with persistent connections every one left its own open, and PostgreSQL ran out
+        # of them (found by the ZAP active scan). Only set it (e.g. 60) with a production server
+        # that reuses its workers.
+        "CONN_MAX_AGE": int(env("DB_CONN_MAX_AGE", "0")),
+        # A restore swaps the database (step 6b): reconnect instead of failing on a closed one.
+        # With a pool, our database backend (ENGINE) checks them instead.
+        "CONN_HEALTH_CHECKS": not DB_POOL_MAX_SIZE,
+        "OPTIONS": (
+            {"pool": {"min_size": 1, "max_size": DB_POOL_MAX_SIZE, "timeout": 10}}
+            if DB_POOL_MAX_SIZE
+            else {}
+        ),
     }
 }
 
@@ -160,6 +186,12 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/",
     # Separate request/response components, so read-only fields are not required on input.
     "COMPONENT_SPLIT_REQUEST": True,
+    # Standard errors of every operation + required authentication (shared kernel). The first hook
+    # is drf-spectacular's default one (shared enums), which this setting would replace.
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "modules.shared_kernel.infrastructure.api.schema.document_shared_behaviour",
+    ],
     # Explicit names for enums that share a field name across modules (e.g. "status").
     # Products and accounts share the same ACTIVE/INACTIVE set, so they share one enum.
     "ENUM_NAME_OVERRIDES": {
@@ -208,8 +240,25 @@ CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ACKS_LATE = True
-# Periodic tasks (e.g. the 18:00 daily backup, FR-01-07) are registered here by their modules.
-CELERY_BEAT_SCHEDULE: dict = {}
+# Periodic tasks registered by the modules.
+CELERY_BEAT_SCHEDULE: dict = {
+    # FR-01-07: the 18:00 backup. Checked every quarter hour: it runs at 18:00 and, if the machine
+    # was off then, as soon as it is on again (the task does nothing when a backup covers 18:00).
+    "backups-run-if-due": {
+        "task": "modules.backups.infrastructure.tasks.run_backup_if_due",
+        "schedule": crontab(minute="*/15"),
+    },
+    # FR-01-08 (step 6a): every backup is verified once a week, Sunday 19:00.
+    # Weekly report: last week's PDF to the Administradores, Mondays 07:00 (Bogotá).
+    "reports-send-weekly": {
+        "task": "modules.reports.infrastructure.tasks.send_weekly_report",
+        "schedule": crontab(hour=7, minute=0, day_of_week=1),
+    },
+    "backups-verify-all": {
+        "task": "modules.backups.infrastructure.tasks.verify_all_backups",
+        "schedule": crontab(hour=19, minute=0, day_of_week=0),
+    },
+}
 
 # --- Email ------------------------------------------------------------------------------------
 
@@ -247,6 +296,16 @@ FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173")
 # --- Files ------------------------------------------------------------------------------------
 
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media")))
+
+# --- Backups (FR-01-07, NFR-01-03; step 6a) ---------------------------------------------------
+
+# Local folder of the machine that runs IMSI (a named Docker volume in docker-compose.yml).
+BACKUP_DIR = Path(env("BACKUP_DIR", "/backups"))
+# AES-256 key, base64 of 32 random bytes. Generate one with:
+#   python -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())"
+# Keep a second copy OUTSIDE the system (the Administrador keeps it): without it no backup can be
+# restored. Empty → derived from SECRET_KEY (acceptable only in development).
+BACKUP_ENCRYPTION_KEY = env("BACKUP_ENCRYPTION_KEY", "")
 
 # --- Logging (stdout, so `docker compose logs` shows everything) ------------------------------
 

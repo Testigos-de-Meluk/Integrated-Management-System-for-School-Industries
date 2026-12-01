@@ -32,11 +32,13 @@ class QuotationRepository(ABC):
         """Quotations linked to a customer, newest first."""
 
     @abstractmethod
-    def search_approved(
-        self, text: str | None, excluded_ids: frozenset[UUID], page_request: PageRequest
-    ) -> Page[Quotation]:
-        """APPROVED quotations not in ``excluded_ids``, newest approval first; ``text`` matches
+    def search_available(self, text: str | None, page_request: PageRequest) -> Page[Quotation]:
+        """APPROVED quotations without an active O.T., newest approval first; ``text`` matches
         the number, requester name, institution or NIT."""
+
+    @abstractmethod
+    def set_active_work_order(self, quotation_id: UUID, active: bool) -> None:
+        """Saves only that mark (``update`` never changes it)."""
 
 
 class QuotationNumberGenerator(ABC):
@@ -66,6 +68,18 @@ class PriceHistory(ABC):
     @abstractmethod
     def reference_samples(self, since: datetime, limit: int) -> list[PriceSample]:
         """Recent approved lines of any product, newest first, at most one per product."""
+
+
+class ImportedPriceHistory(ABC):
+    """Confirmed WhatsApp price samples (price history module, FR-02-24). They are used only
+    for products without enough approved quotations and never change the catalog."""
+
+    @abstractmethod
+    def unit_prices(self, product_id: UUID, since: date) -> list[Decimal]: ...
+
+    @abstractmethod
+    def reference_samples(self, since: date, limit: int) -> list[PriceSample]:
+        """At most one per product, newest first (AI references)."""
 
 
 #: (product id, quantity)

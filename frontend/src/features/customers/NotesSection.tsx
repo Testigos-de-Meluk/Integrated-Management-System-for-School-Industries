@@ -65,11 +65,11 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Escriba una nota para el equipo…"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500"
           />
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400">{text.length}/{MAX_LENGTH}</span>
+            <span className="text-xs text-slate-500">{text.length}/{MAX_LENGTH}</span>
             <Button onClick={add} disabled={addNote.isPending}>
               {addNote.isPending ? "Guardando…" : "Agregar nota"}
             </Button>

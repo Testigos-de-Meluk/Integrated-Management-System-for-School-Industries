@@ -16,10 +16,42 @@ import secrets
 import urllib.error
 import urllib.request
 from typing import Any
+from urllib.parse import urlsplit
 
 from modules.shared_kernel.ports.outbound.language_model import LanguageModel, LanguageModelError
 
 logger = logging.getLogger("imsi.llm")
+
+# A model running on this same computer (e.g. Ollama) may use plain HTTP; nothing else.
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """The standard client repeats the headers, API key included, to wherever it is redirected,
+    even another server. A redirect is an error here (``HTTPError``)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+def _open(request: urllib.request.Request, timeout: float):
+    return _opener.open(request, timeout=timeout)
+
+
+def _is_safe(url: str) -> bool:
+    """The API key travels in the headers: HTTPS only, except on this same computer."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return False
+    return bool(host) and (
+        parts.scheme == "https" or (parts.scheme == "http" and host in _LOCAL_HOSTS)
+    )
+
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
@@ -66,10 +98,13 @@ class OpenAICompatibleLanguageModel(LanguageModel):
         self._api_key = api_key
         self._model = model
         self._timeout = timeout_seconds
+        self._safe = _is_safe(self._url)
+        if api_key and not self._safe:
+            logger.warning("LLM_BASE_URL must use https: the AI features are off.")
 
     @property
     def available(self) -> bool:
-        return bool(self._api_key and self._model)
+        return bool(self._api_key and self._model and self._safe)
 
     def complete_json(self, system: str, user: str, max_tokens: int = 1500) -> dict[str, Any]:
         if not self.available:
@@ -98,7 +133,7 @@ class OpenAICompatibleLanguageModel(LanguageModel):
             self._url, data=json.dumps(body).encode(), method="POST", headers=headers
         )
         try:
-            with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310
+            with _open(request, timeout=self._timeout) as response:
                 payload = json.loads(response.read().decode())
         except urllib.error.HTTPError as error:
             # Never log the request: it carries the API key in its headers. The provider's own

@@ -163,6 +163,7 @@ class Quotation:
     approved_at: datetime | None = None
     approved_by_id: UUID | None = None
     approved_by_name: str = ""  # snapshot, like the author of a commercial note
+    rejected_at: datetime | None = None  # weekly report: response time of rejections
     id: UUID = field(default_factory=uuid4)
 
     # --- Creation (Factory Method, NFR-05-01) -------------------------------------------------
@@ -295,7 +296,7 @@ class Quotation:
         self.approved_by_name = approved_by_name
         self.valid_until = (now + timedelta(days=validity_days)).date()
 
-    def reject(self, reason: str | None) -> None:
+    def reject(self, reason: str | None, now: datetime | None = None) -> None:
         """Final state (FR-02-15, RN-M2-04): it never returns to a preliminary status."""
         self.ensure_editable()
         text = clean_multiline_text(reason, "reason", REASON_MAX_LENGTH)
@@ -303,6 +304,7 @@ class Quotation:
             raise ValidationError.for_field("reason", "Indique el motivo del rechazo.")
         self.status = QuotationStatus.REJECTED
         self.rejection_reason = text
+        self.rejected_at = now
 
     def link_customer(self, customer_id: UUID | None) -> None:
         """While in review it can change freely; once approved, it can only be set if empty."""

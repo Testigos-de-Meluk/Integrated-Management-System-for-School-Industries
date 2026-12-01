@@ -14,14 +14,14 @@ from django.db.models import Q
 class WorkOrderModel(models.Model):
     class Status(models.TextChoices):
         PENDING = "PENDING", "Pendiente"
-        REGISTERED_IN_SIIGO = "REGISTERED_IN_SIIGO", "Registrada en Siigo"
+        REGISTERED_IN_ACCOUNTING = "REGISTERED_IN_ACCOUNTING", "Registrada en Odoo"
         RECONCILED = "RECONCILED", "Conciliada"
         CANCELLED = "CANCELLED", "Anulada"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    order_number = models.CharField(max_length=20, unique=True)
+    order_number = models.CharField(max_length=30, unique=True)
     quotation_id = models.UUIDField()  # quotations module
-    quotation_number = models.CharField(max_length=20)  # snapshot
+    quotation_number = models.CharField(max_length=30)  # snapshot
     # Snapshot: the dispatch lead time is measured from the approval (FR-02-06). Null only for
     # O.T.s generated before step 5b (they are left out of the median).
     quotation_approved_at = models.DateTimeField(null=True, blank=True)
@@ -30,8 +30,10 @@ class WorkOrderModel(models.Model):
     customer_name = models.CharField(max_length=200)  # snapshot
     agreed_delivery_date = models.DateField()
     actual_dispatch_date = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
     cancellation_reason = models.TextField(blank=True, default="")
+    registered_at = models.DateTimeField(null=True, blank=True)  # exported to Odoo
+    cancelled_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField()
     created_by_id = models.UUIDField(null=True, blank=True)  # user_accounts module
     created_by_name = models.CharField(max_length=150, blank=True, default="")
@@ -54,6 +56,7 @@ class WorkOrderModel(models.Model):
         ]
         indexes = [
             models.Index(fields=["status", "-created_at"], name="work_order_status_date_idx"),
+            models.Index(fields=["-created_at", "-order_number"], name="work_order_list_idx"),
             models.Index(fields=["customer_id"], name="work_order_customer_idx"),
             models.Index(fields=["quotation_id"], name="work_order_quotation_idx"),
         ]

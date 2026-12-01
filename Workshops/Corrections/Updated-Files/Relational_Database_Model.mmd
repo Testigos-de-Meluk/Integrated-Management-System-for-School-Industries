@@ -97,18 +97,27 @@ erDiagram
         uuid base_backup_id FK "Full backup a differential depends on; NULL for FULL"
         varchar sha256_hash
         integrity_status integrity_status "VALID, CORRUPTED, NOT_VERIFIED"
-        varchar storage_path
-        boolean encrypted "Always true (AES-256)"
+        varchar storage_path "Path inside the local backup folder"
+        boolean encrypted "Always true (AES-256-GCM)"
+        timestamptz last_verified_at "Nullable"
+        uuid created_by FK "Nullable: NULL for the scheduled backup"
     }
 
     RESTORE_PROCESS {
         uuid id PK
-        uuid backup_id FK
+        uuid backup_id "Plain id: the backup may be purged later"
+        varchar backup_file_name "Snapshot"
         uuid requested_by FK
-        restore_status status "VERIFYING, VERIFIED, VERIFICATION_FAILED, CONFIRMED, COMPLETED, CANCELLED"
+        varchar requested_by_name "Snapshot"
+        varchar requested_by_role
+        restore_status status "VERIFYING, VERIFIED, VERIFICATION_FAILED, CONFIRMED, COMPLETED, FAILED, CANCELLED"
         boolean verification_success
         varchar verification_message
-        timestamptz verified_at
+        text failure_detail
+        timestamptz verified_at "Confirmation allowed for 30 minutes"
+        timestamptz confirmed_at
+        boolean with_safety_backup "Back up the current state first (default true)"
+        varchar safety_backup_file_name
         timestamptz started_at
         timestamptz finished_at
     }
@@ -167,6 +176,8 @@ erDiagram
         timestamptz approved_at
         uuid approved_by FK
         varchar approved_by_name "Snapshot of the approver's name"
+        timestamptz rejected_at "Nullable; weekly report"
+        boolean has_active_work_order "Copy kept by the work orders module"
     }
 
     QUOTATION_ITEM {
@@ -191,8 +202,10 @@ erDiagram
         uuid created_by FK
         date agreed_delivery_date
         date actual_dispatch_date "Required when moving to RECONCILED (Conciliada); feeds the median"
-        work_order_status status "PENDING, REGISTERED_IN_SIIGO, RECONCILED, CANCELLED"
+        work_order_status status "PENDING, REGISTERED_IN_ACCOUNTING (Registrada en Odoo), RECONCILED, CANCELLED"
         text cancellation_reason "Required when cancelling"
+        timestamptz registered_at "Exported to Odoo; nullable"
+        timestamptz cancelled_at "Nullable"
         timestamptz created_at
     }
 
@@ -206,7 +219,10 @@ erDiagram
     EXPORT_BATCH {
         uuid id PK
         uuid created_by FK
-        varchar file_name
+        varchar created_by_name "Snapshot"
+        varchar file_name "IMSI-Odoo-YYYYMMDD-HHMMSS.xlsx"
+        varchar content_type
+        bytea content "Odoo sale order import file, kept to download again"
         timestamptz created_at
     }
 

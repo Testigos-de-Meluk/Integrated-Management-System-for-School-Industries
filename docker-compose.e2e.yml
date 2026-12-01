@@ -1,0 +1,135 @@
+# Disposable environment of the browser tests (phase 4a of docs/testing/test-plan.md): the WHOLE
+# system (built SPA behind nginx, API, Celery worker, PostgreSQL, Redis, Mailpit) and Playwright.
+# Own project name, no .env, no published ports, everything in memory, no AI provider.
+# Usage: see e2e/README.md.
+name: imsi-e2e
+
+x-backend: &backend
+  image: imsi-backend:dev
+  build:
+    context: ./backend
+    target: dev
+  volumes:
+    - ./backend:/app:ro
+    - ./e2e:/e2e:ro
+    - run-data:/run-data
+  environment:
+    # Values of a throwaway environment: they are not secrets.
+    DJANGO_SETTINGS_MODULE: config.settings.dev
+    DJANGO_DEBUG: "false"
+    DJANGO_SECRET_KEY: e2e-tests-only-not-a-secret-0123456789
+    DJANGO_ALLOWED_HOSTS: localhost,backend
+    POSTGRES_HOST: db
+    POSTGRES_DB: imsi
+    POSTGRES_USER: imsi
+    POSTGRES_PASSWORD: imsi-e2e-tests
+    REDIS_URL: redis://redis:6379/0
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+    FRONTEND_URL: http://localhost:8080
+    LLM_API_KEY: ""
+    NUM_PROXIES: "1" # nginx
+    # Every test signs in from the same address; the real limits are covered by pytest. The long
+    # token is for the account that prepares the data.
+    ACCESS_TOKEN_MINUTES: "180"
+    THROTTLE_PUBLIC_CATALOG: 10000/min
+    THROTTLE_PUBLIC_ESTIMATE: 10000/min
+    THROTTLE_PUBLIC_QUOTATION: 10000/min
+    THROTTLE_PUBLIC_DOCUMENT: 10000/min
+    THROTTLE_AUTH_LOGIN: 10000/min
+    THROTTLE_AUTH_CODE: 10000/min
+    THROTTLE_AUTH_REFRESH: 10000/min
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: imsi
+      POSTGRES_USER: imsi
+      POSTGRES_PASSWORD: imsi-e2e-tests
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U imsi -d imsi"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+
+  seed:
+    <<: *backend
+    user: root
+    command: sh -c "python manage.py migrate --noinput && python /e2e/seed.py"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    command: python manage.py runserver --noreload 0.0.0.0:8000
+    tmpfs: ["/backups:uid=1000,gid=1000"]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://localhost:8000/api/health/')"
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    <<: *backend
+    command: celery -A config worker --loglevel=info
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./frontend
+      target: web
+    volumes:
+      - ./e2e/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      worker:
+        condition: service_started
+      mailpit:
+        condition: service_started
+
+  playwright:
+    profiles: ["tests"]
+    build: ./e2e
+    # Same network as nginx, so the browser opens http://localhost:8080. Browsers treat localhost
+    # as a secure context (like HTTPS in production): the Web Locks API works, for example.
+    network_mode: "service:web"
+    ipc: host # recommended by Playwright for Chromium
+    init: true
+    volumes:
+      - ./e2e/tests:/e2e/tests:ro
+      - ./e2e/playwright.config.ts:/e2e/playwright.config.ts:ro
+      - ./e2e/reports:/reports
+      - run-data:/run-data:ro
+    depends_on:
+      web:
+        condition: service_started
+
+volumes:
+  run-data:

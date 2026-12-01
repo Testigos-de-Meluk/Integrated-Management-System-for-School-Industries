@@ -35,8 +35,9 @@ const productKeys = {
     [...productKeys.all, "list", { ...filters, page, pageSize }] as const,
 };
 
-export function useProducts(filters: ProductFilters, page: number, pageSize = 20) {
+export function useProducts(filters: ProductFilters, page: number, pageSize = 20, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: productKeys.list(filters, page, pageSize),
     queryFn: () =>
       api.get<Paginated<Product>>("/products/", { ...filters, page, page_size: pageSize }),

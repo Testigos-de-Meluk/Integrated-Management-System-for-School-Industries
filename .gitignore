@@ -230,3 +230,15 @@ backend/media/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Test results (CI artifacts, local runs)
+backend/reports/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/reports/
+api-tests/reports/
+e2e/reports/
+e2e/node_modules/
+security/reports/
+load/reports/

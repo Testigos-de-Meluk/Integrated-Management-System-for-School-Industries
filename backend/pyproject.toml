@@ -28,6 +28,13 @@ addopts = "-ra --ds=config.settings.test"
 [tool.coverage.run]
 source = ["modules"]
 omit = ["*/migrations/*"]
+branch = true
+
+[tool.coverage.report]
+# Team gate (above the 70 % of NFR-05-02): the build fails below 90 % line + branch coverage.
+fail_under = 90
+skip_covered = true
+show_missing = true
 
 # --- Import Linter: enforces the hexagonal architecture --------------------------------------
 # Run with:  lint-imports
@@ -53,6 +60,7 @@ containers = [
     "modules.accounting_export",
     "modules.backups",
     "modules.price_history",
+    "modules.reports",
 ]
 
 # 2. Domain, ports and application are framework-free (pure Python).
@@ -93,6 +101,9 @@ source_modules = [
     "modules.price_history.domain",
     "modules.price_history.ports",
     "modules.price_history.application",
+    "modules.reports.domain",
+    "modules.reports.ports",
+    "modules.reports.application",
 ]
 forbidden_modules = ["django", "rest_framework", "celery", "psycopg", "redis"]
 
@@ -121,6 +132,7 @@ source_modules = [
     "modules.accounting_export.infrastructure.api",
     "modules.backups.infrastructure.api",
     "modules.price_history.infrastructure.api",
+    "modules.reports.infrastructure.api",
 ]
 forbidden_modules = [
     "modules.authentication.domain",
@@ -133,4 +145,5 @@ forbidden_modules = [
     "modules.accounting_export.domain",
     "modules.backups.domain",
     "modules.price_history.domain",
+    "modules.reports.domain",
 ]

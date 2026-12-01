@@ -195,9 +195,17 @@ async function send(method: string, path: string, options: RequestOptions): Prom
     headers: {
       Accept: "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      // FormData (file uploads) sets its own multipart Content-Type with the boundary.
+      ...(options.body !== undefined && !(options.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
     },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body:
+      options.body instanceof FormData
+        ? options.body
+        : options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined,
   });
 }
 

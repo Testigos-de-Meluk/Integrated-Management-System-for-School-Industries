@@ -59,9 +59,12 @@ class EstimatedItemSerializer(serializers.Serializer):
     subtotal_min = serializers.CharField(allow_null=True)
     subtotal_max = serializers.CharField(allow_null=True)
     price_source = serializers.ChoiceField(
-        choices=["HISTORY", "AI"],
+        choices=["HISTORY", "WHATSAPP", "AI"],
         allow_null=True,
-        help_text="HISTORY = this product's approved prices; AI = similar products",
+        help_text=(
+            "HISTORY = this product's approved prices; WHATSAPP = its confirmed WhatsApp prices; "
+            "AI = similar products"
+        ),
     )
 
 

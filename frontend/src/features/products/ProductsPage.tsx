@@ -19,7 +19,7 @@ const PAGE_SIZE = 20;
 const EMPTY_FILTERS: ProductFilters = { code: "", name: "", unit_of_measure: "", status: "" };
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-200";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
 
 export function ProductsPage() {
   const { user } = useSession();

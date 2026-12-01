@@ -1,0 +1,340 @@
+# Continuous integration (NFR-05-02): runs on every push and pull request, on every branch.
+# Levels covered here (see docs/testing/test-plan.md): static analysis, unit, integration and API
+# tests of the backend (PostgreSQL 16 + Redis as services), regression of the whole suite, and the
+# static analysis, unit and component tests and build of the frontend. Results: the job summary and
+# the "backend-test-results" / "frontend-test-results" artifacts (JUnit XML + coverage).
+# API tests (phase 3): Postman/Newman and Schemathesis against the real backend, in the disposable
+# environment of docker-compose.api-tests.yml. Artifact: "api-test-results" (JUnit XML only).
+# Browser tests (phase 4a): Playwright + axe against the whole system, in the disposable
+# environment of docker-compose.e2e.yml. Artifact: "e2e-test-results" (no traces, videos or HTML
+# report: they could show passwords, codes or tokens, and this repository is public).
+# Security (phase 4b): gitleaks, Bandit, pip-audit, npm audit and OWASP ZAP. Artifact:
+# "security-results" (summaries only). See security/README.md.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      schemathesis_examples:
+        description: "Schemathesis cases per operation (10 = short, as on every push; 100 = long)"
+        type: choice
+        options: ["10", "100"]
+        default: "100"
+      browsers:
+        description: "Browser tests (chromium = as on every push; all = also Firefox and WebKit/Safari)"
+        type: choice
+        options: ["chromium", "all"]
+        default: "all"
+      zap:
+        description: "OWASP ZAP (passive = as on every push; active = also simulates attacks)"
+        type: choice
+        options: ["passive", "active"]
+        default: "active"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (lint, architecture, tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        # Throwaway database of the CI run: these values are not secrets.
+        env:
+          POSTGRES_DB: imsi
+          POSTGRES_USER: imsi
+          POSTGRES_PASSWORD: imsi-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U imsi -d imsi"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: imsi
+      POSTGRES_USER: imsi
+      POSTGRES_PASSWORD: imsi-ci
+      REDIS_URL: redis://localhost:6379/0
+      BACKUP_DIR: /tmp/imsi-backups
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/*.txt
+
+      # The backup tests run the real tools: pg_dump of the same major version as the server (16)
+      # and xdelta3, as in the backend Docker image.
+      - name: Install pg_dump 16 and xdelta3
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-16 xdelta3
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: pip install -r requirements/dev.txt
+
+      - name: Static analysis (ruff lint)
+        run: ruff check --output-format=github .
+
+      - name: Code format (ruff format)
+        run: ruff format --check .
+
+      - name: Hexagonal architecture contracts (import-linter)
+        run: lint-imports
+
+      - name: Migrations are up to date
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Tests with coverage (gate 90 %, line + branch)
+        run: >-
+          pytest --cov --cov-report=term --cov-report=xml:reports/coverage.xml
+          --cov-report=html:reports/coverage-html --junitxml=reports/junit.xml
+
+      - name: Summary
+        if: always()
+        run: python ../.github/scripts/test_summary.py reports/junit.xml --title "Backend tests" --coverage-py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/reports/
+          retention-days: 30
+
+  frontend:
+    name: Frontend (lint, tests, type check, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Static analysis (ESLint)
+        run: npm run lint
+
+      # Vitest + React Testing Library, API mocked with MSW. Gate: 70 % of lines of the shared
+      # code and the client logic (vitest.config.ts).
+      - name: Unit and component tests with coverage (gate 70 %)
+        run: npm run test:coverage
+
+      - name: Type check and build
+        run: npm run build
+
+      - name: Summary
+        if: always()
+        run: >-
+          python3 ../.github/scripts/test_summary.py reports/junit.xml --title "Frontend tests"
+          --coverage-json reports/coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-results
+          path: frontend/reports/
+          retention-days: 30
+
+  # A separate job because it needs the whole backend running (API + PostgreSQL + Redis).
+  api:
+    name: API (Postman/Newman, Schemathesis)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      COMPOSE_FILE: docker-compose.api-tests.yml
+      MAX_EXAMPLES: ${{ inputs.schemathesis_examples || '10' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the images
+        run: |
+          mkdir -p api-tests/reports
+          docker compose build backend newman schemathesis
+
+      - name: Business flows and error cases (Postman/Newman)
+        run: docker compose run --rm newman
+
+      # Also when Newman fails: the two tools find different problems.
+      - name: Generated requests against the OpenAPI schema (Schemathesis)
+        if: success() || failure()
+        run: docker compose run --rm schemathesis
+
+      - name: Backend log
+        if: failure()
+        run: docker compose logs --tail 300 seed backend
+
+      - name: Summary
+        if: always()
+        run: |
+          python3 .github/scripts/test_summary.py api-tests/reports/newman-junit.xml             --title "API: Postman/Newman" --slow-seconds 2 >> "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/test_summary.py api-tests/reports/schemathesis-junit.xml             --title "API: Schemathesis" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: api-tests/reports/*.xml
+          retention-days: 30
+
+  # The whole system (built SPA, nginx, API, worker, database, email) used from a real browser.
+  e2e:
+    name: Browser (Playwright, accessibility, screen sizes)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      COMPOSE_FILE: docker-compose.e2e.yml
+      BROWSERS: ${{ inputs.browsers || 'chromium' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the images
+        run: |
+          mkdir -p e2e/reports
+          docker compose --profile tests build
+
+      - name: Browser tests
+        run: |
+          if [ "$BROWSERS" = "all" ]; then
+            docker compose run --rm playwright
+          else
+            docker compose run --rm playwright --project=chromium
+          fi
+
+      # Not the worker's nor Mailpit's: emails can contain the credentials of the synthetic accounts.
+      - name: Backend log
+        if: failure()
+        run: docker compose logs --tail 300 seed backend web
+
+      - name: Summary
+        if: always()
+        run: >-
+          python3 .github/scripts/test_summary.py e2e/reports/playwright-junit.xml
+          --title "Browser tests" --accessibility e2e/reports >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: |
+            e2e/reports/*.xml
+            e2e/reports/*.json
+            e2e/reports/screens/*.png
+          retention-days: 30
+
+  # Every check runs although another one fails: they find different problems.
+  load:
+    name: Load (Locust, 1 minute)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # It fails with errors, lost data or almost no activity. The times are only informative: the
+      # runner is shared, so they change. The long tests are run by hand (load/README.md).
+      - name: 20 employees and 5 requesters
+        run: python3 load/run.py smoke
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Load" >> "$GITHUB_STEP_SUMMARY"
+          cat load/reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-results
+          # Only times and counts. The passwords of the simulated employees stay in a volume.
+          path: |
+            load/reports/smoke-reference-few.json
+            load/reports/smoke-reference-few.md
+          retention-days: 30
+
+  security:
+    name: Security (secrets, code, dependencies, ZAP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      COMPOSE_FILE: docker-compose.e2e.yml:docker-compose.security.yml
+      ZAP_MODE: ${{ inputs.zap || 'passive' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # gitleaks reads the whole history of every branch
+
+      - run: mkdir -p security/reports
+
+      - name: Secrets in the whole history (gitleaks)
+        run: docker compose run --rm --no-deps secrets
+
+      - name: Python code and dependencies (Bandit, pip-audit)
+        if: success() || failure()
+        run: docker compose run --rm --no-deps python
+
+      - name: npm dependencies (npm audit)
+        if: success() || failure()
+        run: docker compose run --rm --no-deps npm
+
+      # Only against the disposable system of this job.
+      - name: Running system (OWASP ZAP)
+        if: success() || failure()
+        run: |
+          docker compose build seed web
+          docker compose run --rm zap "$ZAP_MODE"
+
+      - name: Backend log
+        if: failure()
+        run: docker compose logs --tail 300 seed backend
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Security" >> "$GITHUB_STEP_SUMMARY"
+          cat security/reports/*.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-results
+          path: |
+            security/reports/*.md
+            security/reports/*.json
+          retention-days: 30
