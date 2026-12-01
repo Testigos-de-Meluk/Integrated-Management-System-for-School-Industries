@@ -193,7 +193,11 @@ class QuotationReview(ABC):
     def approve_quotation(
         self, actor: Actor, quotation_id: UUID, command: ApproveQuotationCommand
     ) -> QuotationDetailView:
-        """→ "Aprobada": emails the formal PDF and publishes ``QuotationApproved`` (US 2.27)."""
+        """→ "Aprobada" and publishes ``QuotationApproved`` (US 2.27)."""
+
+    @abstractmethod
+    def notify_approval(self, quotation_id: UUID) -> None:
+        """Observer of ``QuotationApproved``: emails the formal PDF (US 2.27.3)."""
 
     @abstractmethod
     def reject_quotation(

@@ -218,8 +218,13 @@ class QuotationReviewService(QuotationReview):
                 occurred_at=now,
             )
         )
+        return self._detail(quotation)
+
+    def notify_approval(self, quotation_id: UUID) -> None:
+        """Observer of ``QuotationApproved``: emails the formal PDF (US 2.27.3)."""
+        quotation = self._get_or_fail(quotation_id)
         pdf = self._documents.formal_pdf(quotation)
-        self._notifier.send(  # US 2.27.3
+        self._notifier.send(
             EmailMessage(
                 to=(quotation.requester.email,),
                 subject=f"Industrias Escolares · Cotización {quotation.number} aprobada",
@@ -227,7 +232,6 @@ class QuotationReviewService(QuotationReview):
                 attachments=(Attachment(f"{quotation.number}.pdf", pdf),),
             )
         )
-        return self._detail(quotation)
 
     def reject_quotation(
         self, actor: Actor, quotation_id: UUID, reason: str

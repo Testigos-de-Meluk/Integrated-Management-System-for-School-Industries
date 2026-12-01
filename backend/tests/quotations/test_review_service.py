@@ -182,7 +182,9 @@ def test_approve_needs_complete_prices(review, pending):
         )
 
 
-def test_approve_audits_publishes_the_event_and_emails_the_formal_pdf(review, pending, deps):
+def test_approve_audits_publishes_the_event_and_the_observer_emails_the_formal_pdf(
+    review, pending, deps
+):
     items = items_of(review, pending)
     detail = review.approve_quotation(
         ADMIN,
@@ -205,6 +207,7 @@ def test_approve_audits_publishes_the_event_and_emails_the_formal_pdf(review, pe
     assert record.new_values["items"][0]["estimated_unit_min"] == "170000"
     (event,) = deps["events"].events
     assert isinstance(event, QuotationApproved) and event.quotation_id == pending
+    review.notify_approval(pending)  # the bus calls this observer (see apps.py)
     (email,) = deps["notifier"].sent
     assert email.to == ("laura@colegio.edu.co",)
     assert email.attachments[0].content.startswith(b"%PDF-formal")
