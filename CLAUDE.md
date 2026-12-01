@@ -498,8 +498,9 @@ The first push/PR happens when the user decides (first release with several modu
   synthetic questions to the production provider and check that each answer takes ≤ 3 s.
 - **Repeat the load tests on the real server** when deploying (today's results are an estimate).
 - **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
-- **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
-  requires Strategy, Factory, Observer, Singleton) for the deliverables.
+- **Design patterns review** (user request): done in `docs/design-patterns.md` — evidence map for
+  NFR-05-01 (Strategy, Factory, Observer, Singleton) plus Repository, Adapter, Decorator and
+  Composite, with the naming caveats (static factory methods vs Factory Method, DTOs vs Command).
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
   (built frontend, reverse proxy with Let's Encrypt HTTPS + HSTS, the security headers,
   Gunicorn with its pool: see "Production server"), real email account, plus the
