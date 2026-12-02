@@ -491,7 +491,12 @@ of `WORK_ORDER_MANAGE`; it does not grant `QUOTATION_MANAGE`.
 
 ### 5.2 CRC cards and class diagram
 
-The class diagram file is not regenerated. These are the changes to apply when it is next edited:
+The full class diagram file (12 pages) is not regenerated. For the presentation there is a **simplified class
+diagram** in [`Updated-Files/Class_Diagram_Simplified.drawio`](Updated-Files/Class_Diagram_Simplified.drawio)
+(December 2026), in the same format as the Workshop 2 file: page "0 - Domain Overview" corrected against the code
+(roles as an enumeration, the new attributes, `QueueEntry` pointing to the work order, the O.T. linked to its
+quotation, the price history import) and a "Design Patterns" page (Factory Method, Singleton + Observer, Adapter,
+Proxy and Facade). These are the changes to apply to the full diagram when it is next edited:
 
 | Page / class | Change |
 |---|---|

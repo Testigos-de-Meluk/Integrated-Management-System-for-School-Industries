@@ -509,9 +509,10 @@ The first push/PR happens when the user decides (first release with several modu
   - **C. APIs and security:** the local demo has no HTTPS and the Vite dev server does not send the
     security headers (only the nginx of `docker-compose.e2e.yml` and production do): decide how to
     show or explain it.
-  - **D. Data model and diagrams (in progress):** relational model (regenerated from the database) and
-    architecture (`Workshops/Corrections/Updated-Files/Architecture_Diagram.drawio`, two pages) done;
-    still to do: a simplified class diagram with the patterns for the presentation.
+  - **D. Data model and diagrams (done, December 2026):** in `Workshops/Corrections/Updated-Files/`:
+    relational model (regenerated from the database), architecture (hexagonal + monolith, Workshop 2 format)
+    and the simplified class diagram (domain overview + design patterns). The full 12-page class diagram is
+    still pending (corrections 5.2), after the presentation.
   - **F. Live demo:** rehearse it (module folders, a migration, `urls.py`, Swagger, one flow with
     Mailpit and the browser's Network tab) and check that the development AI answers.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
