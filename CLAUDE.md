@@ -511,8 +511,8 @@ The first push/PR happens when the user decides (first release with several modu
     show or explain it.
   - **D. Data model and diagrams (done, December 2026):** in `Workshops/Corrections/Updated-Files/`:
     relational model (regenerated from the database), architecture (hexagonal + monolith, Workshop 2 format)
-    and the simplified class diagram (domain overview + design patterns). The full 12-page class diagram is
-    still pending (corrections 5.2), after the presentation.
+    and the full class diagram (16 pages in the Workshop 2 format, every class filled from the code; pages
+    0 overview with methods, 12-14 new modules, 15 design patterns). When a class changes, update its page.
   - **F. Live demo:** rehearse it (module folders, a migration, `urls.py`, Swagger, one flow with
     Mailpit and the browser's Network tab) and check that the development AI answers.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
