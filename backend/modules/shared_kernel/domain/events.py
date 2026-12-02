@@ -1,7 +1,7 @@
 """Domain events (Observer pattern, NFR-05-01).
 
 A module announces that something happened (e.g. "a user was deactivated") without knowing who
-reacts. Other modules subscribe to the event type through the infrastructure event bus.
+reacts. The observers (``EventObserver``) subscribe to the event type in the ``EventManager``.
 """
 
 from dataclasses import dataclass, field

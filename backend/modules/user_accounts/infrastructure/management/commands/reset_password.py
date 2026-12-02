@@ -19,7 +19,7 @@ from django.db import transaction
 from modules.shared_kernel.domain.audit import ActorType, AuditAction, AuditRecord
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
-from modules.shared_kernel.infrastructure.events.in_process_event_bus import event_bus
+from modules.shared_kernel.infrastructure.events.event_manager import EventManager
 from modules.user_accounts.domain.events import UserPasswordChanged
 from modules.user_accounts.domain.password_policy import PasswordPolicy
 from modules.user_accounts.domain.user import normalize_email
@@ -82,7 +82,9 @@ class Command(BaseCommand):
             )
         )
         # Observer: the authentication module closes the account's open sessions.
-        event_bus.publish(UserPasswordChanged(user_id=user.id, occurred_at=datetime.now(UTC)))
+        EventManager.get_instance().notify(
+            UserPasswordChanged(user_id=user.id, occurred_at=datetime.now(UTC))
+        )
 
         self.stdout.write(self.style.SUCCESS(f"Contraseña restablecida: {user.email}"))
         if not options["password"]:

@@ -13,9 +13,11 @@ is set only by the export (``mark_registered_in_accounting``), never by hand. O.
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
+from typing import ClassVar
 from uuid import UUID, uuid4
 
 from modules.shared_kernel.domain.document_numbers import business_date
+from modules.shared_kernel.domain.entities import AuditedEntity
 from modules.shared_kernel.domain.exceptions import ValidationError
 
 from .exceptions import InvalidWorkOrderItems, InvalidWorkOrderTransition, WorkOrderNotEditable
@@ -90,7 +92,9 @@ def clean_reason(reason: str | None) -> str:
 
 
 @dataclass(eq=False, slots=True)
-class WorkOrder:
+class WorkOrder(AuditedEntity):
+    ENTITY_TYPE: ClassVar[str] = "WorkOrder"
+
     number: str  # OT-YYYYMMDD-NNNNN, never changes (US 2.38.3)
     quotation_id: UUID
     quotation_number: str  # snapshot of the source quotation
@@ -111,7 +115,7 @@ class WorkOrder:
     cancelled_at: datetime | None = None
     id: UUID = field(default_factory=uuid4)
 
-    # --- Factory (FR-02-20) -------------------------------------------------------------------
+    # --- Creation method, used by ``WorkOrderCreator`` ----------------------------------------
 
     @classmethod
     def generate(

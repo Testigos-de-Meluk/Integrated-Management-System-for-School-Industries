@@ -50,14 +50,14 @@ out, and each layer is integrated only after the layer below passed.
 4. **REST API** with real sessions (`logged_in_client(RoleType.X)` in `tests/conftest.py`), which
    also exercises the modules talking to each other through their inbound ports.
 
-### Backend suite today (30 November 2026, after phase 5)
+### Backend suite today (1 December 2026, after the design patterns)
 
 | Kind | Tests | Files |
 |---|---:|---|
 | Unit — domain (no database) | 113 | `test_domain.py`, `test_review_domain.py`, `test_chat.py`, `test_dispatch_estimator.py`, `test_business_days.py`, … |
-| Unit — use cases with fakes | 76 | `test_service.py`, `test_review_service.py`, `test_ai.py` |
-| Integration and API (PostgreSQL, real tools) | 282 | `test_api.py`, `test_connection_pool.py`, `test_refused_requests.py` and `test_volume.py` (phase 5; one of its tests uses no database), `test_api_contract.py` (phases 3 and 4b), `test_sql_injection.py`, `test_spreadsheet_security.py`, `test_llm_security.py` (phase 4b), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
-| **Total** | **471** | Coverage 94 % (line + branch) |
+| Unit — use cases with fakes | 101 | `test_service.py`, `test_review_service.py`, `test_ai.py`, `test_design_patterns.py` (Singleton with 32 threads, Observer and Factory Method; one of its 24 tests uses the database) |
+| Integration and API (PostgreSQL, real tools) | 283 | `test_api.py`, `test_connection_pool.py`, `test_refused_requests.py` and `test_volume.py` (phase 5; one of its tests uses no database), `test_api_contract.py` (phases 3 and 4b), `test_sql_injection.py`, `test_spreadsheet_security.py`, `test_llm_security.py` (phase 4b), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
+| **Total** | **497** | Coverage 94 % (line + branch) |
 
 ### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo)
 
@@ -265,6 +265,9 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | 2026-11-30 | Phase 5, local (Docker) | Real restore with the connection pool, twice in a row | Passed, also with a pool in the Celery worker |
 | 2026-11-30 | Phase 5, local (Docker) | Backend | 471 passed; coverage 94.30 % |
 | 2026-11-30 | Phase 5, local (Docker) | Other suites again | Browser tests 63 of 63 (21 per browser); Newman 176 of 176; Schemathesis 4,212 of 4,212; security: gitleaks, Bandit, pip-audit and passive ZAP pass |
+| 2026-12-01 | Design patterns, local (Docker) | Backend | 497 passed; coverage 94.44 %. Each pattern was broken on purpose (5 cases) and the tests noticed all of them |
+| 2026-12-01 | Design patterns, local (Docker) | Real Celery worker and test mailbox | Rejection: one email, and none if it is rolled back. Failed scheduled backup: 3 attempts and only one alert |
+| 2026-12-01 | Design patterns, local (Docker) | Other suites again | Browser 21 of 21 (Chromium); Newman 176 of 176; Schemathesis 4,205 of 4,205; 1-minute load test and real restore passed; Bandit and pip-audit without findings |
 
 Defects found by the tests (fixed in the same phase, each with a regression test):
 

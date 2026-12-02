@@ -7,8 +7,10 @@ they are deactivated so historical quotations and work orders keep referencing t
 import re
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import ClassVar
 from uuid import UUID, uuid4
 
+from modules.shared_kernel.domain.entities import AuditedEntity
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.domain.text import REQUIRED, clean_text
 
@@ -40,14 +42,16 @@ def _validate_code(code: str, errors: dict[str, list[str]]) -> None:
 
 
 @dataclass(eq=False, slots=True)
-class Product:
+class Product(AuditedEntity):
+    ENTITY_TYPE: ClassVar[str] = "Product"
+
     code: str
     name: str
     unit_of_measure: str
     status: ProductStatus = ProductStatus.ACTIVE
     id: UUID = field(default_factory=uuid4)
 
-    # --- Creation (Factory Method, NFR-05-01) -------------------------------------------------
+    # --- Creation method, used by ``ProductCreator`` ------------------------------------------
 
     @classmethod
     def register(cls, code: str, name: str, unit_of_measure: str) -> "Product":

@@ -7,19 +7,12 @@ class AccountingExportConfig(AppConfig):
     verbose_name = "Accounting Export"
 
     def ready(self) -> None:
-        """Subscribes to work order events (Observer pattern, NFR-05-01; FR-02-16).
-
-        The in-process bus runs the handlers inside the request's transaction: if enqueueing
-        fails, the O.T. generation is rolled back too, so no O.T. is ever left out of the queue.
-        """
-        from modules.shared_kernel.infrastructure.events.in_process_event_bus import event_bus
+        """Subscribes to the work order events (Observer pattern, NFR-05-01; FR-02-16)."""
+        from modules.shared_kernel.infrastructure.events.event_manager import EventManager
         from modules.work_orders.domain.events import WorkOrderCancelled, WorkOrderGenerated
 
-        from .dependencies import export_queue_feed
+        from .observers import EnqueueWorkOrder, WithdrawWorkOrder
 
-        event_bus.subscribe(
-            WorkOrderGenerated, lambda event: export_queue_feed().enqueue(event.work_order_id)
-        )
-        event_bus.subscribe(
-            WorkOrderCancelled, lambda event: export_queue_feed().withdraw(event.work_order_id)
-        )
+        events = EventManager.get_instance()
+        events.subscribe(WorkOrderGenerated, EnqueueWorkOrder())
+        events.subscribe(WorkOrderCancelled, WithdrawWorkOrder())

@@ -186,7 +186,8 @@ class DjangoSampleRepository(SampleRepository):
 
 
 class CatalogProducts(Products):
-    """Asks the products module through its inbound port."""
+    """Adapter pattern. Client interface: ``Products``. Service: ``ProductCatalog``, the inbound
+    port of the products module."""
 
     def __init__(self, catalog: ProductCatalog) -> None:
         self._catalog = catalog

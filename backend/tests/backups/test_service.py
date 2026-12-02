@@ -7,7 +7,9 @@ from uuid import uuid4
 import pytest
 
 from modules.backups.application.backup_service import MAX_ATTEMPTS_PER_SLOT, BackupService
+from modules.backups.application.observers import AlertAdministrators
 from modules.backups.domain.backup import BackupKind, IntegrityStatus
+from modules.backups.domain.events import ScheduledBackupFailed
 from modules.backups.domain.exceptions import BackupInProgress
 from modules.backups.ports.inbound.backup_use_cases import BackupFilters
 from modules.backups.ports.outbound.ports import (
@@ -26,7 +28,7 @@ from modules.shared_kernel.domain.exceptions import PermissionDeniedError, Valid
 from modules.shared_kernel.domain.pagination import Page, PageRequest
 from modules.shared_kernel.domain.security import Actor, RoleType
 
-from ..shared_fakes import SpyAuditLogger, SpyNotifier
+from ..shared_fakes import SpyAuditLogger, SpyEventPublisher, SpyNotifier
 from .test_domain import bogota
 
 ADMIN = Actor.for_role(RoleType.ADMIN, user_id=uuid4(), display_name="Ana Admin")
@@ -161,6 +163,8 @@ def env():
         "notifier": SpyNotifier(),
         "audit_logger": SpyAuditLogger(),
     }
+    alert = AlertAdministrators(parts["recipients"], parts["notifier"])
+    parts["events"] = SpyEventPublisher({ScheduledBackupFailed: alert})
     service = BackupService(**parts, clock=clock)
     return {**parts, "service": service, "clock": clock}
 
@@ -214,6 +218,7 @@ def test_failed_scheduled_backup_is_audited_emailed_once_and_retried_a_few_times
     results = [service.run_if_due() for _ in range(MAX_ATTEMPTS_PER_SLOT + 2)]
 
     assert [r.ran for r in results] == [True] * MAX_ATTEMPTS_PER_SLOT + [False, False]
+    assert [type(e) for e in env["events"].events] == [ScheduledBackupFailed]  # once
     assert len(env["notifier"].sent) == 1
     email = env["notifier"].sent[0]
     assert email.subject == "Fallo en la ejecución del respaldo automático del 02/11/2026"

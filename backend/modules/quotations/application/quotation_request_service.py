@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from modules.products.ports.inbound.product_catalog import ProductCatalog
+from modules.quotations.application.creators import NewQuotation, QuotationCreator
 from modules.quotations.application.item_proposals import AI_UNAVAILABLE, ItemProposer
 from modules.quotations.domain.exceptions import InvalidQuotationItems, QuotationNotFound
 from modules.quotations.domain.quotation import (
@@ -34,7 +35,8 @@ from modules.quotations.ports.outbound.ports import (
     QuotationNumberGenerator,
     QuotationRepository,
 )
-from modules.shared_kernel.domain.audit import ActorType, AuditAction, AuditRecord
+from modules.shared_kernel.application.entity_creator import Author
+from modules.shared_kernel.domain.audit import ActorType
 from modules.shared_kernel.domain.document_numbers import business_date
 from modules.shared_kernel.domain.exceptions import ServiceUnavailableError, ValidationError
 from modules.shared_kernel.domain.money import PriceRange
@@ -110,13 +112,12 @@ class QuotationRequestService(QuotationRequests):
     ) -> None:
         self._proposer = item_proposer
         self._repository = repository
-        self._numbers = numbers
+        self._creator = QuotationCreator(repository, audit_logger, numbers)
         self._catalog = catalog
         self._prices = price_estimator
         self._dispatch = dispatch_estimator
         self._documents = documents
         self._notifier = notifier
-        self._audit = audit_logger
         self._validity_days = validity_days
         self._now = clock
 
@@ -171,28 +172,20 @@ class QuotationRequestService(QuotationRequests):
         dispatch_date = self._dispatch.suggest(
             [(i.product_id, i.quantity) for i in lines], business_date(now)
         )
-        quotation = Quotation.request(
-            # The last step before saving: from here until the end, the other requests wait.
-            number=self._numbers.next_number(now),
-            requester=requester,
-            items=lines,
-            now=now,
-            access_key=secrets.token_urlsafe(24),
-            suggested_dispatch_date=dispatch_date,
-            validity_days=self._validity_days,
-        )
-        self._repository.add(quotation)
-        self._audit.log(
-            AuditRecord(
-                action=AuditAction.CREATED,
-                entity_type="Quotation",
-                entity_id=str(quotation.id),
-                actor=None,
+        quotation = self._creator.register(
+            NewQuotation(
+                requester=requester,
+                items=lines,
+                now=now,
+                access_key=secrets.token_urlsafe(24),
+                suggested_dispatch_date=dispatch_date,
+                validity_days=self._validity_days,
+            ),
+            Author(
                 actor_type=ActorType.ANONYMOUS,
-                actor_label=f"virtual-assistant:{requester.email}",
+                label=f"virtual-assistant:{requester.email}",
                 source_ip=source_ip,
-                new_values=quotation.snapshot(),
-            )
+            ),
         )
         return preliminary_view(quotation)
 

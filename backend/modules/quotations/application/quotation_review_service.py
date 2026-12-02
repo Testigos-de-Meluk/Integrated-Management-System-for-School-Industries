@@ -11,7 +11,7 @@ from uuid import UUID
 
 from modules.customers.ports.inbound.customer_directory import CustomerDirectory, CustomerSummary
 from modules.products.ports.inbound.product_catalog import ProductCatalog
-from modules.quotations.domain.events import QuotationApproved
+from modules.quotations.domain.events import QuotationApproved, QuotationRejected
 from modules.quotations.domain.exceptions import InvalidQuotationItems, QuotationNotFound
 from modules.quotations.domain.quotation import (
     DEFAULT_VALIDITY_DAYS,
@@ -47,12 +47,10 @@ from modules.quotations.ports.outbound.ports import (
 from modules.shared_kernel.domain.audit import AuditAction, AuditRecord
 from modules.shared_kernel.domain.document_numbers import business_date
 from modules.shared_kernel.domain.exceptions import ValidationError
-from modules.shared_kernel.domain.notifications import Attachment, EmailMessage
 from modules.shared_kernel.domain.pagination import Page, PageRequest
 from modules.shared_kernel.domain.security import Actor, Permission
 from modules.shared_kernel.ports.outbound.audit_logger import AuditLogger
 from modules.shared_kernel.ports.outbound.event_publisher import EventPublisher
-from modules.shared_kernel.ports.outbound.notifier import Notifier
 
 ONLY_ACTIVE_PRODUCTS = "Solo puede agregar productos activos del catálogo."
 ACTIVE_CUSTOMER_REQUIRED = "Seleccione un cliente registrado y activo."
@@ -117,7 +115,6 @@ class QuotationReviewService(QuotationReview):
         price_estimator: PriceEstimator,
         dispatch_estimator: DispatchDateEstimator,
         documents: QuotationDocumentGenerator,
-        notifier: Notifier,
         events: EventPublisher,
         audit_logger: AuditLogger,
         validity_days: int = DEFAULT_VALIDITY_DAYS,
@@ -129,7 +126,6 @@ class QuotationReviewService(QuotationReview):
         self._prices = price_estimator
         self._dispatch = dispatch_estimator
         self._documents = documents
-        self._notifier = notifier
         self._events = events
         self._audit = audit_logger
         self._validity_days = validity_days
@@ -209,22 +205,13 @@ class QuotationReviewService(QuotationReview):
         )
         self._repository.update(quotation)
         self._log(AuditAction.APPROVED, actor, quotation, before)
-        self._events.publish(
+        self._events.notify(  # its observer emails the formal quotation (US 2.27.3)
             QuotationApproved(
                 quotation_id=quotation.id,
                 number=quotation.number,
                 customer_id=quotation.customer_id,
                 approved_at=now,
                 occurred_at=now,
-            )
-        )
-        pdf = self._documents.formal_pdf(quotation)
-        self._notifier.send(  # US 2.27.3
-            EmailMessage(
-                to=(quotation.requester.email,),
-                subject=f"Industrias Escolares · Cotización {quotation.number} aprobada",
-                body=_approved_body(quotation),
-                attachments=(Attachment(f"{quotation.number}.pdf", pdf),),
             )
         )
         return self._detail(quotation)
@@ -235,15 +222,12 @@ class QuotationReviewService(QuotationReview):
         actor.require(Permission.QUOTATION_MANAGE)
         quotation = self._get_or_fail(quotation_id)
         before = quotation.snapshot()
-        quotation.reject(reason, self._now())
+        now = self._now()
+        quotation.reject(reason, now)
         self._repository.update(quotation)
         self._log(AuditAction.REJECTED, actor, quotation, before, quotation.rejection_reason)
-        self._notifier.send(  # US 2.29.5
-            EmailMessage(
-                to=(quotation.requester.email,),
-                subject=f"Industrias Escolares · Su solicitud de cotización {quotation.number}",
-                body=_rejected_body(quotation),
-            )
+        self._events.notify(  # its observer emails the reason (US 2.29.5)
+            QuotationRejected(quotation_id=quotation.id, number=quotation.number, occurred_at=now)
         )
         return self._detail(quotation)
 
@@ -407,7 +391,7 @@ class QuotationReviewService(QuotationReview):
         self._audit.log(
             AuditRecord(
                 action=action,
-                entity_type="Quotation",
+                entity_type=quotation.ENTITY_TYPE,
                 entity_id=str(quotation.id),
                 actor=actor,
                 old_values=before,
@@ -431,37 +415,3 @@ class CustomerQuotationsService(CustomerQuotations):
             CustomerQuotationView(q.id, q.number, q.issued_at, q.status.value) for q in page.items
         ]
         return Page(items, page.total, page.request)
-
-
-def _approved_body(quotation: Quotation) -> str:
-    dispatch = quotation.estimated_dispatch_date
-    terms = (
-        f"\nCondiciones comerciales:\n{quotation.commercial_terms}\n"
-        if quotation.commercial_terms
-        else ""
-    )
-    return f"""Hola, {quotation.requester.full_name}:
-
-Su cotización {quotation.number} fue aprobada. Adjuntamos la cotización formal con los precios
-definitivos, válida hasta el {quotation.valid_until:%d/%m/%Y}.
-
-Fecha de despacho: {dispatch:%d/%m/%Y}
-{terms}
-Si tiene preguntas, responda a este correo.
-
-Industrias Escolares
-"""
-
-
-def _rejected_body(quotation: Quotation) -> str:
-    return f"""Hola, {quotation.requester.full_name}:
-
-Revisamos su solicitud de cotización {quotation.number} y no es posible atenderla en esta
-ocasión, por el siguiente motivo:
-
-{quotation.rejection_reason}
-
-Puede enviarnos una nueva solicitud cuando lo desee.
-
-Industrias Escolares
-"""

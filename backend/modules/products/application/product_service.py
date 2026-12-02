@@ -2,14 +2,16 @@
 
 Each use case follows the same steps:
 1. check the actor's permission (deny by default);
-2. load or create the aggregate and let the domain apply the business rules;
+2. load the aggregate and let the domain apply the business rules;
 3. persist through the repository port;
-4. write the audit record through the audit port;
+4. write the audit record through the audit port (to create an aggregate, its ``EntityCreator``
+   does steps 2 to 4: Factory Method, NFR-05-01);
 5. return an output DTO (``ProductView``), never the entity.
 """
 
 from uuid import UUID
 
+from modules.products.application.creators import ProductCreator
 from modules.products.domain.exceptions import DuplicateProductCode, ProductNotFound
 from modules.products.domain.product import Product, normalize_code
 from modules.products.ports.inbound.product_use_cases import (
@@ -20,12 +22,11 @@ from modules.products.ports.inbound.product_use_cases import (
     UpdateProductCommand,
 )
 from modules.products.ports.outbound.product_repository import ProductRepository
+from modules.shared_kernel.application.entity_creator import Author
 from modules.shared_kernel.domain.audit import AuditAction, AuditRecord
 from modules.shared_kernel.domain.pagination import Page, PageRequest
 from modules.shared_kernel.domain.security import Actor, Permission
 from modules.shared_kernel.ports.outbound.audit_logger import AuditLogger
-
-ENTITY_TYPE = "Product"
 
 
 def to_view(product: Product) -> ProductView:
@@ -44,6 +45,7 @@ class ProductService(ProductUseCases):
     def __init__(self, repository: ProductRepository, audit_logger: AuditLogger) -> None:
         self._repository = repository
         self._audit = audit_logger
+        self._creator = ProductCreator(repository, audit_logger)
 
     # --- Queries (Operador, Administrador, Superadministrador) --------------------------------
 
@@ -64,10 +66,7 @@ class ProductService(ProductUseCases):
         actor.require(Permission.CATALOG_EDIT)
         if self._repository.exists_with_code(normalize_code(command.code)):
             raise DuplicateProductCode()
-        product = Product.register(command.code, command.name, command.unit_of_measure)
-        self._repository.add(product)
-        self._log(AuditAction.CREATED, actor, product, old=None)
-        return to_view(product)
+        return to_view(self._creator.register(command, Author(actor)))
 
     def update_product(
         self, actor: Actor, product_id: UUID, command: UpdateProductCommand
@@ -110,7 +109,7 @@ class ProductService(ProductUseCases):
         self._audit.log(
             AuditRecord(
                 action=action,
-                entity_type=ENTITY_TYPE,
+                entity_type=product.ENTITY_TYPE,
                 entity_id=str(product.id),
                 actor=actor,
                 old_values=old,

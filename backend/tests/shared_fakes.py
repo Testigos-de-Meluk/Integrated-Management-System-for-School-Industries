@@ -3,6 +3,7 @@
 from modules.shared_kernel.domain.audit import AuditRecord
 from modules.shared_kernel.domain.events import DomainEvent
 from modules.shared_kernel.domain.notifications import EmailMessage
+from modules.shared_kernel.ports.inbound.event_observer import EventObserver
 from modules.shared_kernel.ports.outbound.audit_logger import AuditLogger
 from modules.shared_kernel.ports.outbound.event_publisher import EventPublisher
 from modules.shared_kernel.ports.outbound.notifier import Notifier
@@ -26,11 +27,16 @@ class SpyNotifier(Notifier):
 
 
 class SpyEventPublisher(EventPublisher):
-    def __init__(self) -> None:
-        self.events: list[DomainEvent] = []
+    """Keeps the events and also notifies the given observers."""
 
-    def publish(self, event: DomainEvent) -> None:
+    def __init__(self, observers: dict[type[DomainEvent], EventObserver] | None = None) -> None:
+        self.events: list[DomainEvent] = []
+        self._observers = observers or {}
+
+    def notify(self, event: DomainEvent) -> None:
         self.events.append(event)
+        if observer := self._observers.get(type(event)):
+            observer.update(event)
 
 
 class FakePasswordHasher(PasswordHasher):

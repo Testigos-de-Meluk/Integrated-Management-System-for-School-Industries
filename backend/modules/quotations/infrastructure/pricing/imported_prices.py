@@ -10,6 +10,9 @@ from modules.quotations.ports.outbound.ports import ImportedPriceHistory, PriceS
 
 
 class WhatsAppPriceHistory(ImportedPriceHistory):
+    """Adapter pattern. Client interface: ``ImportedPriceHistory``. Service:
+    ``ConfirmedPriceSamples``, whose samples it translates (``product_name`` → ``description``)."""
+
     def __init__(self, samples: ConfirmedPriceSamples) -> None:
         self._samples = samples
 

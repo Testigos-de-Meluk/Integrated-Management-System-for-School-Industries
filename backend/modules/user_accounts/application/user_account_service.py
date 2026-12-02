@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import UUID
 
+from modules.shared_kernel.application.entity_creator import Author
 from modules.shared_kernel.domain.audit import AuditAction, AuditRecord
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.domain.pagination import Page, PageRequest
@@ -16,6 +17,7 @@ from modules.shared_kernel.ports.outbound.audit_logger import AuditLogger
 from modules.shared_kernel.ports.outbound.event_publisher import EventPublisher
 from modules.shared_kernel.ports.outbound.notifier import Notifier
 from modules.shared_kernel.ports.outbound.password_hasher import PasswordHasher
+from modules.user_accounts.application.creators import NewUser, UserCreator
 from modules.user_accounts.domain.events import UserDeactivated, UserPasswordChanged
 from modules.user_accounts.domain.exceptions import (
     DuplicateEmail,
@@ -36,7 +38,6 @@ from modules.user_accounts.ports.outbound.user_repository import UserRepository
 
 from .emails import new_account_email, password_changed_email
 
-ENTITY_TYPE = "User"
 PASSWORD_REQUIRED = "Ingrese una contraseña o solicite una generada automáticamente."
 
 
@@ -79,6 +80,7 @@ class UserAccountService(UserAccountUseCases):
         self._hasher = password_hasher
         self._notifier = notifier
         self._audit = audit_logger
+        self._creator = UserCreator(repository, audit_logger)
         self._events = events
         self._login_url = login_url
         self._policy = password_policy or PasswordPolicy()
@@ -107,15 +109,16 @@ class UserAccountService(UserAccountUseCases):
             raise DuplicateEmail()
         raw_password = self._resolve_password(command.password, command.generate_password)
 
-        user = User.register(
-            command.full_name,
-            command.email,
-            command.job_title,
-            role,
-            self._hasher.hash(raw_password),
+        user = self._creator.register(
+            NewUser(
+                command.full_name,
+                command.email,
+                command.job_title,
+                role,
+                self._hasher.hash(raw_password),
+            ),
+            Author(actor),
         )
-        self._repository.add(user)
-        self._log(AuditAction.CREATED, actor, user, old=None)
         self._notifier.send(
             new_account_email(
                 to=user.email,
@@ -153,13 +156,13 @@ class UserAccountService(UserAccountUseCases):
         self._audit.log(
             AuditRecord(
                 action=AuditAction.UPDATED,
-                entity_type=ENTITY_TYPE,
+                entity_type=user.ENTITY_TYPE,
                 entity_id=str(user.id),
                 actor=actor,
                 new_values={"password": "changed"},  # never the password or its hash
             )
         )
-        self._events.publish(UserPasswordChanged(user_id=user.id))
+        self._events.notify(UserPasswordChanged(user_id=user.id))
         self._notifier.send(
             password_changed_email(
                 to=user.email,
@@ -179,7 +182,7 @@ class UserAccountService(UserAccountUseCases):
         user.deactivate()
         self._repository.update(user)
         self._log(AuditAction.STATUS_CHANGED, actor, user, old=before)
-        self._events.publish(UserDeactivated(user_id=user.id))  # sessions are closed (FR-01-13)
+        self._events.notify(UserDeactivated(user_id=user.id))  # sessions are closed (FR-01-13)
         return to_view(user, self._now())
 
     def activate_user(self, actor: Actor, user_id: UUID) -> UserView:
@@ -200,7 +203,7 @@ class UserAccountService(UserAccountUseCases):
         self._audit.log(
             AuditRecord(
                 action=AuditAction.UPDATED,
-                entity_type=ENTITY_TYPE,
+                entity_type=user.ENTITY_TYPE,
                 entity_id=str(user.id),
                 actor=actor,
                 old_values={"locked": was_locked},
@@ -230,7 +233,7 @@ class UserAccountService(UserAccountUseCases):
         self._audit.log(
             AuditRecord(
                 action=action,
-                entity_type=ENTITY_TYPE,
+                entity_type=user.ENTITY_TYPE,
                 entity_id=str(user.id),
                 actor=actor,
                 old_values=old,

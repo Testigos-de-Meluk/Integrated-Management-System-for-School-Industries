@@ -7,8 +7,6 @@ import pytest
 
 from modules.customers.domain.commercial_note import CommercialNote
 from modules.customers.domain.customer import (
-    Customer,
-    CustomerType,
     LegalEntity,
     NaturalPerson,
 )
@@ -29,9 +27,7 @@ CONTACT = {
 
 
 def legal(tax_id="800197268-4", **overrides):
-    return Customer.register(
-        CustomerType.LEGAL_ENTITY, tax_id, "Colegio Los Robles SAS", **(CONTACT | overrides)
-    )
+    return LegalEntity.register(tax_id, "Colegio Los Robles SAS", **(CONTACT | overrides))
 
 
 def test_dian_check_digit():
@@ -56,11 +52,9 @@ def test_invalid_nits(raw, message):
     assert normalize_nit(raw) == (None, message)
 
 
-def test_factory_creates_the_right_subclass():
+def test_each_kind_of_customer_validates_its_own_document():
     company = legal()
-    person = Customer.register(
-        CustomerType.NATURAL_PERSON, "1.020.304.050", "Laura Méndez", **CONTACT
-    )
+    person = NaturalPerson.register("1.020.304.050", "Laura Méndez", **CONTACT)
 
     assert isinstance(company, LegalEntity) and company.tax_id == "800197268-4"
     assert isinstance(person, NaturalPerson) and person.tax_id == "1020304050"
@@ -70,7 +64,7 @@ def test_factory_creates_the_right_subclass():
 
 def test_register_reports_all_invalid_fields_at_once():
     with pytest.raises(ValidationError) as error:
-        Customer.register(CustomerType.LEGAL_ENTITY, "123", "", "", "abc", "no-email")
+        LegalEntity.register("123", "", "", "abc", "no-email")
 
     assert set(error.value.errors) == {"tax_id", "name", "address", "primary_phone", "email"}
 

@@ -6,7 +6,7 @@ from modules.customers.infrastructure.dependencies import customer_directory
 from modules.products.infrastructure.dependencies import product_catalog
 from modules.quotations.infrastructure.dependencies import approved_quotations
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
-from modules.shared_kernel.infrastructure.events.in_process_event_bus import event_bus
+from modules.shared_kernel.infrastructure.events.event_manager import EventManager
 from modules.work_orders.application.exportable_work_orders_service import (
     ExportableWorkOrdersService,
 )
@@ -55,7 +55,7 @@ def work_order_management() -> WorkOrderManagement:
         quotations=approved_quotations(),  # inbound port of the quotations module
         customers=customer_directory(),  # inbound port of the customers module
         catalog=product_catalog(),  # inbound port of the products module
-        events=event_bus,
+        events=EventManager.get_instance(),
         audit_logger=DatabaseAuditLogger(),
     )
 

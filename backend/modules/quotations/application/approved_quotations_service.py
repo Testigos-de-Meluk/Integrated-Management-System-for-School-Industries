@@ -82,7 +82,7 @@ class ApprovedQuotationsService(ApprovedQuotations):
         self._audit.log(
             AuditRecord(
                 action=AuditAction.UPDATED,
-                entity_type="Quotation",
+                entity_type=quotation.ENTITY_TYPE,
                 entity_id=str(quotation.id),
                 actor=actor,
                 old_values=before,

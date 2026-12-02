@@ -8,16 +8,18 @@ import pytest
 
 from modules.customers.ports.inbound.customer_directory import CustomerSummary
 from modules.quotations.application.estimators import StatisticalPriceEstimator
+from modules.quotations.application.observers import SendApprovedQuotation, SendRejectionEmail
 from modules.quotations.application.quotation_request_service import QuotationRequestService
 from modules.quotations.application.quotation_review_service import (
     CustomerQuotationsService,
     QuotationReviewService,
 )
-from modules.quotations.domain.events import QuotationApproved
+from modules.quotations.domain.events import QuotationApproved, QuotationRejected
 from modules.quotations.domain.exceptions import (
     ApprovalIncomplete,
     InvalidQuotationItems,
     QuotationLocked,
+    QuotationNotFound,
 )
 from modules.quotations.ports.inbound.quotation_requests import (
     RequestedItem,
@@ -59,10 +61,15 @@ CLOSED = CustomerSummary(uuid4(), "900456789-1", "Colegio Cerrado", False)
 
 @pytest.fixture
 def deps():
+    repository, notifier = MemoryRepository(), SpyNotifier()
+    observers = {
+        QuotationApproved: SendApprovedQuotation(repository, FakePdf(), notifier),
+        QuotationRejected: SendRejectionEmail(repository, notifier),
+    }
     return {
-        "repository": MemoryRepository(),
-        "notifier": SpyNotifier(),
-        "events": SpyEventPublisher(),
+        "repository": repository,
+        "notifier": notifier,
+        "events": SpyEventPublisher(observers),
         "audit": SpyAuditLogger(),
     }
 
@@ -76,7 +83,6 @@ def review(deps):
         price_estimator=StatisticalPriceEstimator(FixedHistory()),
         dispatch_estimator=NoDispatch(),
         documents=FakePdf(),
-        notifier=deps["notifier"],
         events=deps["events"],
         audit_logger=deps["audit"],
         clock=lambda: NOW,
@@ -219,7 +225,26 @@ def test_reject_emails_the_reason(review, pending, deps):
 
     assert detail.status == "REJECTED" and detail.rejection_reason == "Fuera de la zona de despacho"
     assert deps["audit"].records[-1].reason == "Fuera de la zona de despacho"
-    assert "Fuera de la zona de despacho" in deps["notifier"].sent[0].body
+    (event,) = deps["events"].events
+    assert isinstance(event, QuotationRejected) and event.quotation_id == pending
+    (email,) = deps["notifier"].sent
+    assert email.to == ("laura@colegio.edu.co",) and not email.attachments
+    assert "Fuera de la zona de despacho" in email.body
+
+
+def test_without_observers_the_service_sends_no_email(review, pending, deps):
+    """The service does not know who reacts (Observer): only the observers send emails."""
+    deps["events"]._observers.clear()
+
+    review.reject_quotation(ADMIN, pending, "Fuera de la zona de despacho")
+
+    assert len(deps["events"].events) == 1 and deps["notifier"].sent == []
+
+
+def test_an_email_about_an_unknown_quotation_is_an_error(deps):
+    event = QuotationRejected(quotation_id=uuid4(), number="COT-1")
+    with pytest.raises(QuotationNotFound):
+        SendRejectionEmail(deps["repository"], deps["notifier"]).update(event)
 
 
 def test_only_active_customers_can_be_linked_and_history_lists_them(review, pending, deps):

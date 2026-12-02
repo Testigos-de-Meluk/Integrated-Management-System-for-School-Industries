@@ -9,10 +9,18 @@ from modules.shared_kernel.domain.events import DomainEvent
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class QuotationApproved(DomainEvent):
-    """An approved quotation can become a work order. No subscribers: the export queue is fed
+    """Its observer emails the formal quotation. The export queue does not observe it: it is fed
     by ``WorkOrderGenerated`` (step 5 decision)."""
 
     quotation_id: UUID
     number: str
     customer_id: UUID | None
     approved_at: datetime
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class QuotationRejected(DomainEvent):
+    """Its observer emails the reason to the requester."""
+
+    quotation_id: UUID
+    number: str

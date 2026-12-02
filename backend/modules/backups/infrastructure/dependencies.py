@@ -6,6 +6,7 @@ from django.conf import settings
 
 from modules.authentication.infrastructure.dependencies import auth_use_cases
 from modules.backups.application.backup_service import BackupService
+from modules.backups.application.observers import AlertAdministrators
 from modules.backups.application.restore_service import RestoreService
 from modules.backups.ports.inbound.backup_use_cases import (
     BackupIndicators,
@@ -15,6 +16,7 @@ from modules.backups.ports.inbound.backup_use_cases import (
     ScheduledBackups,
 )
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
+from modules.shared_kernel.infrastructure.events.event_manager import EventManager
 from modules.shared_kernel.infrastructure.notifications.celery_email_notifier import (
     CeleryEmailNotifier,
 )
@@ -55,7 +57,15 @@ def backup_service() -> BackupService:
         failed_runs=CacheFailedRuns(),
         recipients=AdministratorsAsRecipients(administrator_directory()),
         notifier=CeleryEmailNotifier(),
+        events=EventManager.get_instance(),
         audit_logger=DatabaseAuditLogger(),
+    )
+
+
+def alert_administrators() -> AlertAdministrators:
+    """Observer of ``ScheduledBackupFailed``."""
+    return AlertAdministrators(
+        AdministratorsAsRecipients(administrator_directory()), CeleryEmailNotifier()
     )
 
 

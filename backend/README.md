@@ -69,10 +69,11 @@ Rules 1, 2 and 5 (plus "inner layers never import infrastructure") are checked a
 
 | Layer | File | What it contains |
 |---|---|---|
-| domain | `domain/product.py` | Aggregate with its invariants and a factory method (`Product.register`). Pure Python. |
+| domain | `domain/product.py` | Aggregate (`AuditedEntity`) with its invariants and a creation method (`Product.register`). Pure Python. |
 | domain | `domain/exceptions.py` | Business errors extending the shared kernel ones (`ValidationError`, `NotFoundError`, `ConflictError`). Messages in Spanish. |
 | ports | `ports/inbound/product_use_cases.py` | Use-case interface + DTOs: input (`RegisterProductCommand`, `UpdateProductCommand`, `ProductFilters`) and output (`ProductView`). Plain values only. |
 | ports | `ports/outbound/product_repository.py` | Repository interface. |
+| application | `application/creators.py` | Concrete creator of the **Factory Method** pattern: `create_entity()` makes the entity; the base `EntityCreator.register()` saves and audits it. |
 | application | `application/product_service.py` | Implements the inbound port: checks permissions (`actor.require(...)`), calls the domain, saves through the repository, writes the audit record and returns a `ProductView` (`to_view`), never the entity. |
 | infrastructure | `models.py` + `migrations/` | Django ORM model (persistence only). |
 | infrastructure | `persistence/mappers.py`, `persistence/django_product_repository.py` | Entity ↔ model mapping and the repository adapter. |
@@ -89,8 +90,9 @@ in-memory fakes (`fakes.py`, no database), and API tests marked `django_db`.
 - `shared_kernel.domain.audit` + `ports.outbound.audit_logger`: audit records and the `AuditLogger`
   port, implemented by `DatabaseAuditLogger` on the insert-only `audit_entry` table (a PostgreSQL
   trigger rejects every UPDATE and DELETE, NFR-08-01).
-- `shared_kernel.domain.events` + `ports.outbound.event_publisher`: domain events and the
-  in-process event bus (**Observer** pattern). Modules subscribe in their `AppConfig.ready()`.
+- `shared_kernel.domain.events` + `ports.outbound.event_publisher`: domain events. Modules
+  subscribe their observers (`ports.inbound.event_observer`, **Observer** pattern) in `AppConfig.ready()` to
+  `EventManager.get_instance()` (**Singleton** pattern).
 - `shared_kernel.ports.outbound.notifier`: emails, sent by Celery after the transaction commits
   (`CeleryEmailNotifier`). In development they arrive in Mailpit.
 - `shared_kernel.ports.outbound.password_hasher`: bcrypt, cost 12 (`BcryptPasswordHasher`).

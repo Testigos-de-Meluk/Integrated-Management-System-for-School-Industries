@@ -9,8 +9,10 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import ClassVar
 from uuid import UUID, uuid4
 
+from modules.shared_kernel.domain.entities import AuditedEntity
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.domain.security import RoleType
 from modules.shared_kernel.domain.text import REQUIRED, clean_text
@@ -47,7 +49,9 @@ def _validate_email(email: str, errors: dict) -> None:
 
 
 @dataclass(eq=False, slots=True)
-class User:
+class User(AuditedEntity):
+    ENTITY_TYPE: ClassVar[str] = "User"
+
     full_name: str
     email: str
     job_title: str
@@ -60,7 +64,7 @@ class User:
     locked_until: datetime | None = None
     id: UUID = field(default_factory=uuid4)
 
-    # --- Creation (Factory Method, NFR-05-01) -------------------------------------------------
+    # --- Creation method, used by ``UserCreator`` ---------------------------------------------
 
     @classmethod
     def register(

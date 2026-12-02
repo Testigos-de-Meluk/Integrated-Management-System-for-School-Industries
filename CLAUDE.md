@@ -123,7 +123,18 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   unknown email is ANONYMOUS (as in the corrections README).
 - **Text rules:** names use `shared_kernel.domain.text.clean_text` (collapses spaces, collects
   errors); free text with line breaks (terms, reasons) uses quotations' `clean_multiline_text`.
-- **Events (Observer):** `shared_kernel` in-process `event_bus`; subscribe in `AppConfig.ready()`.
+- **Events (Observer + Singleton):** services call `EventPublisher.notify(event)`; the observers are classes
+  (`EventObserver.update`, in each module's `observers.py`), subscribed in `AppConfig.ready()` to
+  `EventManager.get_instance()`, the only way to get it (one per process, safe with threads). They run
+  synchronously in the same transaction (also in Celery): if one fails, nothing is saved. Events carry
+  ids, **never passwords** (the emails with credentials are sent by their service). A new event must
+  be added to `tests/test_design_patterns.py`.
+- **Creating entities (Factory Method):** `Product`, `NaturalPerson`, `LegalEntity`, `Quotation`,
+  `WorkOrder` and `User` are `AuditedEntity`. They are created with the `EntityCreator` subclass of their
+  module (`application/creators.py`): `register()` (shared) calls `create_entity()` (its factory method),
+  saves and audits. Entities still validate themselves in their creation methods (`Product.register`…),
+  which are not the Factory Method. Services check permissions first. Dataclasses with secrets use
+  `field(repr=False)`.
 - **Emails:** `Notifier` port → Celery after commit (`on_commit(robust=True)`); Mailpit in dev.
 - **Roles:** fixed (SUPERADMIN, ADMIN, OPERATOR); matrix in `shared_kernel/domain/security.py`;
   stored as a column of `app_user` (no ROLE tables). SUPERADMIN and ADMIN share permissions.
@@ -225,8 +236,8 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `handler400/404/500` of `config/urls.py` (only with `DEBUG=False`). Pages are limited to `MAX_PAGE`
   (1,000,000): a larger one overflowed the database offset and answered 500.
 - **State transitions** are `POST` actions (`/activate/`, `/deactivate/`, later `/approve/`…).
-- **Customers:** abstract `Customer` with `NaturalPerson` / `LegalEntity` (factory
-  `Customer.register`). NIT validated with the DIAN check digit; natural ID 5–15 digits; tax id and
+- **Customers:** abstract `Customer` with `NaturalPerson` / `LegalEntity` (one
+  creator each). NIT validated with the DIAN check digit; natural ID 5–15 digits; tax id and
   type immutable; inactive customers are read-only and can be reactivated. Profile route
   `/clientes/:taxId` (API `/api/customers/by-tax-id/<tax_id>/` accepts any common format).
   Commercial notes: only the author edits, anyone with `CUSTOMER_MANAGE` deletes (text kept in the
@@ -252,8 +263,9 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   under `/api/quotations/` (list with filters, detail, `/modify/`, `/approve/`, `/reject/`,
   `/customer/`, `/pdf/`). Modify (→ MODIFIED) requires a reason (audited); approve requires a final
   unit price per item and a dispatch date ≥ today, stores `final_total`/`approved_at`/`approved_by`,
-  restarts the 15-day validity, emails the formal PDF and publishes `QuotationApproved` (no
-  subscribers until step 5); reject requires a reason and emails it. APPROVED/REJECTED are
+  restarts the 15-day validity, notifies `QuotationApproved` (its observer
+  emails the formal PDF); reject requires a reason and notifies `QuotationRejected`
+  (its observer emails it). APPROVED/REJECTED are
   immutable (`QuotationLocked`, 409); the only later change is linking a customer to an approved
   quotation without one. Customers are reached through the new `customers.CustomerDirectory`
   inbound port (suggestion when the requester's NIT matches an active customer, with or without
@@ -348,7 +360,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `QueueEntry` (table `processing_queue_entry`, one row per O.T., `work_order_id` unique) with
   status PENDING_EXPORT / EXPORTED / WITHDRAWN; entries are never deleted. Fed in
   `AccountingExportConfig.ready()` by `WorkOrderGenerated` (enqueue, idempotent) and
-  `WorkOrderCancelled` (withdraw only if still pending) on the in-process bus, inside the same
+  `WorkOrderCancelled` (withdraw only if still pending) through their observers, inside the same
   transaction. The queue stores only which O.T. and since when; it shows the current O.T. data via
   `work_orders.ExportableWorkOrders.search_among(ids, …)`. `python manage.py sync_export_queue`
   enqueues missing PENDING O.T.s and withdraws stale entries (safe to repeat). Frontend
@@ -463,8 +475,14 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `WorkOrder.cancelled_at` (empty for older rows). Frontend: new `HomePage` (cards, 5 steps, next 5
   tasks, week card, recent activity, system status as a small admin-only line) and
   `/informe-semanal`.
-- Patterns required by NFR-05-01: Factory (`Entity.register`), Singleton (`lru_cache`
-  composition roots, `event_bus`), Observer (events), Strategy (price estimators, dispatch-date
+- Patterns of NFR-05-01 (user decisions, December 2026): they must follow the structure of the
+  course material or Refactoring Guru. Factory Method (`EntityCreator`), Singleton and Observer
+  (`EventManager`); also shown, without changes: Proxy (`CachedPriceEstimator`), Adapter
+  (`WhatsAppPriceHistory`, `OpenAICompatibleLanguageModel`…) and Facade (`ReportsService`), marked in their
+  docstrings. The database pool stays as Django manages it (one per process, not a classic
+  Singleton), and `lru_cache` is **not** a Singleton. Chain of Responsibility was
+  evaluated for the prices and rejected: that code stays as it is. The patterns document is
+  written **only when the user asks for it**. Strategy stays in the code, unchanged (price estimators, dispatch-date
   estimator, export file formatter, backup storage, price-sample sources).
 
 ## Roadmap (implementation order chosen by the user: option D)
@@ -493,13 +511,14 @@ The first push/PR happens when the user decides (first release with several modu
   presentation (Thursday 3 December 2026) and before deployment**: Gherkin scenarios from the user
   story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
   company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
-  users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 471 tests, 94 % line + branch coverage.
+  users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 497 tests, 94 % line + branch coverage.
 - **Real AI time (NFR-02-02):** the load tests simulate it. With the user's permission, send about 10
   synthetic questions to the production provider and check that each answer takes ≤ 3 s.
 - **Repeat the load tests on the real server** when deploying (today's results are an estimate).
 - **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
 - **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
-  requires Strategy, Factory, Observer, Singleton) for the deliverables.
+  asks for the purpose, justification, class diagram and exact location of each one, plus code
+  reviews). Code done; the document **only when the user asks for it**.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
   (built frontend, reverse proxy with Let's Encrypt HTTPS + HSTS, the security headers,
   Gunicorn with its pool: see "Production server"), real email account, plus the

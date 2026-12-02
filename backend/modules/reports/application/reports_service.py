@@ -1,5 +1,8 @@
 """Home dashboard and weekly report (implements ``HomeDashboard`` and ``WeeklyReports``).
 
+Facade pattern: one call to ``ReportsService`` (the facade) gathers the data of several modules (the
+subsystem), which do not know that it exists.
+
 It only reads: every figure comes from another module's inbound port, and each section of the
 dashboard is filled only if the user's role has the matching permission.
 """

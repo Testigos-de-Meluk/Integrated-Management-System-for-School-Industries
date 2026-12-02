@@ -5,7 +5,7 @@ from functools import lru_cache
 from django.conf import settings
 
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
-from modules.shared_kernel.infrastructure.events.in_process_event_bus import event_bus
+from modules.shared_kernel.infrastructure.events.event_manager import EventManager
 from modules.shared_kernel.infrastructure.notifications.celery_email_notifier import (
     CeleryEmailNotifier,
 )
@@ -48,7 +48,7 @@ def user_account_use_cases() -> UserAccountUseCases:
         password_hasher=password_hasher(),
         notifier=CeleryEmailNotifier(),
         audit_logger=DatabaseAuditLogger(),
-        events=event_bus,
+        events=EventManager.get_instance(),
         login_url=f"{settings.FRONTEND_URL.rstrip('/')}/login",
     )
 

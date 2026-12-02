@@ -1,4 +1,5 @@
-"""The AI provider shared by every module (Singleton)."""
+"""The AI provider shared by every module. ``lru_cache`` only avoids building it every time: it is
+not a Singleton, because several threads could build it at the same time (harmless: no state)."""
 
 from functools import lru_cache
 

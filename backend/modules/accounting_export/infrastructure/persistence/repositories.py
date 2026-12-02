@@ -140,7 +140,8 @@ def _queued(order: ExportableWorkOrderView) -> QueuedWorkOrder:
 
 
 class WorkOrdersForQueue(QueuedWorkOrders):
-    """Asks the work orders module through its inbound port."""
+    """Adapter pattern. Client interface: ``QueuedWorkOrders``. Service: ``ExportableWorkOrders``,
+    the inbound port of the work orders module."""
 
     def __init__(self, work_orders: ExportableWorkOrders) -> None:
         self._work_orders = work_orders

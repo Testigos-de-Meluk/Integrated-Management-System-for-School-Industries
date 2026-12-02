@@ -16,9 +16,11 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
+from typing import ClassVar
 from uuid import UUID, uuid4
 
 from modules.shared_kernel.domain.document_numbers import business_date
+from modules.shared_kernel.domain.entities import AuditedEntity
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.domain.money import PriceRange, to_pesos
 from modules.shared_kernel.domain.text import REQUIRED
@@ -147,7 +149,9 @@ def validate_quantity(quantity: int) -> None:
 
 
 @dataclass(eq=False, slots=True)
-class Quotation:
+class Quotation(AuditedEntity):
+    ENTITY_TYPE: ClassVar[str] = "Quotation"
+
     number: str  # human reference, e.g. COT-20261127-00042
     issued_at: datetime
     requester: RequesterContact
@@ -166,7 +170,7 @@ class Quotation:
     rejected_at: datetime | None = None  # weekly report: response time of rejections
     id: UUID = field(default_factory=uuid4)
 
-    # --- Creation (Factory Method, NFR-05-01) -------------------------------------------------
+    # --- Creation method, used by ``QuotationCreator`` ----------------------------------------
 
     @classmethod
     def request(

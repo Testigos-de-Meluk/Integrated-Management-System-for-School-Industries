@@ -16,6 +16,7 @@ from modules.quotations.application.estimators import (
     StatisticalPriceEstimator,
 )
 from modules.quotations.application.item_proposals import ItemProposer
+from modules.quotations.application.observers import SendApprovedQuotation, SendRejectionEmail
 from modules.quotations.application.quotation_indicators_service import QuotationIndicatorsService
 from modules.quotations.application.quotation_request_service import QuotationRequestService
 from modules.quotations.application.quotation_review_service import (
@@ -29,7 +30,7 @@ from modules.quotations.ports.inbound.quotation_requests import QuotationRequest
 from modules.quotations.ports.inbound.quotation_review import QuotationReview
 from modules.quotations.ports.outbound.ports import DispatchDateEstimator, PriceEstimator
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
-from modules.shared_kernel.infrastructure.events.in_process_event_bus import event_bus
+from modules.shared_kernel.infrastructure.events.event_manager import EventManager
 from modules.shared_kernel.infrastructure.llm import language_model
 from modules.shared_kernel.infrastructure.notifications.celery_email_notifier import (
     CeleryEmailNotifier,
@@ -112,11 +113,22 @@ def quotation_review() -> QuotationReview:
         price_estimator=price_estimator(),
         dispatch_estimator=dispatch_estimator(),
         documents=ReportLabQuotationGenerator(),
-        notifier=CeleryEmailNotifier(),
-        events=event_bus,
+        events=EventManager.get_instance(),
         audit_logger=DatabaseAuditLogger(),
         validity_days=settings.QUOTATION_VALIDITY_DAYS,
     )
+
+
+def send_approved_quotation() -> SendApprovedQuotation:
+    """Observer of ``QuotationApproved``."""
+    return SendApprovedQuotation(
+        DjangoQuotationRepository(), ReportLabQuotationGenerator(), CeleryEmailNotifier()
+    )
+
+
+def send_rejection_email() -> SendRejectionEmail:
+    """Observer of ``QuotationRejected``."""
+    return SendRejectionEmail(DjangoQuotationRepository(), CeleryEmailNotifier())
 
 
 @lru_cache(maxsize=1)

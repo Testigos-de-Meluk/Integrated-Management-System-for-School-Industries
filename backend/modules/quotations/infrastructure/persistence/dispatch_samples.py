@@ -8,6 +8,8 @@ from modules.work_orders.ports.inbound.work_order_history import DispatchHistory
 
 
 class WorkOrderDispatchSamples(DispatchSamples):
+    """Adapter pattern. Client interface: ``DispatchSamples``. Service: ``DispatchHistory``."""
+
     def __init__(self, history: DispatchHistory) -> None:
         self._history = history
 

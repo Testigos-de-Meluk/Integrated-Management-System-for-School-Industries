@@ -14,6 +14,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, time, timedelta
 from uuid import UUID
 
+from modules.backups.application.observers import email_administrators
 from modules.backups.domain.backup import (
     BackupFile,
     BackupKind,
@@ -24,6 +25,7 @@ from modules.backups.domain.backup import (
     needs_full_backup,
     plan_retention,
 )
+from modules.backups.domain.events import ScheduledBackupFailed
 from modules.backups.domain.exceptions import (
     BackupCorrupted,
     BackupFailed,
@@ -60,10 +62,10 @@ from modules.backups.ports.outbound.ports import (
 from modules.shared_kernel.domain.audit import ActorType, AuditAction, AuditRecord, OperationResult
 from modules.shared_kernel.domain.document_numbers import BUSINESS_TIMEZONE
 from modules.shared_kernel.domain.exceptions import ValidationError
-from modules.shared_kernel.domain.notifications import EmailMessage
 from modules.shared_kernel.domain.pagination import Page, PageRequest
 from modules.shared_kernel.domain.security import Actor, Permission
 from modules.shared_kernel.ports.outbound.audit_logger import AuditLogger
+from modules.shared_kernel.ports.outbound.event_publisher import EventPublisher
 from modules.shared_kernel.ports.outbound.notifier import Notifier
 
 logger = logging.getLogger(__name__)
@@ -90,6 +92,7 @@ class BackupService(BackupInventory, ScheduledBackups, BackupIndicators):
         failed_runs: FailedRuns,
         recipients: AlertRecipients,
         notifier: Notifier,
+        events: EventPublisher,
         audit_logger: AuditLogger,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -102,6 +105,7 @@ class BackupService(BackupInventory, ScheduledBackups, BackupIndicators):
         self._failed_runs = failed_runs
         self._recipients = recipients
         self._notifier = notifier
+        self._events = events
         self._audit = audit_logger
         self._now = clock
 
@@ -171,7 +175,7 @@ class BackupService(BackupInventory, ScheduledBackups, BackupIndicators):
                 logger.exception("Scheduled backup failed")
                 self._log_failure(None, detail)
                 if self._failed_runs.record(slot) == 1:  # one email per missed 18:00
-                    self._alert_failure(slot)
+                    self._events.notify(ScheduledBackupFailed(slot=slot, occurred_at=now))
                 return ScheduledRun(ran=True, error=detail)
         return ScheduledRun(ran=True, backup_id=backup.id)
 
@@ -384,19 +388,8 @@ class BackupService(BackupInventory, ScheduledBackups, BackupIndicators):
             )
         )
 
-    def _alert_failure(self, slot: datetime) -> None:
-        day = f"{local(slot):%d/%m/%Y}"
-        self._email(
-            f"Fallo en la ejecución del respaldo automático del {day}",
-            f"Fallo en la ejecución del respaldo automático del {day}.\n\n"
-            "El respaldo no aparece en el inventario. Revise el sistema y, cuando esté "
-            "disponible, genere uno con «Respaldar ahora» en el módulo de Respaldos.",
-        )
-
     def _email(self, subject: str, body: str) -> None:
-        recipients = tuple(self._recipients.administrator_emails())
-        if recipients:
-            self._notifier.send(EmailMessage(to=recipients, subject=subject, body=body))
+        email_administrators(self._recipients, self._notifier, subject, body)
 
     # --- Helpers -------------------------------------------------------------------------------
 

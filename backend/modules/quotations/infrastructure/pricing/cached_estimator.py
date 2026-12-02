@@ -18,6 +18,9 @@ _NONE = "none"
 
 
 class CachedPriceEstimator(PriceEstimator):
+    """Proxy pattern (caching proxy). Service interface: ``PriceEstimator``. Service: ``inner``
+    (the AI estimator). It answers what it already knows and only asks the service for the rest."""
+
     def __init__(self, inner: PriceEstimator, ttl_seconds: int, prefix: str) -> None:
         self._inner = inner
         self._ttl = ttl_seconds

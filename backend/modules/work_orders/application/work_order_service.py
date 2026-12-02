@@ -14,6 +14,7 @@ from modules.quotations.ports.inbound.approved_quotations import (
     ApprovedQuotations,
     ApprovedQuotationView,
 )
+from modules.shared_kernel.application.entity_creator import Author
 from modules.shared_kernel.domain.audit import AuditAction, AuditRecord
 from modules.shared_kernel.domain.document_numbers import business_date
 from modules.shared_kernel.domain.exceptions import ValidationError
@@ -21,6 +22,7 @@ from modules.shared_kernel.domain.pagination import Page, PageRequest
 from modules.shared_kernel.domain.security import Actor, Permission
 from modules.shared_kernel.ports.outbound.audit_logger import AuditLogger
 from modules.shared_kernel.ports.outbound.event_publisher import EventPublisher
+from modules.work_orders.application.creators import NewWorkOrder, WorkOrderCreator
 from modules.work_orders.domain.events import WorkOrderCancelled, WorkOrderGenerated
 from modules.work_orders.domain.exceptions import ActiveWorkOrderExists, WorkOrderNotFound
 from modules.work_orders.domain.work_order import (
@@ -107,7 +109,7 @@ class WorkOrderService(WorkOrderManagement):
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._repository = repository
-        self._numbers = numbers
+        self._creator = WorkOrderCreator(repository, audit_logger, numbers)
         self._quotations = quotations
         self._customers = customers
         self._catalog = catalog
@@ -150,32 +152,23 @@ class WorkOrderService(WorkOrderManagement):
 
         customer = self._customer_for(quotation, command.customer_id)
         now = self._now()
-        order = WorkOrder.generate(
-            number=self._numbers.next_number(now),
-            quotation_id=quotation.id,
-            quotation_number=quotation.number,
-            quotation_approved_at=quotation.approved_at,
-            customer=WorkOrderCustomer(customer.id, customer.tax_id, customer.name),
-            items=[
-                WorkOrderItem(
-                    i.product_id, i.product_code, i.description, i.unit_of_measure, i.quantity
-                )
-                for i in quotation.items
-            ],
-            agreed_delivery_date=command.agreed_delivery_date or quotation.dispatch_date,
-            today=business_date(now),
-            now=now,
-            by_id=actor.user_id,
-            by_name=actor.display_name or actor.role.value,
-        )
         # First of all: if another person generated it at the same time, this is the error to show.
-        self._repository.add(order)
+        order = self._creator.register(
+            NewWorkOrder(
+                quotation=quotation,
+                customer=customer,
+                agreed_delivery_date=command.agreed_delivery_date,
+                now=now,
+                by_id=actor.user_id,
+                by_name=actor.display_name or actor.role.value,
+            ),
+            Author(actor),
+        )
         if quotation.customer_id is None:
             # The customer chosen here also belongs to the quotation (FR-02-15, US 2.37.2).
             self._quotations.link_customer(actor, quotation.id, customer.id)
         self._quotations.set_active_work_order(actor, order.quotation_id, True)
-        self._log(AuditAction.CREATED, actor, order, None)
-        self._events.publish(
+        self._events.notify(
             WorkOrderGenerated(
                 work_order_id=order.id,
                 number=order.number,
@@ -213,7 +206,7 @@ class WorkOrderService(WorkOrderManagement):
         self._repository.update(order)
         self._quotations.set_active_work_order(actor, order.quotation_id, False)
         self._log(AuditAction.CANCELLED, actor, order, before, order.cancellation_reason)
-        self._events.publish(
+        self._events.notify(
             WorkOrderCancelled(work_order_id=order.id, number=order.number, occurred_at=self._now())
         )
         return detail_view(order)
@@ -328,7 +321,7 @@ class WorkOrderService(WorkOrderManagement):
         self._audit.log(
             AuditRecord(
                 action=action,
-                entity_type="WorkOrder",
+                entity_type=order.ENTITY_TYPE,
                 entity_id=str(order.id),
                 actor=actor,
                 old_values=before,

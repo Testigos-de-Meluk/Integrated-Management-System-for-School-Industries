@@ -85,6 +85,9 @@ def _provider_message(error: urllib.error.HTTPError) -> str:
 
 
 class OpenAICompatibleLanguageModel(LanguageModel):
+    """Adapter pattern. Client interface: ``LanguageModel``, the only one IMSI knows. Service: the
+    HTTP API of the provider, with its own messages, headers and errors."""
+
     def __init__(
         self,
         base_url: str,

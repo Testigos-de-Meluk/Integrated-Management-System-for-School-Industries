@@ -7,10 +7,15 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import UUID
 
+from modules.customers.application.creators import (
+    CustomerCreator,
+    LegalEntityCreator,
+    NaturalPersonCreator,
+)
 from modules.customers.application.customer_directory_service import find_by_any_tax_id_format
 from modules.customers.domain.commercial_note import CommercialNote
 from modules.customers.domain.customer import Customer, CustomerType
-from modules.customers.domain.exceptions import CustomerNotFound, DuplicateTaxId, NoteNotFound
+from modules.customers.domain.exceptions import CustomerNotFound, NoteNotFound
 from modules.customers.ports.inbound.customer_use_cases import (
     CustomerFilters,
     CustomerUseCases,
@@ -25,6 +30,7 @@ from modules.customers.ports.outbound.repositories import (
     CustomerRepository,
     NoteRepository,
 )
+from modules.shared_kernel.application.entity_creator import Author
 from modules.shared_kernel.domain.audit import AuditAction, AuditRecord
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.domain.pagination import Page, PageRequest
@@ -79,6 +85,10 @@ class CustomerService(CustomerUseCases):
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._customers = customers
+        self._creators: dict[CustomerType, CustomerCreator] = {
+            CustomerType.NATURAL_PERSON: NaturalPersonCreator(customers, audit_logger),
+            CustomerType.LEGAL_ENTITY: LegalEntityCreator(customers, audit_logger),
+        }
         self._notes = notes
         self._history = history
         self._audit = audit_logger
@@ -108,20 +118,8 @@ class CustomerService(CustomerUseCases):
 
     def register_customer(self, actor: Actor, command: RegisterCustomerCommand) -> CustomerView:
         actor.require(Permission.CUSTOMER_MANAGE)
-        customer = Customer.register(
-            parse_type(command.customer_type),
-            command.tax_id,
-            command.name,
-            command.address,
-            command.primary_phone,
-            command.email,
-            command.commercial_contact,
-        )
-        if self._customers.get_by_tax_id(customer.tax_id) is not None:
-            raise DuplicateTaxId()
-        self._customers.add(customer)
-        self._log(AuditAction.CREATED, actor, customer, old=None)
-        return to_view(customer)
+        creator = self._creators[parse_type(command.customer_type)]
+        return to_view(creator.register(command, Author(actor)))
 
     def update_customer(
         self, actor: Actor, customer_id: UUID, command: UpdateCustomerCommand
@@ -241,7 +239,7 @@ class CustomerService(CustomerUseCases):
         self._audit.log(
             AuditRecord(
                 action=action,
-                entity_type="Customer",
+                entity_type=customer.ENTITY_TYPE,
                 entity_id=str(customer.id),
                 actor=actor,
                 old_values=old,

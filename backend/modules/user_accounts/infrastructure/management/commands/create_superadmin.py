@@ -13,12 +13,14 @@ given). On the first login the user links an authenticator app, like any other a
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from modules.shared_kernel.domain.audit import ActorType, AuditAction, AuditRecord
+from modules.shared_kernel.application.entity_creator import Author
+from modules.shared_kernel.domain.audit import ActorType
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.domain.security import RoleType
 from modules.shared_kernel.infrastructure.audit.database_audit_logger import DatabaseAuditLogger
+from modules.user_accounts.application.creators import NewUser, UserCreator
 from modules.user_accounts.domain.password_policy import PasswordPolicy
-from modules.user_accounts.domain.user import User, normalize_email
+from modules.user_accounts.domain.user import normalize_email
 from modules.user_accounts.infrastructure.dependencies import password_hasher
 from modules.user_accounts.infrastructure.persistence.django_user_repository import (
     DjangoUserRepository,
@@ -45,28 +47,18 @@ class Command(BaseCommand):
         raw_password = options["password"] or policy.generate()
         try:
             policy.validate(raw_password)
-            user = User.register(
-                options["name"],
-                email,
-                options["job_title"],
-                RoleType.SUPERADMIN,
-                password_hasher().hash(raw_password),
+            user = UserCreator(repository, DatabaseAuditLogger()).register(
+                NewUser(
+                    options["name"],
+                    email,
+                    options["job_title"],
+                    RoleType.SUPERADMIN,
+                    password_hasher().hash(raw_password),
+                ),
+                Author(actor_type=ActorType.SYSTEM, label="create_superadmin"),
             )
         except ValidationError as error:
             raise CommandError(f"{error.message} {error.errors}") from error
-
-        repository.add(user)
-        DatabaseAuditLogger().log(
-            AuditRecord(
-                action=AuditAction.CREATED,
-                entity_type="User",
-                entity_id=str(user.id),
-                actor=None,
-                actor_type=ActorType.SYSTEM,
-                actor_label="create_superadmin",
-                new_values=user.snapshot(),
-            )
-        )
 
         self.stdout.write(self.style.SUCCESS(f"Superadministrador creado: {user.email}"))
         if not options["password"]:

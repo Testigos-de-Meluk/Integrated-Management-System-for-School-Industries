@@ -6,12 +6,13 @@ its business name. Customers are never deleted: an inactive customer stays visib
 """
 
 import re
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import ClassVar
+from typing import ClassVar, Self
 from uuid import UUID, uuid4
 
+from modules.shared_kernel.domain.entities import AuditedEntity
 from modules.shared_kernel.domain.exceptions import ValidationError
 from modules.shared_kernel.domain.text import REQUIRED, clean_text
 
@@ -66,7 +67,9 @@ def _contact_fields(
 
 
 @dataclass(eq=False)
-class Customer(ABC):
+class Customer(AuditedEntity):
+    ENTITY_TYPE: ClassVar[str] = "Customer"
+
     tax_id: str
     name: str
     address: str
@@ -78,22 +81,21 @@ class Customer(ABC):
 
     TYPE: ClassVar[CustomerType]
 
-    # --- Creation (Factory Method, NFR-05-01) -------------------------------------------------
+    # --- Creation method, used by ``CustomerCreator`` -----------------------------------------
 
-    @staticmethod
+    @classmethod
     def register(
-        customer_type: CustomerType,
+        cls,
         tax_id: str,
         name: str,
         address: str,
         primary_phone: str,
         email: str,
         commercial_contact: str | None = None,
-    ) -> "Customer":
-        """Creates the right subclass for the customer type, ``ACTIVE`` (FR-02-09)."""
-        subclass = NaturalPerson if customer_type is CustomerType.NATURAL_PERSON else LegalEntity
+    ) -> Self:
+        """A valid customer, ``ACTIVE`` (FR-02-09). Called on one of the two subclasses."""
         tax_id_error: dict[str, list[str]] = {}
-        normalized, message = subclass.normalize_tax_id(tax_id)
+        normalized, message = cls.normalize_tax_id(tax_id)
         if normalized is None:
             tax_id_error["tax_id"] = [message]
         try:
@@ -102,7 +104,7 @@ class Customer(ABC):
             raise ValidationError({**tax_id_error, **error.errors}) from None
         if tax_id_error:
             raise ValidationError(tax_id_error)
-        return subclass(tax_id=normalized, **values)
+        return cls(tax_id=normalized, **values)
 
     @classmethod
     @abstractmethod
