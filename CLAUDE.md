@@ -343,8 +343,8 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `ProductPicker` (products) and `ReasonDialog` (shared/ui) are shared with the quotation review.
 - **Dispatch date and 360 history (5b, done):** business days = Monday–Friday minus Colombian
   holidays (`shared_kernel.domain.business_days`, computed in Python incl. Ley Emiliani and Easter;
-  `GET /api/calendar/holidays/?year=` for the screens). `MedianDispatchDateEstimator` (quotations,
-  Strategy) reads real dispatches through `work_orders.DispatchHistory` (adapter
+  `GET /api/calendar/holidays/?year=` for the screens). `MedianDispatchDateEstimator` (quotations)
+  reads real dispatches through `work_orders.DispatchHistory` (adapter
   `WorkOrderDispatchSamples`): RECONCILED, non-annulled O.T.s of the last 365 days, product and
   quantity from the O.T., lead time in business days from `quotation_approved_at` (snapshot on the
   O.T.) to `actual_dispatch_date`; median per product and bucket (1–10, 11–50, 51–100, >100),
@@ -372,7 +372,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   the stored file byte for byte. Export = `work_orders.ExportableWorkOrders.register_exported`
   (locks the O.T. rows, all must be PENDING or 409 `WORK_ORDERS_NOT_PENDING` naming them, moves
   them to REGISTERED_IN_ACCOUNTING and audits STATUS_CHANGED in the work orders module) → lock
-  the queue entries → `OrderFileFormatter` Strategy (`OdooSaleOrderXlsxFormatter`, openpyxl) →
+  the queue entries → `OrderFileFormatter` (`OdooSaleOrderXlsxFormatter`, openpyxl) →
   `ExportBatch` (table `export_batch`, keeps `content`) → entries EXPORTED with `export_batch_id`
   → audit EXPORTED (entity ExportBatch, O.T. numbers). Lock order work orders → queue, the same
   as annulling, so they never deadlock. Max 200 O.T.s per batch. File
@@ -475,15 +475,16 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `WorkOrder.cancelled_at` (empty for older rows). Frontend: new `HomePage` (cards, 5 steps, next 5
   tasks, week card, recent activity, system status as a small admin-only line) and
   `/informe-semanal`.
-- Patterns of NFR-05-01 (user decisions, December 2026): they must follow the structure of the
-  course material or Refactoring Guru. Factory Method (`EntityCreator`), Singleton and Observer
-  (`EventManager`); also shown, without changes: Proxy (`CachedPriceEstimator`), Adapter
-  (`WhatsAppPriceHistory`, `OpenAICompatibleLanguageModel`…) and Facade (`ReportsService`), marked in their
-  docstrings. The database pool stays as Django manages it (one per process, not a classic
-  Singleton), and `lru_cache` is **not** a Singleton. Chain of Responsibility was
-  evaluated for the prices and rejected: that code stays as it is. The patterns document is
-  written **only when the user asks for it**. Strategy stays in the code, unchanged (price estimators, dispatch-date
-  estimator, export file formatter, backup storage, price-sample sources).
+- **Design patterns (NFR-05-01, new text in the corrections, December 2026):** Factory Method
+  (`EntityCreator`), Singleton and Observer (`EventManager`), Adapter, Proxy (`CachedPriceEstimator`)
+  and Facade (`ReportsService`), each with the structure of the course material or Refactoring Guru.
+  Documentation with every file and line: `docs/design-patterns/README.md` (**update it in the same
+  commit** when a part of a pattern moves or a new one is added; check it by hand with
+  `python docs/design-patterns/check_references.py`, not in the CI: it compares every linked line
+  with `references.lock.json`; fix the numbers, read the links, then `--update`). **Strategy was removed** from the
+  requirement: do not call the price estimators, the dispatch date or the Odoo formatter a Strategy.
+  The database pool is not a classic Singleton (Django keeps one per process), `lru_cache` is not a
+  Singleton, and Chain of Responsibility was evaluated for the prices and rejected.
 
 ## Roadmap (implementation order chosen by the user: option D)
 
@@ -501,6 +502,18 @@ The first push/PR happens when the user decides (first release with several modu
 
 ## Pending items — remind the user at the right time
 
+- **Before the first presentation (Thursday 3 December 2026)** — points of the presentation guide
+  that are only partly covered; review them **one by one** with the user:
+  - **B. Architecture:** prepare why a modular monolith and not microservices (the Workshop 2
+    design describes the monolith but does not compare it).
+  - **C. APIs and security:** the local demo has no HTTPS and the Vite dev server does not send the
+    security headers (only the nginx of `docker-compose.e2e.yml` and production do): decide how to
+    show or explain it.
+  - **D. Data model and diagrams (in progress):** relational model (regenerated from the database) and
+    architecture (`Workshops/Corrections/Updated-Files/Architecture_Diagram.drawio`, two pages) done;
+    still to do: a simplified class diagram with the patterns for the presentation.
+  - **F. Live demo:** rehearse it (module folders, a migration, `urls.py`, Swagger, one flow with
+    Mailpit and the browser's Network tab) and check that the development AI answers.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
   Cristofer); 2 frontend unit/component tests (done, Carlos; 106 tests today, 82.6 %); 3 API:
@@ -516,9 +529,8 @@ The first push/PR happens when the user decides (first release with several modu
   synthetic questions to the production provider and check that each answer takes ≤ 3 s.
 - **Repeat the load tests on the real server** when deploying (today's results are an estimate).
 - **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
-- **Design patterns review** (user request): document which patterns the code applies (NFR-05-01
-  asks for the purpose, justification, class diagram and exact location of each one, plus code
-  reviews). Code done; the document **only when the user asks for it**.
+- **Design patterns:** code and `docs/design-patterns/README.md` done (December 2026). NFR-05-01
+  also asks to verify them in **code reviews**: the team must do and record them.
 - **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
   (built frontend, reverse proxy with Let's Encrypt HTTPS + HSTS, the security headers,
   Gunicorn with its pool: see "Production server"), real email account, plus the

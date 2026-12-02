@@ -1,4 +1,4 @@
-"""Odoo Community 20 sale order import file (.xlsx) — ``OrderFileFormatter`` Strategy.
+"""Odoo Community 20 sale order import file (.xlsx), the ``OrderFileFormatter`` of IMSI.
 
 Odoo replaces Siigo Pyme at Industrias Escolares (team decision, November 2026). Each work order
 becomes one **sale order** (``sale.order``) imported by hand in Odoo: Ventas → Pedidos → ⚙ →

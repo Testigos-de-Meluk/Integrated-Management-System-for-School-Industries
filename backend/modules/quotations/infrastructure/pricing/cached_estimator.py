@@ -1,7 +1,7 @@
-"""Caches the estimates of a slow strategy (the AI) per product in the Django cache (Redis).
+"""Caches the estimates of a slow estimator (the AI) per product in the Django cache (Redis).
 
 The public assistant recomputes the estimate every time a quantity changes: without a cache each
-change would be a new AI call. Products the strategy could not price are cached too, so they are
+change would be a new AI call. Products the estimator could not price are cached too, so they are
 not asked again until the entry expires. Failures (exceptions) are not cached.
 """
 

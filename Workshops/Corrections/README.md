@@ -164,8 +164,8 @@ and the **Ventas** (Sales) app installed.
 - **Customers and products are created by hand in Odoo**: each contact with exactly the IMSI customer name,
   each product with its internal reference equal to the IMSI code.
 - **Neutral name in the code:** the status is `REGISTERED_IN_ACCOUNTING`, shown as "Registrada en Odoo", so
-  a future change of accounting system only changes labels and the file formatter (Strategy
-  `OrderFileFormatter`).
+  a future change of accounting system only changes labels and the file formatter
+  (`OrderFileFormatter`).
 - **Import tested by hand** (not by IMSI's automated tests): the first IMSI file was imported into Odoo
   20 Community successfully (November 2026). During the import Odoo offers to create the customers and
   products it does not find, so creating them beforehand is optional. If a later Odoo version stops
@@ -380,7 +380,7 @@ samples keep no personal data (Law 1581 of 2012).
 | **NFR-03-03** | **New** | **Accessibility.** *The web interface must meet WCAG 2.1 levels A and AA. The automated pipeline checks the public pages, every step of the login, the main screens and the dialogs, and any critical or serious problem makes it fail. The main flow must be usable with the keyboard only.* Automatic tools find only part of the problems, so they are complemented with keyboard tests. |
 | NFR-04-01 | **Changed** | The system runs on a **cloud virtual machine**, not on the company's local network (the company has no server). The 99 % availability target, automatic restart of the services and maintenance outside business hours are kept. |
 | NFR-04-02 | **Changed** | "transitioning Work Orders to 'Conciliada'" is kept. "Generating Siigo export batches" now means generating **Odoo** export batches; it marks the **work orders** as exported ("Registrada en Odoo"). |
-| NFR-05-01 | **Changed** | The Strategy pattern also covers price-sample sources (approved quotations → confirmed WhatsApp samples → AI: `StatisticalPriceEstimator`, `ImportedHistoryPriceEstimator`, `AiPriceEstimator`), the export file formatter and the backup storage (local folder today, cloud later). **Factory (December 2026):** the requirement means the **Factory Method** pattern, and it must say so. One hierarchy (`EntityCreator` → one concrete creator per entity) creates, saves and audits products, customers (natural persons and legal entities), preliminary quotes, work orders **and user accounts**. **Observer (December 2026):** besides the export queue, observers close the user's sessions, email the approval or the rejection of a quote, and send the alert when the scheduled backup fails. The emails with passwords do not use events, so that a password never travels in one. **Singleton (December 2026):** the classic Singleton is the event manager (`EventManager`, one per process). The pool text must be changed: the connection pool is **not** a classic Singleton. **Connection pool (phase 5):** each Gunicorn process has one, shared by its threads and managed by Django. IMSI's own database backend (`shared_kernel/infrastructure/database`) makes it recover at once when PostgreSQL closes its connections, for example after a restore. |
+| NFR-05-01 | **Changed** (December 2026) | **New text:** *The backend source code must mandatorily be structured through the implementation of the Factory Method, Singleton, Observer, Adapter, Proxy, and Facade design patterns, following the structure of the course material or Refactoring Guru, and accompanied by formal documentation. The Factory Method pattern will centralize the creation and registration (storage and audit) of products, customers (natural persons and legal entities), preliminary quotes, Work Orders (O.T.), and user accounts. The Singleton pattern will guarantee a single event manager per process. The Observer pattern will propagate domain events between decoupled components: export queue updates, closing the sessions of a deactivated user or of a changed password, quote approval and rejection emails, and automated backup failure alerts. The Adapter pattern will connect the AI provider and the other modules' interfaces to the interfaces each module expects. The Proxy pattern will cache the AI price estimates. The Facade pattern will offer one interface to the home dashboard and the weekly report, which gather data from several modules. The documentation for each pattern must include its purpose, justification, class diagram, and exact code location, and its compliance must be verified during mandatory code reviews.* **Why it changed:** "Factory" meant the Factory Method pattern; **Strategy was removed** (the price estimation tries its sources in order, and the dispatch date and the Odoo file have only one algorithm each); the database connection pool is **not** a classic Singleton (Django keeps one per Gunicorn process); the emails with passwords do not use events, so that a password never travels in one; Adapter, Proxy and Facade were already in the code. Documentation: [`docs/design-patterns/README.md`](../../docs/design-patterns/README.md). |
 | NFR-05-02 | Kept | — |
 | NFR-06-01 | Kept | — |
 | NFR-06-02 | **Changed** | The accounting system is **Odoo Community 20** (it replaces Siigo Pyme 10.1, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). The export file follows Odoo's sale order import: an **`.xlsx`** workbook whose row 1 holds Odoo's technical field names, one row per item. CSV/TXT and the UTF-8 encoding rule no longer apply (Excel files carry their own encoding). The import into a real Odoo is tested by hand by the team. |
@@ -504,9 +504,9 @@ The class diagram file is not regenerated. These are the changes to apply when i
 | 7 · `QuotationItem` | Add `finalUnitPrice: Money`. |
 | 8 · `ChatSession` | Transient (not persisted). `handleMessage(text)` is replaced by `proposeItemsFromText(text, assistant): List<RequestedItem>`. |
 | 8 · `ConversationalAssistant` | Single responsibility: free text → proposed items (active catalog only). |
-| 8 · `PriceEstimator` | Uses a Strategy over price-sample sources: `ApprovedQuotationSamples`, then `WhatsAppSamples` as fallback. |
+| 8 · `PriceEstimator` | Tries the price-sample sources in order: approved quotations, then confirmed WhatsApp samples, then the AI (cached by a Proxy). It is not presented as a Strategy. |
 | 9 · `WorkOrder` | Add `quotation: Quotation`, `quotationApprovedAt` (snapshot, origin of the lead time), `actualDispatchDate`, `cancellationReason`. `orderNumber` is `OT-YYYYMMDD-NNNNN`. `create(...)` becomes `generateFrom(quotation, customer, by, numbers, audit)`. `update(...)` only in `PENDING`. `markRegisteredInAccounting()` is called by the export (not by the user). `reconcile(actualDispatchDate)` from `REGISTERED_IN_ACCOUNTING`. `cancel(reason)` from any status except `CANCELLED`. No prices. |
-| 10 · Export queue | The queue holds **work orders**: `ProcessingQueueEntry.workOrder: WorkOrder`, `QueueFilter.orderId` is the O.T. number, `OrderFileFormatter.format(workOrders)` (Strategy; `OdooSaleOrderXlsxFormatter` replaces `SiigoLineFormatter`). `ExportBatch.generate()` marks each O.T. as `REGISTERED_IN_ACCOUNTING`. |
+| 10 · Export queue | The queue holds **work orders**: `ProcessingQueueEntry.workOrder: WorkOrder`, `QueueFilter.orderId` is the O.T. number, `OrderFileFormatter.format(workOrders)` (`OdooSaleOrderXlsxFormatter` replaces `SiigoLineFormatter`). `ExportBatch.generate()` marks each O.T. as `REGISTERED_IN_ACCOUNTING`. |
 | 11 · `AuditEntry` | Fields as in the new DB model. `AuditAction` adds `DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED`. Add `ActorType {USER, SYSTEM, ANONYMOUS}` and `OperationResult {SUCCESS, FAILURE}`. |
 | Creation of entities (new) | `AuditedEntity` (interface of `Product`, `Customer`, `Quotation`, `WorkOrder` and `User`) and `EntityCreator` (abstract: `register()`, `createEntity()`), with `ProductCreator`, `CustomerCreator` (abstract) → `NaturalPersonCreator` and `LegalEntityCreator`, `QuotationCreator`, `WorkOrderCreator` and `UserCreator`. `Customer.register` no longer chooses the subclass. |
 | Events (new) | `EventManager` (Singleton: `getInstance()`; Observer: `subscribe()`, `unsubscribe()`, `notify()`) and `EventObserver` (`update()`), with `EnqueueWorkOrder`, `WithdrawWorkOrder`, `CloseUserSessions`, `SendApprovedQuotation`, `SendRejectionEmail` and `AlertAdministrators`. New events `QuotationRejected` and `ScheduledBackupFailed`. |
@@ -519,6 +519,15 @@ The class diagram file is not regenerated. These are the changes to apply when i
 Product, PriceImportBatch).
 
 ### 5.3 Architecture diagram
+
+The corrected diagram is in [`Updated-Files/Architecture_Diagram.drawio`](Updated-Files/Architecture_Diagram.drawio)
+(December 2026; the Workshop 2 file is not edited). It keeps the format of the Workshop 2 diagram and corrects it
+against the real code. **Page 1, hexagonal architecture:** the same layers (adapters, ports, application, domain),
+actors, port groups and arrows, with the names of the real classes, the new modules (price history, reports,
+activity log), the event observers, the design patterns marked and the external systems of today. **Page 2,
+modular monolith:** the deployment (clients, nginx, the Django backend with its 11 business modules and the shared
+kernel, Celery worker and Beat, PostgreSQL, Redis, the backup folder and the external systems). It applies every
+change in the table below.
 
 **Kept:** hexagonal architecture (ports and adapters), deployed as a modular monolith, client-server
 communication, REST API with Django REST Framework, Celery Beat for scheduled backups,
@@ -535,7 +544,11 @@ PostgreSQL as the single database.
 | Deployment node | The "application server" is a **cloud virtual machine** (tentatively Azure for Students) running the Docker Compose services, with a reverse proxy that provides HTTPS. Backups go to a local folder of that machine through the `BackupStorage` port. |
 | Reports module | **Added:** an eleventh business module (`reports`) with no tables of its own; it only reads other modules through their inbound ports. Celery Beat sends the weekly report on Mondays at 07:00. |
 | Clients | The web clients are a React SPA (see [6.2](#62-frontend)). |
-| Dispatch history | The quotations module reads real dispatches through the work orders inbound port `DispatchHistory` (port `DispatchSamples` in quotations); `MedianDispatchDateEstimator` is the Strategy of FR-02-06. Business days and Colombian holidays live in the shared kernel (`/api/calendar/holidays/` for the screens). |
+| Web server and processes | **Added:** nginx in front (HTTPS, HSTS, the security headers, the built SPA, reverse proxy to the API), the API on **Gunicorn**, a **Celery worker** (e-mails, backups, restore, WhatsApp extraction) and **Celery Beat**, all from the same code base and Docker image; **Redis** as task queue, cache and rate-limit store. |
+| External systems | Siigo Pyme → **Odoo Community 20**, by file imported by hand (no API; see 3.4). "DeepSeek-V4.1 API" → **AI provider with an OpenAI-compatible API** (`LanguageModel` port, `OpenAICompatibleLanguageModel` adapter; DeepSeek through OpenCode Go in development, a pay-as-you-go provider in production). "External USB / Local Disk" → **backup folder** of the server (Docker volume), encrypted files. SMTP is kept (Mailpit in development). |
+| Adapters renamed | `SimpleJWT` → PyJWT (`JwtTokenIssuer`); `SiigoPymeFlatFileExporter` → `OdooSaleOrderXlsxFormatter` (port `OrderFileFormatter`); `DeepSeekConversationalAssistant` and `ConversationalAssistant` → removed (the assistant is guided; the AI only proposes items, `ItemProposer`); `ExternalSecureStorage` → `LocalFolderStorage`; `Postgres…Repository` → `Django…Repository` (Django ORM). `ChatSession` and the `Role` value object are removed (no chat sessions are stored; roles are the `RoleType` enumeration of the shared kernel). |
+| Design patterns | Marked in the diagram: Factory Method (`EntityCreator`), Singleton and Observer (`EventManager` and the observers, which are driving adapters), Adapter, Proxy (`CachedPriceEstimator`) and Facade (`ReportsService`). See [`docs/design-patterns/README.md`](../../docs/design-patterns/README.md). |
+| Dispatch history | The quotations module reads real dispatches through the work orders inbound port `DispatchHistory` (port `DispatchSamples` in quotations); `MedianDispatchDateEstimator` calculates FR-02-06. Business days and Colombian holidays live in the shared kernel (`/api/calendar/holidays/` for the screens). |
 | Customer 360 history | The customers module reads quotations (`CustomerQuotations`) and work orders (`CustomerWorkOrders`) through inbound ports; the profile shows them in two tabs, each paginated. |
 | Available quotations (phase 5) | The work orders module tells quotations when an O.T. is generated or annulled, in the same transaction (`ApprovedQuotations.set_active_work_order`), and lists the available ones with `search_available`. Before, it sent the ids of every quotation that already had an O.T.: with one million quotations, Home took 14 seconds. |
 | Work orders → export queue | **Observer:** generating an O.T. publishes `WorkOrderGenerated` and annulling it publishes `WorkOrderCancelled`; the accounting export module subscribes to both (enqueue / withdraw). It reads the O.T. data through the work orders inbound port `ExportableWorkOrders` and only stores which O.T. is queued and since when. Exporting calls the work orders module (inbound port) to move the O.T.s to "Registrada en Odoo". |
@@ -564,10 +577,15 @@ The PNG mockups are not edited. When they conflict with this document, the follo
 ### 5.5 Relational database model
 
 The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Updated-Files/Relational_Database_Model.mmd).
+**It was generated from the real PostgreSQL database (December 2026)**: 19 tables, every column with its type,
+keys and allowed values. A **solid line** is a foreign key; a **dashed line** is the id of a row of another
+module, stored on purpose without a foreign key, because a module never reads the tables of another one
+(architecture rule 4). Two ids inside a module have no foreign key either: `RESTORE_PROCESS.backup_id` (the
+backup may be purged later) and `PROCESSING_QUEUE_ENTRY.export_batch_id`.
 
 | Table | Change |
 |---|---|
-| `ROLE_PERMISSION` | New permissions `AUDIT_LOG_VIEW`, `PRICE_HISTORY_IMPORT`. |
+| `ROLE`, `ROLE_PERMISSION` | **Removed.** The roles and their permissions are fixed, so they live in code (see [6.1](#61-backend)); `APP_USER.role` keeps the role. New permissions `AUDIT_LOG_VIEW`, `PRICE_HISTORY_IMPORT` and `REPORT_VIEW`. |
 | `APP_USER` | New `failed_login_attempts`, `last_failed_login_at`, `locked_until`. |
 | `AUDIT_ENTRY` | **Redesigned:** `occurred_at` (timestamptz), `actor_type`, nullable `user_id` (CHECK: required when `actor_type = USER`), `actor_label`, `source_ip`, `old_values`/`new_values` (jsonb), `reason`, `result`. Actions add `DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED`. |
 | `BACKUP_FILE` | New `kind` (FULL / DIFFERENTIAL), self-reference `base_backup_id`, `last_verified_at` and nullable `created_by` (manual backups). `storage_path` is a path inside the local backup folder. |
@@ -576,15 +594,16 @@ The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Update
 | `QUOTATION` | New `has_active_work_order` (boolean, phase 5): a copy of what the work orders module says, only to list the quotations available for an O.T.; the partial unique index of `WORK_ORDER` is still what prevents a second active O.T. New `rejected_at` (weekly report). New `quotation_number` (`COT-YYYYMMDD-NNNNN`), `final_total`, `approved_at`, `approved_by` (plus an `approved_by_name` snapshot). The stored estimated and final totals let the review tray filter by amount (US 2.26.4). |
 | `QUOTATION_ITEM` | New `final_unit_price`. |
 | `WORK_ORDER` | New `registered_at` (exported) and `cancelled_at` (weekly report). Status `REGISTERED_IN_SIIGO` becomes the neutral `REGISTERED_IN_ACCOUNTING` ("Registrada en Odoo"). `order_number` becomes `varchar` `OT-YYYYMMDD-NNNNN`. New `quotation_approved_at` (snapshot used for the dispatch lead time). New `quotation_id` (FK, not null; **unique among non-cancelled O.T.s**, a partial unique index) and `actual_dispatch_date`. |
-| `PROCESSING_QUEUE_ENTRY` | `quotation_id` → **`work_order_id`** (FK, unique). Status adds `WITHDRAWN` ("Retirada": annulled before export); new `withdrawn_at` and `exported_at`. |
+| `PROCESSING_QUEUE_ENTRY` | `quotation_id` → **`work_order_id`** (unique; an id of the work orders module, without a foreign key). Status adds `WITHDRAWN` ("Retirada": annulled before export); new `withdrawn_at` and `exported_at`. |
 | `EXPORT_BATCH` | Keeps the generated file (`content` bytea, `content_type`) so it can be downloaded again, plus a `created_by_name` snapshot. `file_name` is `IMSI-Odoo-YYYYMMDD-HHMMSS.xlsx`. |
-| Numbering | One global counter per document type (quotation, work order) that never restarts. The number columns have 30 characters (phase 5): with 20, quotation 10,000,000 could not be saved (200 days at the 50,000 a day of NFR-07-01). The visible format does not change. |
+| Numbering | One global counter per document type that never restarts: **new tables `QUOTATION_COUNTER` and `WORK_ORDER_COUNTER`**, one row each, locked while a number is taken. The number columns have 30 characters (phase 5): with 20, quotation 10,000,000 could not be saved (200 days at the 50,000 a day of NFR-07-01). The visible format does not change. |
 | Indexes (phase 5) | **New**, for NFR-07-02. Lists: `QUOTATION (issued_at, quotation_number)` and `WORK_ORDER (created_at, order_number)`. Available quotations: a partial index of `QUOTATION (approved_at, quotation_number)`. Text searches: GIN indexes with PostgreSQL's `pg_trgm` **extension** on the requester's data, the code and description of the quoted products, and the text of `AUDIT_ENTRY`. With one million quotations and log entries, they use about 520 MB. |
 | `SESSION` | `access_token_id` is not stored (the access token carries the session id). Termination reasons add `PASSWORD_CHANGED` and `TOKEN_REUSE` (replayed refresh token). |
 | `TOTP_ENROLLMENT` | The TOTP secret is stored encrypted (Fernet) in `encrypted_secret`; `last_used_step` prevents reusing a code. The QR image is generated on demand, not stored. |
 | `PRICE_IMPORT_BATCH` | **New** table. `import_source` becomes `chat_format` (TXT / MD; screenshots out of scope); new `file_sha256` (the file itself is never stored), `fragments`, `failure_detail`, `uploaded_by_name`, `finished_at`. |
 | `HISTORICAL_PRICE_SAMPLE` | **New** table. New `dedupe_key` (unique: date, text, quantity, price), `product_code` / `product_name` snapshots, `reviewed_by_name`, `reviewed_at`; CHECK: a confirmed sample has a product. `unit_price` in whole COP, VAT included. |
 | Timestamps | `timestamp` → `timestamptz` everywhere (NFR-08-01 requires the time zone). |
+| Snapshots | Several tables copy data of another module when the row is created (for example the O.T. keeps the quotation number, the customer's name and tax id, and the products), so a later change elsewhere does not change the document. They are marked "Snapshot" in the model. |
 
 **Why a nullable `user_id` plus `actor_type`?** Some audited actions have no user account behind them: the
 scheduled backup (`SYSTEM`), quotations created by the public assistant, and failed logins with an unknown
@@ -639,7 +658,8 @@ as the Celery broker.
 
 Modules follow the names of the architecture diagram (Auth, User Account, Product, Customer, Chatbot,
 Quotation, Work Order, Accounting Export, Backup) plus the Shared Kernel and the new **Price History**
-module (WhatsApp import, FR-02-24), which is added to the diagram as a tenth business module.
+module (WhatsApp import, FR-02-24) and the **Reports** module, added to the diagram as the tenth and eleventh
+business modules (see [5.3](#53-architecture-diagram)).
 
 **API documentation:** the OpenAPI 3 schema is generated automatically from the REST views and serializers
 with **drf-spectacular**, and published with Swagger UI (`/api/docs/`) and ReDoc (`/api/redoc/`).
@@ -689,7 +709,7 @@ defects found: [`docs/testing/test-plan.md`](../../docs/testing/test-plan.md).
 | Load, stress and volume | **Locust** (simulated people with the real login) and **Playwright** (time until each screen is visible), in a disposable environment with the size of the server and a simulated AI |
 | Planned | pytest-bdd with Gherkin (acceptance) |
 
-**New (November 2026): web security.** Also to be **added to the documentation and the architecture diagram**:
+**New (November 2026): web security.** Also **added to the documentation and the corrected architecture diagram** (5.3):
 the web server sends a Content-Security-Policy and other security headers; every text in the Excel files is
 saved as text, never as a formula; and the AI provider is only called over HTTPS, without following redirects
 (except a model installed on the same computer).

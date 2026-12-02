@@ -111,7 +111,7 @@ class QueuedWorkOrders(ABC):
 
 
 class OrderFileFormatter(ABC):
-    """Strategy (NFR-05-01): the layout of the file the accounting system imports. Today the Odoo
+    """The layout of the file the accounting system imports. Today the Odoo
     sale order import (.xlsx); another accounting system only needs another formatter."""
 
     extension: str

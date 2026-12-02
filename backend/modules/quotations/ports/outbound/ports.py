@@ -87,7 +87,7 @@ PriceRequest = tuple[UUID, int]
 
 
 class PriceEstimator(ABC):
-    """Strategy (NFR-05-01): how unit price ranges are estimated."""
+    """How unit price ranges are estimated (FR-02-05)."""
 
     @abstractmethod
     def estimate(self, requests: list[PriceRequest]) -> dict[UUID, PriceEstimate]:
@@ -115,7 +115,7 @@ class DispatchSamples(ABC):
 
 
 class DispatchDateEstimator(ABC):
-    """Strategy (NFR-05-01): suggested dispatch date from historical medians (FR-02-06)."""
+    """Suggested dispatch date from historical medians (FR-02-06)."""
 
     @abstractmethod
     def suggest(self, items: list[tuple[UUID, int]], today: date) -> date | None:

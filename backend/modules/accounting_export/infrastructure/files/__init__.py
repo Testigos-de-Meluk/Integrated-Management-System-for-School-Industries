@@ -1,1 +1,1 @@
-"""File formatters (Strategy ``OrderFileFormatter``) for the accounting system's import."""
+"""File formatters (``OrderFileFormatter``) for the accounting system's import."""

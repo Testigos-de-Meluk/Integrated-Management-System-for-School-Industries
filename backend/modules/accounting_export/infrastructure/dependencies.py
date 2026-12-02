@@ -21,7 +21,7 @@ def export_queue_service() -> ExportQueueService:
         DjangoQueueRepository(),
         WorkOrdersForQueue(exportable_work_orders()),  # inbound port of the work orders module
         batches=DjangoBatchRepository(),
-        formatter=OdooSaleOrderXlsxFormatter(),  # Strategy: the accounting system's layout
+        formatter=OdooSaleOrderXlsxFormatter(),  # the accounting system's layout
         audit_logger=DatabaseAuditLogger(),
     )
 

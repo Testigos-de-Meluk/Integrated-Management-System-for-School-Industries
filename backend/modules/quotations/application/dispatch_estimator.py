@@ -37,7 +37,7 @@ def rounded_up_median(values: list[int]) -> int:
 
 
 class MedianDispatchDateEstimator(DispatchDateEstimator):
-    """Strategy (NFR-05-01) that replaces the step-4 placeholder."""
+    """Replaces the step-4 placeholder (FR-02-06)."""
 
     def __init__(self, samples: DispatchSamples, lookback_days: int = LOOKBACK_DAYS) -> None:
         self._samples = samples

@@ -1,6 +1,6 @@
 """Odoo export queue use cases (implements ``ExportQueue`` and ``ExportQueueFeed``).
 
-Exporting (step 5d) builds the file with the ``OrderFileFormatter`` Strategy, moves the O.T.s to
+Exporting (step 5d) builds the file with the ``OrderFileFormatter``, moves the O.T.s to
 "Registrada en Odoo" through the work orders inbound port and stores the batch with its file.
 """
 

@@ -1,6 +1,6 @@
-"""Price estimation strategies (Strategy pattern, NFR-05-01).
+"""Price estimation (FR-02-05).
 
-``FallbackPriceEstimator`` asks each strategy, in order, for the products still without an
+``FallbackPriceEstimator`` asks each estimator, in order, for the products still without an
 estimate. The production chain is::
 
     statistics of the product's own approved prices
@@ -9,7 +9,7 @@ estimate. The production chain is::
 
 The product's own history is the most reliable source, so it goes first. The AI only fills the
 gaps (products never quoted before) and never invents a price without reference data: if nothing
-similar was approved, the line stays "Precio por confirmar". A failing strategy never breaks the
+similar was approved, the line stays "Precio por confirmar". A failing estimator never breaks the
 request.
 """
 

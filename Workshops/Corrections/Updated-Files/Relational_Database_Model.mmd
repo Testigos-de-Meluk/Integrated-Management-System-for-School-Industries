@@ -1,258 +1,295 @@
+%% Relational model of IMSI, generated from the real PostgreSQL database (December 2026).
+%% Solid line (--): foreign key in PostgreSQL. Dashed line (..): the id of a row of another
+%% module, stored without a foreign key on purpose (modules never read another module's tables)
+%% or, inside a module, kept on purpose without one (see the corrections README, section 5.5).
+%% Types: varchar_N = varchar(N), decimal_P_S = numeric(P, S).
 erDiagram
-    ROLE ||--o{ APP_USER : "role_id"
-    ROLE ||--o{ ROLE_PERMISSION : "role_id"
-    APP_USER ||--o| TOTP_ENROLLMENT : "user_id"
-    APP_USER ||--o{ SESSION : "user_id"
-    APP_USER |o--o{ AUDIT_ENTRY : "user_id (null for SYSTEM / ANONYMOUS)"
-    BACKUP_FILE |o--o{ BACKUP_FILE : "base_backup_id (full base of a differential)"
-    BACKUP_FILE ||--o{ RESTORE_PROCESS : "backup_id"
-    APP_USER ||--o{ RESTORE_PROCESS : "requested_by"
+    APP_USER |o..o{ AUDIT_ENTRY : "user_id"
+    APP_USER |o..o{ BACKUP_FILE : "created_by_id"
+    APP_USER ||..o{ COMMERCIAL_NOTE : "author_id"
+    APP_USER |o..o{ COMMERCIAL_NOTE : "updated_by_id"
+    APP_USER |o..o{ EXPORT_BATCH : "created_by_id"
+    APP_USER |o..o{ PRICE_IMPORT_BATCH : "uploaded_by_id"
+    APP_USER |o..o{ QUOTATION : "approved_by_id"
+    APP_USER |o..o{ RESTORE_PROCESS : "requested_by_id"
+    APP_USER ||..o{ SESSION : "user_id"
+    APP_USER ||..o| TOTP_ENROLLMENT : "user_id"
+    APP_USER |o..o{ WORK_ORDER : "created_by_id"
+    BACKUP_FILE |o--o{ BACKUP_FILE : "base_backup_id"
+    BACKUP_FILE ||..o{ RESTORE_PROCESS : "backup_id"
     CUSTOMER ||--o{ COMMERCIAL_NOTE : "customer_id"
-    APP_USER ||--o{ COMMERCIAL_NOTE : "author_id / updated_by"
-    CUSTOMER |o--o{ QUOTATION : "customer_id"
-    APP_USER |o--o{ QUOTATION : "approved_by"
+    CUSTOMER |o..o{ QUOTATION : "customer_id"
+    CUSTOMER ||..o{ WORK_ORDER : "customer_id"
+    EXPORT_BATCH |o..o{ PROCESSING_QUEUE_ENTRY : "export_batch_id"
+    PRICE_IMPORT_BATCH ||--o{ HISTORICAL_PRICE_SAMPLE : "batch_id"
+    PRODUCT |o..o{ HISTORICAL_PRICE_SAMPLE : "product_id"
+    PRODUCT ||..o{ QUOTATION_ITEM : "product_id"
+    PRODUCT ||..o{ WORK_ORDER_ITEM : "product_id"
     QUOTATION ||--|{ QUOTATION_ITEM : "quotation_id"
-    PRODUCT ||--o{ QUOTATION_ITEM : "product_id"
-    QUOTATION ||--o{ WORK_ORDER : "quotation_id (at most one non-cancelled O.T.)"
-    CUSTOMER ||--o{ WORK_ORDER : "customer_id"
-    APP_USER ||--o{ WORK_ORDER : "created_by"
+    QUOTATION ||..o{ WORK_ORDER : "quotation_id"
+    WORK_ORDER ||..o| PROCESSING_QUEUE_ENTRY : "work_order_id"
     WORK_ORDER ||--|{ WORK_ORDER_ITEM : "work_order_id"
-    PRODUCT ||--o{ WORK_ORDER_ITEM : "product_id"
-    APP_USER ||--o{ EXPORT_BATCH : "created_by"
-    WORK_ORDER ||--o| PROCESSING_QUEUE_ENTRY : "work_order_id"
-    EXPORT_BATCH |o--|{ PROCESSING_QUEUE_ENTRY : "export_batch_id"
-    APP_USER ||--o{ PRICE_IMPORT_BATCH : "uploaded_by"
-    PRICE_IMPORT_BATCH ||--o{ HISTORICAL_PRICE_SAMPLE : "import_batch_id"
-    PRODUCT |o--o{ HISTORICAL_PRICE_SAMPLE : "product_id (null until matched)"
-
-    ROLE {
-        integer id PK
-        role_type type UK "SUPERADMIN, ADMIN, OPERATOR"
-    }
-
-    ROLE_PERMISSION {
-        integer role_id PK, FK
-        permission permission PK "USER_MANAGE, BACKUP_MANAGE, BACKUP_RESTORE, CATALOG_VIEW, CATALOG_EDIT, CUSTOMER_MANAGE, QUOTATION_MANAGE, EXPORT_QUEUE_MANAGE, WORK_ORDER_MANAGE, AUDIT_LOG_VIEW, PRICE_HISTORY_IMPORT"
-    }
 
     APP_USER {
         uuid id PK
-        integer role_id FK
-        varchar full_name
-        varchar email UK "Login key, read-only after creation"
-        varchar job_title
-        varchar password_hash "bcrypt, cost >= 12"
-        account_status status "ACTIVE, INACTIVE"
-        timestamptz last_access_at
+        varchar_150 full_name
+        varchar_254 email UK "Login key, read-only after creation"
+        varchar_100 job_title
+        varchar_10 role "Fixed roles, kept in code: no ROLE tables; SUPERADMIN, ADMIN, OPERATOR"
+        varchar_128 password_hash "bcrypt, cost >= 12"
+        varchar_10 status "ACTIVE, INACTIVE"
+        timestamptz last_access_at "Nullable"
         smallint failed_login_attempts "Default 0; reset on successful login"
-        timestamptz last_failed_login_at
-        timestamptz locked_until "NULL = not locked; now + 15 min after 3 consecutive failures"
-    }
-
-    TOTP_ENROLLMENT {
-        uuid id PK
-        uuid user_id FK, UK "Max one enrollment per user (0..1)"
-        varchar secret "Encrypted at rest"
-        bytea qr_code
-        timestamptz issued_at
-        timestamptz expires_at "issued_at + 5 min"
-        enrollment_status status "PENDING, CONFIRMED, EXPIRED"
-    }
-
-    SESSION {
-        uuid id PK
-        uuid user_id FK
-        varchar access_token_id "JWT jti"
-        varchar refresh_token_id "JWT jti"
+        timestamptz last_failed_login_at "Nullable"
+        timestamptz locked_until "Nullable. NULL = not locked; now + 15 min after 3 consecutive failures"
         timestamptz created_at
-        timestamptz last_activity_at "Inactivity timeout 15 min"
-        session_status status "ACTIVE, TERMINATED"
-        termination_reason termination_reason "LOGOUT, INACTIVITY, NEW_LOGIN, ACCOUNT_DEACTIVATED"
+        timestamptz updated_at
     }
 
     AUDIT_ENTRY {
-        uuid id PK "Insert-only: UPDATE/DELETE revoked + trigger"
+        uuid id PK "Insert-only: triggers reject UPDATE, DELETE and TRUNCATE"
         timestamptz occurred_at "Stored in UTC, shown in America/Bogota"
-        actor_type actor_type "USER, SYSTEM, ANONYMOUS"
-        uuid user_id FK "Nullable; CHECK actor_type = USER implies NOT NULL"
-        varchar actor_label "e.g. backup-scheduler, virtual-assistant, attempted email"
-        inet source_ip "Nullable for SYSTEM"
-        audit_action action "CREATED, UPDATED, STATUS_CHANGED, APPROVED, REJECTED, CANCELLED, EXPORTED, DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED"
-        varchar entity_type
-        varchar entity_id
-        jsonb old_values "Nullable"
-        jsonb new_values "Nullable"
-        text reason "Required for reject, cancel, delete, price adjustment"
-        operation_result result "SUCCESS, FAILURE"
-        text details
+        varchar_10 actor_type "USER, SYSTEM, ANONYMOUS"
+        uuid user_id "Null for SYSTEM / ANONYMOUS (CHECK)"
+        varchar_254 actor_label "e.g. backup-scheduler, virtual-assistant, attempted email"
+        inet source_ip "Nullable. Empty for SYSTEM"
+        varchar_20 action "CREATED, UPDATED, STATUS_CHANGED, APPROVED, REJECTED, CANCELLED, EXPORTED, DELETED, LOGIN, LOGIN_FAILED, ACCOUNT_LOCKED, LOGOUT, BACKUP, RESTORED"
+        varchar_60 entity_type
+        varchar_60 entity_id
+        jsonb old_values "Nullable. Values before the change; never passwords"
+        jsonb new_values "Nullable. Values after the change; never passwords"
+        text reason "Required to modify, reject or cancel, among others"
+        varchar_10 result "SUCCESS, FAILURE"
     }
 
     BACKUP_FILE {
         uuid id PK
-        varchar file_name
+        varchar_100 file_name UK
         timestamptz created_at
-        double size_mb
-        backup_type type "DAILY, WEEKLY, MONTHLY"
-        backup_kind kind "FULL, DIFFERENTIAL"
-        uuid base_backup_id FK "Full backup a differential depends on; NULL for FULL"
-        varchar sha256_hash
-        integrity_status integrity_status "VALID, CORRUPTED, NOT_VERIFIED"
-        varchar storage_path "Path inside the local backup folder"
+        bigint size_bytes "Of the encrypted file"
+        varchar_10 backup_type "DAILY, WEEKLY, MONTHLY"
+        varchar_15 kind "FULL, DIFFERENTIAL"
+        varchar_64 sha256_hash
+        varchar_15 integrity_status "VALID, CORRUPTED, NOT_VERIFIED"
+        varchar_255 storage_path "Path inside the local backup folder"
         boolean encrypted "Always true (AES-256-GCM)"
         timestamptz last_verified_at "Nullable"
-        uuid created_by FK "Nullable: NULL for the scheduled backup"
+        uuid created_by_id "Nullable: NULL for the scheduled backup"
+        varchar_150 created_by_name "Snapshot; empty for the scheduled backup"
+        uuid base_backup_id FK "Nullable. Full backup a differential depends on; NULL for FULL"
+    }
+
+    COMMERCIAL_NOTE {
+        uuid id PK
+        uuid author_id
+        varchar_150 author_name "Snapshot"
+        text content
+        timestamptz created_at
+        timestamptz updated_at "Nullable"
+        uuid updated_by_id "Nullable; last editor (US 2.21.3)"
+        varchar_150 updated_by_name "Snapshot"
+        uuid customer_id FK
+    }
+
+    CUSTOMER {
+        uuid id PK
+        varchar_20 customer_type "NATURAL_PERSON, LEGAL_ENTITY; read-only"
+        varchar_20 tax_id UK "ID number or NIT, read-only"
+        varchar_200 name "fullName or businessName"
+        varchar_250 address
+        varchar_30 primary_phone
+        varchar_254 email
+        varchar_150 commercial_contact
+        varchar_10 status "ACTIVE, INACTIVE"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    EXPORT_BATCH {
+        uuid id PK
+        varchar_100 file_name "IMSI-Odoo-YYYYMMDD-HHMMSS.xlsx"
+        varchar_100 content_type
+        bytea content "The .xlsx file, to download it again byte for byte"
+        timestamptz created_at
+        uuid created_by_id "Nullable"
+        varchar_150 created_by_name "Snapshot"
+    }
+
+    HISTORICAL_PRICE_SAMPLE {
+        uuid id PK
+        date observed_on "Date of the original message"
+        varchar_200 extracted_product_text "As read by the AI, without personal data"
+        integer quantity "CHECK > 0"
+        decimal_12_0 unit_price
+        varchar_3 currency "COP"
+        varchar_64 dedupe_key UK "Date, text, quantity and price: the same sample is not saved twice"
+        varchar_20 status "PENDING_REVIEW, CONFIRMED, DISCARDED"
+        uuid product_id "Null until matched; required to confirm (CHECK)"
+        varchar_30 product_code "Snapshot"
+        varchar_150 product_name "Snapshot"
+        varchar_150 reviewed_by_name
+        timestamptz reviewed_at "Nullable"
+        uuid batch_id FK
+    }
+
+    PRICE_IMPORT_BATCH {
+        uuid id PK
+        varchar_150 file_name "Only the name: the chat file is never stored (Law 1581)"
+        varchar_5 chat_format
+        varchar_64 file_sha256 "The chat itself is never stored"
+        varchar_20 status "PROCESSING, READY_FOR_REVIEW, COMPLETED, FAILED"
+        integer fragments
+        text failure_detail
+        timestamptz uploaded_at
+        uuid uploaded_by_id "Nullable"
+        varchar_150 uploaded_by_name "Snapshot"
+        timestamptz finished_at "Nullable"
+    }
+
+    PROCESSING_QUEUE_ENTRY {
+        uuid id PK
+        uuid work_order_id UK "Work order to export"
+        varchar_20 status "PENDING_EXPORT, EXPORTED, WITHDRAWN"
+        timestamptz enqueued_at
+        timestamptz withdrawn_at "Nullable"
+        timestamptz exported_at "Nullable"
+        uuid export_batch_id "Null until exported"
+    }
+
+    PRODUCT {
+        uuid id PK
+        varchar_30 code UK "Read-only"
+        varchar_200 name
+        varchar_30 unit_of_measure
+        varchar_10 status "ACTIVE, INACTIVE"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    QUOTATION {
+        uuid id PK
+        varchar_30 quotation_number UK "COT-YYYYMMDD-NNNNN, global consecutive"
+        uuid customer_id "Nullable until a user links/registers the customer"
+        timestamptz issued_at
+        varchar_150 requester_full_name "RequesterContact"
+        varchar_254 requester_email "RequesterContact"
+        varchar_30 requester_phone "RequesterContact"
+        varchar_200 requester_institution "Institution the furniture is for (optional)"
+        varchar_20 requester_tax_id "NIT of the institution (optional)"
+        varchar_3 currency "COP"
+        text commercial_terms
+        date valid_until
+        date estimated_dispatch_date "Nullable"
+        varchar_10 dispatch_date_source "SUGGESTED, MANUAL"
+        varchar_20 status "PENDING_REVIEW, MODIFIED, APPROVED, REJECTED"
+        text rejection_reason "Required when rejecting"
+        varchar_64 access_key "Secret that authorizes the PDF and e-mail of the quotation"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz approved_at "Nullable"
+        uuid approved_by_id "Nullable"
+        varchar_150 approved_by_name "Snapshot of the approver's name"
+        decimal_18_0 estimated_total_max "Nullable. PriceRange.max"
+        decimal_18_0 estimated_total_min "Nullable. PriceRange.min"
+        decimal_18_0 final_total "Nullable. Set on approval = sum(final_unit_price * quantity)"
+        timestamptz rejected_at "Nullable; weekly report"
+        boolean has_active_work_order "Copy kept by the work orders module"
+    }
+
+    QUOTATION_COUNTER {
+        smallint id PK "Always 1: a single row"
+        integer last_number "Locked while a number is taken"
+    }
+
+    QUOTATION_ITEM {
+        uuid id PK
+        smallint position
+        uuid product_id
+        varchar_30 product_code "Snapshot"
+        varchar_200 description "Snapshot"
+        varchar_30 unit_of_measure "Snapshot"
+        integer quantity "CHECK > 0"
+        decimal_14_0 unit_price_min "Nullable. Estimated range"
+        decimal_14_0 unit_price_max "Nullable. Estimated range"
+        decimal_14_0 final_unit_price "Nullable. Required to approve; feeds future estimations"
+        uuid quotation_id FK
+        varchar_10 price_source "HISTORY, WHATSAPP or AI; empty when there is no estimate"
     }
 
     RESTORE_PROCESS {
         uuid id PK
         uuid backup_id "Plain id: the backup may be purged later"
-        varchar backup_file_name "Snapshot"
-        uuid requested_by FK
-        varchar requested_by_name "Snapshot"
-        varchar requested_by_role
-        restore_status status "VERIFYING, VERIFIED, VERIFICATION_FAILED, CONFIRMED, COMPLETED, FAILED, CANCELLED"
-        boolean verification_success
-        varchar verification_message
+        varchar_100 backup_file_name "Snapshot: the backup may be purged later"
+        uuid requested_by_id "Nullable"
+        varchar_150 requested_by_name "Snapshot"
+        varchar_10 requested_by_role
+        varchar_20 status "VERIFYING, VERIFIED, VERIFICATION_FAILED, CONFIRMED, COMPLETED, FAILED, CANCELLED"
+        boolean verification_success "Nullable"
+        varchar_200 verification_message
         text failure_detail
-        timestamptz verified_at "Confirmation allowed for 30 minutes"
-        timestamptz confirmed_at
-        boolean with_safety_backup "Back up the current state first (default true)"
-        varchar safety_backup_file_name
         timestamptz started_at
-        timestamptz finished_at
+        timestamptz verified_at "Nullable. Confirmation allowed for 30 minutes"
+        timestamptz confirmed_at "Nullable"
+        timestamptz finished_at "Nullable"
+        boolean with_safety_backup "Nullable. Back up the current state first (default true)"
+        varchar_100 safety_backup_file_name
     }
 
-    CUSTOMER {
+    SESSION {
         uuid id PK
-        customer_type type "NATURAL_PERSON, LEGAL_ENTITY; read-only"
-        varchar tax_id UK "ID number or NIT, read-only"
-        varchar name "fullName or businessName"
-        varchar address
-        varchar primary_phone
-        varchar email
-        varchar commercial_contact
-        customer_status status "ACTIVE, INACTIVE"
-    }
-
-    COMMERCIAL_NOTE {
-        uuid id PK
-        uuid customer_id FK
-        uuid author_id FK
-        uuid updated_by FK "Nullable; last editor (US 2.21.3)"
-        text content
+        uuid user_id
+        varchar_64 refresh_token_id "Rotated on every use"
         timestamptz created_at
-        timestamptz updated_at
+        timestamptz last_activity_at "Inactivity timeout 15 min"
+        varchar_10 status "ACTIVE, TERMINATED"
+        varchar_20 termination_reason "LOGOUT, INACTIVITY, NEW_LOGIN, ACCOUNT_DEACTIVATED, PASSWORD_CHANGED, TOKEN_REUSE, SYSTEM_RESTORED"
+        timestamptz terminated_at "Nullable"
     }
 
-    PRODUCT {
+    TOTP_ENROLLMENT {
         uuid id PK
-        varchar code UK "Read-only"
-        varchar name
-        varchar unit_of_measure
-        product_status status "ACTIVE, INACTIVE"
-    }
-
-    QUOTATION {
-        uuid id PK
-        varchar quotation_number UK "COT-YYYYMMDD-NNNNN, global consecutive"
-        uuid customer_id FK "Nullable until a user links/registers the customer"
+        uuid user_id UK "Max one enrollment per user (0..1)"
+        text encrypted_secret "Fernet; the QR is generated on demand"
         timestamptz issued_at
-        varchar requester_full_name "RequesterContact"
-        varchar requester_email "RequesterContact"
-        varchar requester_phone "RequesterContact"
-        varchar requester_institution "Institution the furniture is for (optional)"
-        varchar requester_tax_id "NIT of the institution (optional)"
-        varchar access_key "Secret that authorizes the PDF and e-mail of the quotation"
-        decimal estimated_total_min "PriceRange.min"
-        decimal estimated_total_max "PriceRange.max"
-        decimal final_total "Set on approval = sum(final_unit_price * quantity)"
-        varchar currency "COP"
-        varchar commercial_terms
-        date valid_until
-        date estimated_dispatch_date
-        dispatch_date_source dispatch_date_source "SUGGESTED, MANUAL"
-        quotation_status status "PENDING_REVIEW, MODIFIED, APPROVED, REJECTED"
-        text rejection_reason "Required when rejecting"
-        timestamptz approved_at
-        uuid approved_by FK
-        varchar approved_by_name "Snapshot of the approver's name"
-        timestamptz rejected_at "Nullable; weekly report"
-        boolean has_active_work_order "Copy kept by the work orders module"
-    }
-
-    QUOTATION_ITEM {
-        uuid id PK
-        uuid quotation_id FK
-        uuid product_id FK
-        varchar product_code "Snapshot"
-        varchar description "Snapshot"
-        integer quantity "CHECK > 0"
-        decimal unit_price_min "Estimated range"
-        decimal unit_price_max "Estimated range"
-        decimal final_unit_price "Required to approve; feeds future estimations"
-        varchar price_source "HISTORY or AI; empty when there is no estimate"
+        timestamptz expires_at "issued_at + 5 min"
+        varchar_10 status "PENDING, CONFIRMED, EXPIRED"
+        timestamptz confirmed_at "Nullable"
+        bigint last_used_step "Nullable. A code cannot be used twice"
     }
 
     WORK_ORDER {
         uuid id PK
-        varchar order_number UK "OT-YYYYMMDD-NNNNN, global consecutive, read-only"
-        uuid quotation_id FK "Approved source quotation; NOT NULL; unique among non-cancelled O.T.s"
-        uuid customer_id FK "Required; must be ACTIVE when generated"
-        timestamptz quotation_approved_at "Snapshot: origin of the dispatch lead time"
-        uuid created_by FK
+        varchar_30 order_number UK "OT-YYYYMMDD-NNNNN, global consecutive"
+        uuid quotation_id "At most one non-cancelled O.T. per quotation (partial unique index)"
+        varchar_30 quotation_number "Snapshot"
+        uuid customer_id "Required; must be ACTIVE when generated"
+        varchar_20 customer_tax_id "Snapshot"
+        varchar_200 customer_name "Snapshot"
         date agreed_delivery_date
-        date actual_dispatch_date "Required when moving to RECONCILED (Conciliada); feeds the median"
-        work_order_status status "PENDING, REGISTERED_IN_ACCOUNTING (Registrada en Odoo), RECONCILED, CANCELLED"
+        date actual_dispatch_date "Nullable. Required to reconcile (CHECK)"
+        varchar_30 status "PENDING, REGISTERED_IN_ACCOUNTING (Registrada en Odoo), RECONCILED, CANCELLED"
         text cancellation_reason "Required when cancelling"
-        timestamptz registered_at "Exported to Odoo; nullable"
-        timestamptz cancelled_at "Nullable"
         timestamptz created_at
+        uuid created_by_id "Nullable"
+        varchar_150 created_by_name "Snapshot"
+        timestamptz updated_at
+        timestamptz quotation_approved_at "Nullable. Snapshot: origin of the dispatch lead time"
+        timestamptz cancelled_at "Nullable"
+        timestamptz registered_at "Nullable. Exported to Odoo; nullable"
+    }
+
+    WORK_ORDER_COUNTER {
+        smallint id PK "Always 1: a single row"
+        integer last_number "Locked while a number is taken"
     }
 
     WORK_ORDER_ITEM {
         uuid id PK
+        smallint position
+        uuid product_id
+        varchar_30 product_code "Snapshot"
+        varchar_200 description "Snapshot"
+        varchar_30 unit_of_measure "Snapshot"
+        integer quantity "CHECK > 0"
         uuid work_order_id FK
-        uuid product_id FK
-        integer quantity "CHECK > 0"
-    }
-
-    EXPORT_BATCH {
-        uuid id PK
-        uuid created_by FK
-        varchar created_by_name "Snapshot"
-        varchar file_name "IMSI-Odoo-YYYYMMDD-HHMMSS.xlsx"
-        varchar content_type
-        bytea content "Odoo sale order import file, kept to download again"
-        timestamptz created_at
-    }
-
-    PROCESSING_QUEUE_ENTRY {
-        uuid id PK
-        uuid work_order_id FK, UK "Work order to export"
-        uuid export_batch_id FK "Null until exported"
-        export_status export_status "PENDING_EXPORT, EXPORTED, WITHDRAWN (annulled before export)"
-        timestamptz enqueued_at
-        timestamptz withdrawn_at "Nullable"
-        timestamptz exported_at "Nullable"
-    }
-
-    PRICE_IMPORT_BATCH {
-        uuid id PK
-        varchar file_name "Original file is deleted after extraction (Law 1581)"
-        import_source source "WHATSAPP_TXT, WHATSAPP_SCREENSHOT"
-        uuid uploaded_by FK
-        timestamptz uploaded_at
-        import_status status "PROCESSING, READY_FOR_REVIEW, COMPLETED, FAILED"
-    }
-
-    HISTORICAL_PRICE_SAMPLE {
-        uuid id PK
-        uuid import_batch_id FK
-        uuid product_id FK "Nullable until the reviewer matches it to the catalog"
-        varchar extracted_product_text "As read by the AI, without personal data"
-        integer quantity "CHECK > 0"
-        decimal unit_price
-        varchar currency "COP"
-        date observed_on "Date of the original message"
-        sample_status status "PENDING_REVIEW, CONFIRMED, DISCARDED"
     }
