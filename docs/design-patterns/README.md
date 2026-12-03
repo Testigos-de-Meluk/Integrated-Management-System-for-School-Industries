@@ -1,7 +1,7 @@
 # Design patterns of IMSI
 
 This document is the formal documentation that **NFR-05-01** asks for (new text in the
-[corrections](../../Workshops/Corrections/README.md#42-non-functional-requirements)): for each pattern, its
+[corrections](../workshops/Corrections/README.md#42-non-functional-requirements)): for each pattern, its
 purpose, why IMSI needs it, its class diagram, how it is implemented and the **exact place** of each of
 its parts. The structure of every pattern follows the course material (*Design Patterns*, Software
 Engineering II) or [Refactoring Guru](https://refactoring.guru/design-patterns); where IMSI differs, this

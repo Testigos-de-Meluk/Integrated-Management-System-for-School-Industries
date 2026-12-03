@@ -116,61 +116,72 @@ Integrated-Management-System-for-School-Industries/
 │   │   ├── features/           # One folder per business feature
 │   │   ├── pages/
 │   │   └── shared/             # API client and shared components
-│   └── Dockerfile
+│   ├── Dockerfile
+│   └── README.md
 ├── CLAUDE.md                   # Working guide: conventions, architecture rules, roadmap
 ├── docker-compose.yml          # Local development environment
 ├── .env.example                # Environment variables template (copy to .env)
-├── Workshops/
-│   ├── Corrections/
-│   │   ├── Updated-Files/
-│   │   │   └── Relational_Database_Model.mmd
-│   │   └── README.md
-│   ├── Workshop-1/
-│   │   ├── Analysis.pdf
-│   │   ├── User_Story_Map_Testigos_De_Meluk.drawio
-│   │   └── User_Story_Map_Testigos_De_Meluk.pdf
-│   └── Workshop-2/
-│       ├── Architecture Diagram/
-│       │   ├── Architecture_Diagram_Testigos_De_Meluk.drawio
-│       │   └── Architecture_Diagram_Testigos_De_Meluk.pdf
-│       ├── Business Model Processes/
-│       │   ├── Big ones/
-│       │   │   ├── M2_01_Quote_Request_and_Approval.bpmn
-│       │   │   ├── M2_03_Work_Order_Management.bpmn
-│       │   │   └── M2_05_Customer_Management.bpmn
-│       │   └── Small ones/
-│       │       ├── M1_03_Session_Control.bpmn
-│       │       ├── M1_04_Role_Based_Access_Control.bpmn
-│       │       ├── M1_05_Automated_Backup.bpmn
-│       │       ├── M2_02_Siigo_Pyme_Export.bpmn
-│       │       ├── M2_04_Product_Catalog_Management.bpmn
-│       │       └── M2_06_Customer_Notes.bpmn
-│       ├── Class Diagram/
-│       │   └── UML_Class_Diagrams_Testigos_de_Meluk.drawio
-│       ├── Mockups/
-│       │   ├── Backups.png
-│       │   ├── Catalog.png
-│       │   ├── Export Siigo.png
-│       │   ├── Login.png
-│       │   ├── Other views.png
-│       │   ├── Quotation.png
-│       │   └── Work orders.png
-│       ├── Relational Database Model/
-│       │   ├── Relational Database Model.mmd
-│       │   └── Relational Database Model.pdf
-│       └── Design.pdf
+├── docs/
+│   ├── design-patterns/        # Where each design pattern lives in the code (NFR-05-01)
+│   ├── security-audits/        # Security audit records (one file per audit date)
+│   ├── testing/                # Test plan and results log
+│   └── workshops/              # Course deliverables (Workshop 1 and 2, already corrected)
+│       ├── Corrections/
+│       │   └── README.md
+│       ├── Workshop-1/
+│       │   ├── Analysis.pdf
+│       │   ├── User_Story_Map_Testigos_De_Meluk.drawio
+│       │   └── User_Story_Map_Testigos_De_Meluk.pdf
+│       └── Workshop-2/
+│           ├── Architecture Diagram/
+│           │   ├── Architecture_Diagram_Testigos_De_Meluk.drawio
+│           │   └── Architecture_Diagram_Testigos_De_Meluk.pdf
+│           ├── Business Model Processes/
+│           │   ├── Big ones/
+│           │   │   ├── M2_01_Quote_Request_and_Approval.bpmn
+│           │   │   ├── M2_03_Work_Order_Management.bpmn
+│           │   │   └── M2_05_Customer_Management.bpmn
+│           │   └── Small ones/
+│           │       ├── M1_03_Session_Control.bpmn
+│           │       ├── M1_04_Role_Based_Access_Control.bpmn
+│           │       ├── M1_05_Automated_Backup.bpmn
+│           │       ├── M2_02_Odoo_Export.bpmn
+│           │       ├── M2_04_Product_Catalog_Management.bpmn
+│           │       └── M2_06_Customer_Notes.bpmn
+│           ├── Class Diagram/
+│           │   └── UML_Class_Diagrams_Testigos_de_Meluk.drawio
+│           ├── Mockups/
+│           │   ├── Backups.png
+│           │   ├── Catalog.png
+│           │   ├── Export Siigo.png
+│           │   ├── Login.png
+│           │   ├── Other views.png
+│           │   ├── Quotation.png
+│           │   └── Work orders.png
+│           ├── Relational Database Model/
+│           │   ├── Relational Database Model.mmd
+│           │   └── Relational Database Model.pdf
+│           └── Design.pdf
 ├── .gitignore
 └── README.md
 ```
 
-### Corrections: Pre-Implementation Baseline
+### Documentation (`docs/`)
 
 | Path | Description |
 | --- | --- |
-| `README.md` | Corrections to Workshops 1 and 2: what changes and what is kept. Takes precedence over the original deliverables. |
-| `Updated-Files/Relational_Database_Model.mmd` | Corrected relational database model (Mermaid). |
+| [`design-patterns/README.md`](docs/design-patterns/README.md) | Each design pattern (NFR-05-01) with the files and lines where it lives. |
+| [`security-audits/`](docs/security-audits/) | Security audit records, one file per audit date (today [`2026-11-26.md`](docs/security-audits/2026-11-26.md)). |
+| [`testing/test-plan.md`](docs/testing/test-plan.md) | Test plan and results log. |
+| [`workshops/`](docs/workshops/) | Course deliverables, described below. |
 
-### Workshop-1: Analysis
+### Corrections (`docs/workshops/Corrections/`)
+
+| Path | Description |
+| --- | --- |
+| `README.md` | Corrections to Workshops 1 and 2: what changed and what is kept. The Workshop files are already corrected (December 2026), except the PNG mockups. |
+
+### Workshop 1: Analysis (`docs/workshops/Workshop-1/`)
 
 | File | Description |
 | --- | --- |
@@ -178,7 +189,7 @@ Integrated-Management-System-for-School-Industries/
 | `User_Story_Map_Testigos_De_Meluk.drawio` | Editable user story map (draw.io). |
 | `User_Story_Map_Testigos_De_Meluk.pdf` | User story map in PDF format. |
 
-### Workshop-2: Design I
+### Workshop 2: Design (`docs/workshops/Workshop-2/`)
 
 | Path | Description |
 | --- | --- |
@@ -186,7 +197,7 @@ Integrated-Management-System-for-School-Industries/
 | `Architecture Diagram/Architecture_Diagram_Testigos_De_Meluk.drawio` | Editable software architecture diagram (draw.io). |
 | `Architecture Diagram/Architecture_Diagram_Testigos_De_Meluk.pdf` | Software architecture diagram in PDF format. |
 | `Business Model Processes/Big ones/` | BPMN models of the larger business processes: Quote Request and Approval, Work Order Management, and Customer Management. |
-| `Business Model Processes/Small ones/` | BPMN models of the smaller processes: Session Control, Role-Based Access Control, Automated Backup, Siigo Pyme Export (now Odoo, see the corrections), Product Catalog Management, and Customer Notes. |
+| `Business Model Processes/Small ones/` | BPMN models of the smaller processes: Session Control, Role-Based Access Control, Automated Backup, Odoo Export, Product Catalog Management, and Customer Notes. |
 | `Class Diagram/UML_Class_Diagrams_Testigos_de_Meluk.drawio` | Editable UML class diagrams (draw.io). |
 | `Mockups/` | Interface mockups: Backups, Catalog, Export Siigo, Login, Other views, Quotation, and Work orders. |
 | `Relational Database Model/Relational Database Model.mmd` | Editable relational database model (Mermaid). |

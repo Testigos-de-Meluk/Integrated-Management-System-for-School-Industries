@@ -1,7 +1,7 @@
 """Base domain errors shared by every module.
 
 Messages are user-facing, so they are written in Spanish (see the language convention in
-``Workshops/Corrections/README.md``). The REST layer translates each error type to an HTTP status.
+``docs/workshops/Corrections/README.md``). The REST layer translates each error type to an HTTP status.
 """
 
 

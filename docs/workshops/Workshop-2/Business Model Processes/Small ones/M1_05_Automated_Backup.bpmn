@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.31.1">
+  <bpmn:dataStore id="DataStore_BackupInv" name="Backup inventory" />
+  <bpmn:error id="Error_Export" name="Flat file generation failed" errorCode="EXPORT_FAILED" />
+  <bpmn:collaboration id="Collab_1">
+    <bpmn:participant id="Pool_Empresa" name="Platform" processRef="Proc_Empresa" />
+    <bpmn:participant id="Pool_Admins" name="Superadministrador and Administrador" />
+    <bpmn:messageFlow id="m364" sourceRef="bk_n1" targetRef="Pool_Admins" />
+    <bpmn:messageFlow id="Flow_080y8bn" sourceRef="Pool_Admins" targetRef="Event_0ovlily" />
+    <bpmn:messageFlow id="Flow_1voc4p2" sourceRef="Activity_19c869u" targetRef="Pool_Admins" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_Empresa" isExecutable="false">
+    <bpmn:serviceTask id="bk_5" name="Register the backup: date/time, size, kind, type and hash">
+      <bpmn:documentation>RF-01-08: feeds the backup inventory.</bpmn:documentation>
+      <bpmn:incoming>f358</bpmn:incoming>
+      <bpmn:outgoing>f359</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="dbk1">
+        <bpmn:targetRef>ds_bi</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="bk_6" name="Apply the retention plan (7 daily, 4 weekly, 12 monthly) and purge">
+      <bpmn:documentation>RF-01-07: every backup of the last 7 days, the last of each of the last 4 weeks and the last of each of the last 12 months are kept; a base needed by a kept differential is never purged. Purged files are logged.</bpmn:documentation>
+      <bpmn:incoming>f359</bpmn:incoming>
+      <bpmn:outgoing>f360</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="dbk2">
+        <bpmn:targetRef>ds_bi2</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="bk_end" name="Backup completed">
+      <bpmn:incoming>f360</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="ds_bi" name="Backup inventory" dataStoreRef="DataStore_BackupInv" />
+    <bpmn:dataStoreReference id="ds_bi2" name="Backup inventory" dataStoreRef="DataStore_BackupInv" />
+    <bpmn:startEvent id="bk_s" name="Daily at 18:00 (or at the first check after a missed slot)">
+      <bpmn:documentation>RF-01-07: Celery Beat checks every quarter hour and backs up only if nothing covers the last 18:00 (Bogotá), so it also catches up after the machine was off. At most 3 attempts per slot.</bpmn:documentation>
+      <bpmn:outgoing>Flow_01szdmm</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="bk_s_ted">
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">0 0 18 * * ?</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:startEvent id="Event_0ovlily" name="Administrador presses &#34;Respaldar ahora&#34;">
+      <bpmn:documentation>US 1.24: "Respaldar ahora" starts a backup at once (only one runs at a time).</bpmn:documentation>
+      <bpmn:outgoing>Flow_1lfji9e</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_1eh3kfg" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_0bgn6cg">
+      <bpmn:incoming>Flow_01szdmm</bpmn:incoming>
+      <bpmn:incoming>Flow_1lfji9e</bpmn:incoming>
+      <bpmn:outgoing>Flow_0rxvg4w</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:startEvent id="Event_1c8x1x8" name="Sundays at 19:00">
+      <bpmn:documentation>RF-01-08: weekly verification of every stored backup.</bpmn:documentation>
+      <bpmn:outgoing>Flow_1c12rks</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_0z96eo6" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_16xjdpc" name="Verify the SHA-256 of every stored backup">
+      <bpmn:incoming>Flow_1c12rks</bpmn:incoming>
+      <bpmn:outgoing>Flow_0gc6bjz</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_0kggays" name="Newly corrupted backups?">
+      <bpmn:incoming>Flow_0gc6bjz</bpmn:incoming>
+      <bpmn:outgoing>Flow_11mfk9f</bpmn:outgoing>
+      <bpmn:outgoing>Flow_0uj718c</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="Activity_19c869u" name="Mark them &#34;Corrupto&#34;, log and email the administrators">
+      <bpmn:incoming>Flow_11mfk9f</bpmn:incoming>
+      <bpmn:outgoing>Flow_0kkyesh</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="Event_0bzaci1" name="Verification completed">
+      <bpmn:incoming>Flow_0kkyesh</bpmn:incoming>
+      <bpmn:incoming>Flow_0uj718c</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="bk_sp" name="Run backup (full or differential)">
+      <bpmn:documentation>Only the PostgreSQL database is backed up (no server files).</bpmn:documentation>
+      <bpmn:incoming>Flow_0rxvg4w</bpmn:incoming>
+      <bpmn:outgoing>f358</bpmn:outgoing>
+      <bpmn:startEvent id="bk_ss">
+        <bpmn:outgoing>f353</bpmn:outgoing>
+        <bpmn:outgoing>Flow_10ggs3d</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="bk_2" name="Encrypt the backup (AES-256-GCM)">
+        <bpmn:documentation>RNF-01-04: AES-256-GCM.</bpmn:documentation>
+        <bpmn:incoming>f353</bpmn:incoming>
+        <bpmn:incoming>Flow_12z4wv7</bpmn:incoming>
+        <bpmn:outgoing>f355</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="bk_3" name="Compute the SHA-256 of the encrypted file">
+        <bpmn:documentation>RF-01-08: the integrity status is verified with this hash.</bpmn:documentation>
+        <bpmn:incoming>f355</bpmn:incoming>
+        <bpmn:outgoing>f356</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="bk_se">
+        <bpmn:incoming>Flow_1k40m48</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="f353" sourceRef="bk_ss" targetRef="bk_2" />
+      <bpmn:sequenceFlow id="f355" sourceRef="bk_2" targetRef="bk_3" />
+      <bpmn:sequenceFlow id="f356" sourceRef="bk_3" targetRef="bk_4" />
+      <bpmn:serviceTask id="bk_4" name="Store the encrypted file in the local backup folder">
+        <bpmn:documentation>RF-01-07: local folder of the machine that runs IMSI (Docker volume /backups); the Administrador keeps a copy of the encryption key outside the system.</bpmn:documentation>
+        <bpmn:incoming>f356</bpmn:incoming>
+        <bpmn:outgoing>Flow_1qu30tr</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Gateway_0sd67js" name="First backup of the month?">
+        <bpmn:documentation>The first backup of each month is full; the others are differential against that base. A new full backup is made if the base fails its hash.</bpmn:documentation>
+        <bpmn:incoming>Flow_10ggs3d</bpmn:incoming>
+        <bpmn:outgoing>Flow_0669lml</bpmn:outgoing>
+        <bpmn:outgoing>Flow_1w3v84t</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Activity_1qeoee2" name="Dump the whole database (pg_dump, full)">
+        <bpmn:incoming>Flow_0669lml</bpmn:incoming>
+        <bpmn:outgoing>Flow_1oglw0s</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="Activity_09jnl6n" name="Compute the differential against the month&#39;s full base (xdelta3)">
+        <bpmn:incoming>Flow_1w3v84t</bpmn:incoming>
+        <bpmn:outgoing>Flow_0y5oj55</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Gateway_03m72lc">
+        <bpmn:incoming>Flow_1oglw0s</bpmn:incoming>
+        <bpmn:incoming>Flow_0y5oj55</bpmn:incoming>
+        <bpmn:outgoing>Flow_12z4wv7</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sequenceFlow id="Flow_10ggs3d" sourceRef="bk_ss" targetRef="Gateway_0sd67js" />
+      <bpmn:sequenceFlow id="Flow_0669lml" name="Yes" sourceRef="Gateway_0sd67js" targetRef="Activity_1qeoee2" />
+      <bpmn:sequenceFlow id="Flow_1w3v84t" name="No" sourceRef="Gateway_0sd67js" targetRef="Activity_09jnl6n" />
+      <bpmn:sequenceFlow id="Flow_1oglw0s" sourceRef="Activity_1qeoee2" targetRef="Gateway_03m72lc" />
+      <bpmn:sequenceFlow id="Flow_0y5oj55" sourceRef="Activity_09jnl6n" targetRef="Gateway_03m72lc" />
+      <bpmn:sequenceFlow id="Flow_12z4wv7" sourceRef="Gateway_03m72lc" targetRef="bk_2" />
+      <bpmn:serviceTask id="Activity_0yt02u6" name="Read the file back and check its hash">
+        <bpmn:incoming>Flow_1qu30tr</bpmn:incoming>
+        <bpmn:outgoing>Flow_1k40m48</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:sequenceFlow id="Flow_1qu30tr" sourceRef="bk_4" targetRef="Activity_0yt02u6" />
+      <bpmn:sequenceFlow id="Flow_1k40m48" sourceRef="Activity_0yt02u6" targetRef="bk_se" />
+    </bpmn:subProcess>
+    <bpmn:sendTask id="bk_n1" name="Email the administrators (scheduled backup, after 3 failed attempts)">
+      <bpmn:documentation>RF-01-07. One email to the active Superadministradores and Administradores: "Fallo en la ejecución del respaldo automático del [Fecha]". A failure of "Respaldar ahora" is shown to the user instead.</bpmn:documentation>
+      <bpmn:incoming>f361</bpmn:incoming>
+      <bpmn:outgoing>f362</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="bk_end2" name="Backup failed (administrators notified)">
+      <bpmn:incoming>f362</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="bk_be" attachedToRef="bk_sp">
+      <bpmn:documentation>Any failure or interruption of the backup process.</bpmn:documentation>
+      <bpmn:outgoing>f361</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="bk_be_eed" errorRef="Error_Export" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="f358" sourceRef="bk_sp" targetRef="bk_5" />
+    <bpmn:sequenceFlow id="f359" sourceRef="bk_5" targetRef="bk_6" />
+    <bpmn:sequenceFlow id="f360" sourceRef="bk_6" targetRef="bk_end" />
+    <bpmn:sequenceFlow id="Flow_01szdmm" sourceRef="bk_s" targetRef="Gateway_0bgn6cg" />
+    <bpmn:sequenceFlow id="Flow_1lfji9e" sourceRef="Event_0ovlily" targetRef="Gateway_0bgn6cg" />
+    <bpmn:sequenceFlow id="Flow_0rxvg4w" sourceRef="Gateway_0bgn6cg" targetRef="bk_sp" />
+    <bpmn:sequenceFlow id="Flow_1c12rks" sourceRef="Event_1c8x1x8" targetRef="Activity_16xjdpc" />
+    <bpmn:sequenceFlow id="Flow_0gc6bjz" sourceRef="Activity_16xjdpc" targetRef="Gateway_0kggays" />
+    <bpmn:sequenceFlow id="Flow_11mfk9f" name="Yes" sourceRef="Gateway_0kggays" targetRef="Activity_19c869u" />
+    <bpmn:sequenceFlow id="Flow_0uj718c" name="No" sourceRef="Gateway_0kggays" targetRef="Event_0bzaci1" />
+    <bpmn:sequenceFlow id="Flow_0kkyesh" sourceRef="Activity_19c869u" targetRef="Event_0bzaci1" />
+    <bpmn:sequenceFlow id="f361" name="Backup fails" sourceRef="bk_be" targetRef="bk_n1" />
+    <bpmn:sequenceFlow id="f362" sourceRef="bk_n1" targetRef="bk_end2" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collab_1">
+      <bpmndi:BPMNShape id="Pool_Empresa_di" bpmnElement="Pool_Empresa" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1920" height="640" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_5_di" bpmnElement="bk_5">
+        <dc:Bounds x="1610" y="222" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_6_di" bpmnElement="bk_6">
+        <dc:Bounds x="1770" y="222" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_end_di" bpmnElement="bk_end">
+        <dc:Bounds x="1957" y="242" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1949" y="281" width="52" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ds_bi_di" bpmnElement="ds_bi">
+        <dc:Bounds x="1650" y="355" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1633" y="408" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ds_bi2_di" bpmnElement="ds_bi2">
+        <dc:Bounds x="1810" y="355" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1793" y="408" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_s_di" bpmnElement="bk_s">
+        <dc:Bounds x="217" y="242" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="193" y="181" width="85" height="53" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0ovlily_di" bpmnElement="Event_0ovlily">
+        <dc:Bounds x="217" y="352" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="190" y="302" width="90" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0bgn6cg_di" bpmnElement="Gateway_0bgn6cg" isMarkerVisible="true">
+        <dc:Bounds x="310" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1c8x1x8_di" bpmnElement="Event_1c8x1x8">
+        <dc:Bounds x="217" y="582" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="192" y="625" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_16xjdpc_di" bpmnElement="Activity_16xjdpc">
+        <dc:Bounds x="315" y="562" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0kggays_di" bpmnElement="Gateway_0kggays" isMarkerVisible="true">
+        <dc:Bounds x="485" y="575" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="470" y="537.5" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_19c869u_di" bpmnElement="Activity_19c869u">
+        <dc:Bounds x="585" y="562" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0bzaci1_di" bpmnElement="Event_0bzaci1">
+        <dc:Bounds x="742" y="582" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="733" y="544.5" width="54" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_sp_di" bpmnElement="bk_sp" isExpanded="true">
+        <dc:Bounds x="390" y="150" width="1170" height="220" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_ss_di" bpmnElement="bk_ss">
+        <dc:Bounds x="432" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_2_di" bpmnElement="bk_2">
+        <dc:Bounds x="830" y="222" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_3_di" bpmnElement="bk_3">
+        <dc:Bounds x="990" y="222" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_se_di" bpmnElement="bk_se">
+        <dc:Bounds x="1482" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1unvv5e_di" bpmnElement="bk_4">
+        <dc:Bounds x="1150" y="222" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0sd67js_di" bpmnElement="Gateway_0sd67js" isMarkerVisible="true">
+        <dc:Bounds x="505" y="235" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="565" y="246" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1qeoee2_di" bpmnElement="Activity_1qeoee2">
+        <dc:Bounds x="585" y="167" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_09jnl6n_di" bpmnElement="Activity_09jnl6n">
+        <dc:Bounds x="585" y="277" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_03m72lc_di" bpmnElement="Gateway_03m72lc" isMarkerVisible="true">
+        <dc:Bounds x="745" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0yt02u6_di" bpmnElement="Activity_0yt02u6">
+        <dc:Bounds x="1310" y="222" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f353_di" bpmnElement="f353">
+        <di:waypoint x="468" y="260" />
+        <di:waypoint x="830" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f355_di" bpmnElement="f355">
+        <di:waypoint x="960" y="260" />
+        <di:waypoint x="990" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f356_di" bpmnElement="f356">
+        <di:waypoint x="1120" y="260" />
+        <di:waypoint x="1150" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10ggs3d_di" bpmnElement="Flow_10ggs3d">
+        <di:waypoint x="468" y="260" />
+        <di:waypoint x="505" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0669lml_di" bpmnElement="Flow_0669lml">
+        <di:waypoint x="530" y="235" />
+        <di:waypoint x="530" y="205" />
+        <di:waypoint x="585" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="536" y="217" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1w3v84t_di" bpmnElement="Flow_1w3v84t">
+        <di:waypoint x="530" y="285" />
+        <di:waypoint x="530" y="315" />
+        <di:waypoint x="585" y="315" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="538" y="297" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1oglw0s_di" bpmnElement="Flow_1oglw0s">
+        <di:waypoint x="715" y="205" />
+        <di:waypoint x="770" y="205" />
+        <di:waypoint x="770" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0y5oj55_di" bpmnElement="Flow_0y5oj55">
+        <di:waypoint x="715" y="315" />
+        <di:waypoint x="770" y="315" />
+        <di:waypoint x="770" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12z4wv7_di" bpmnElement="Flow_12z4wv7">
+        <di:waypoint x="795" y="260" />
+        <di:waypoint x="830" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1qu30tr_di" bpmnElement="Flow_1qu30tr">
+        <di:waypoint x="1280" y="260" />
+        <di:waypoint x="1310" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1k40m48_di" bpmnElement="Flow_1k40m48">
+        <di:waypoint x="1440" y="260" />
+        <di:waypoint x="1482" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="bk_n1_di" bpmnElement="bk_n1">
+        <dc:Bounds x="755" y="442" width="130" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_end2_di" bpmnElement="bk_end2">
+        <dc:Bounds x="972" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="954" y="501" width="73" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="bk_be_di" bpmnElement="bk_be">
+        <dc:Bounds x="802" y="352" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f358_di" bpmnElement="f358">
+        <di:waypoint x="1560" y="260" />
+        <di:waypoint x="1610" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f359_di" bpmnElement="f359">
+        <di:waypoint x="1740" y="260" />
+        <di:waypoint x="1770" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f360_di" bpmnElement="f360">
+        <di:waypoint x="1900" y="260" />
+        <di:waypoint x="1957" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_01szdmm_di" bpmnElement="Flow_01szdmm">
+        <di:waypoint x="253" y="260" />
+        <di:waypoint x="310" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1lfji9e_di" bpmnElement="Flow_1lfji9e">
+        <di:waypoint x="253" y="370" />
+        <di:waypoint x="335" y="370" />
+        <di:waypoint x="335" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0rxvg4w_di" bpmnElement="Flow_0rxvg4w">
+        <di:waypoint x="360" y="260" />
+        <di:waypoint x="390" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1c12rks_di" bpmnElement="Flow_1c12rks">
+        <di:waypoint x="253" y="600" />
+        <di:waypoint x="315" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0gc6bjz_di" bpmnElement="Flow_0gc6bjz">
+        <di:waypoint x="445" y="600" />
+        <di:waypoint x="485" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11mfk9f_di" bpmnElement="Flow_11mfk9f">
+        <di:waypoint x="535" y="600" />
+        <di:waypoint x="585" y="600" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="551" y="582" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0uj718c_di" bpmnElement="Flow_0uj718c">
+        <di:waypoint x="510" y="625" />
+        <di:waypoint x="510" y="675" />
+        <di:waypoint x="760" y="675" />
+        <di:waypoint x="760" y="618" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="628" y="657" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0kkyesh_di" bpmnElement="Flow_0kkyesh">
+        <di:waypoint x="715" y="600" />
+        <di:waypoint x="742" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f361_di" bpmnElement="f361">
+        <di:waypoint x="820" y="388" />
+        <di:waypoint x="820" y="442" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="842" y="394" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f362_di" bpmnElement="f362">
+        <di:waypoint x="885" y="480" />
+        <di:waypoint x="972" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Admins_di" bpmnElement="Pool_Admins" isHorizontal="true">
+        <dc:Bounds x="160" y="740" width="1920" height="60" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="dbk1_di" bpmnElement="dbk1">
+        <di:waypoint x="1675" y="298" />
+        <di:waypoint x="1675" y="355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="dbk2_di" bpmnElement="dbk2">
+        <di:waypoint x="1835" y="298" />
+        <di:waypoint x="1835" y="355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m364_di" bpmnElement="m364">
+        <di:waypoint x="820" y="518" />
+        <di:waypoint x="820" y="740" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_080y8bn_di" bpmnElement="Flow_080y8bn">
+        <di:waypoint x="235" y="740" />
+        <di:waypoint x="235" y="388" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1voc4p2_di" bpmnElement="Flow_1voc4p2">
+        <di:waypoint x="650" y="638" />
+        <di:waypoint x="650" y="740" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

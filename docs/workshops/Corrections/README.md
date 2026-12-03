@@ -5,8 +5,10 @@ Workshop 1 (Analysis) and Workshop 2 (Design) deliverables after a full consiste
 explicitly what **changes** and what **is kept**.
 
 - **Precedence:** where this document contradicts `Workshop-1/` or `Workshop-2/`, this document wins.
-  The original PDFs, mockups and diagrams are kept unchanged as historical deliverables.
-- **New files** produced by these corrections live in [`Updated-Files/`](Updated-Files/).
+- **Corrected deliverables (December 2026):** the corrections were applied to the Workshop files themselves
+  (`Analysis.pdf`, `Design.pdf`, user story map, architecture and class diagrams, relational model and BPMN
+  processes); this document records what changed and why. The PNG mockups are not edited (see
+  [5.4](#54-mockups)).
 - **Language convention:** code and documentation are written in English. Text shown to end users
   (UI labels, status names, error messages, emails, PDFs) is in Spanish, because the target audience
   speaks Spanish. Example: the domain value `RECONCILED` is displayed as **"Conciliada"**.
@@ -380,15 +382,21 @@ samples keep no personal data (Law 1581 of 2012).
 | **NFR-03-03** | **New** | **Accessibility.** *The web interface must meet WCAG 2.1 levels A and AA. The automated pipeline checks the public pages, every step of the login, the main screens and the dialogs, and any critical or serious problem makes it fail. The main flow must be usable with the keyboard only.* Automatic tools find only part of the problems, so they are complemented with keyboard tests. |
 | NFR-04-01 | **Changed** | The system runs on a **cloud virtual machine**, not on the company's local network (the company has no server). The 99 % availability target, automatic restart of the services and maintenance outside business hours are kept. |
 | NFR-04-02 | **Changed** | "transitioning Work Orders to 'Conciliada'" is kept. "Generating Siigo export batches" now means generating **Odoo** export batches; it marks the **work orders** as exported ("Registrada en Odoo"). |
-| NFR-05-01 | **Changed** (December 2026) | **New text:** *The backend source code must mandatorily be structured through the implementation of the Factory Method, Singleton, Observer, Adapter, Proxy, and Facade design patterns, following the structure of the course material or Refactoring Guru, and accompanied by formal documentation. The Factory Method pattern will centralize the creation and registration (storage and audit) of products, customers (natural persons and legal entities), preliminary quotes, Work Orders (O.T.), and user accounts. The Singleton pattern will guarantee a single event manager per process. The Observer pattern will propagate domain events between decoupled components: export queue updates, closing the sessions of a deactivated user or of a changed password, quote approval and rejection emails, and automated backup failure alerts. The Adapter pattern will connect the AI provider and the other modules' interfaces to the interfaces each module expects. The Proxy pattern will cache the AI price estimates. The Facade pattern will offer one interface to the home dashboard and the weekly report, which gather data from several modules. The documentation for each pattern must include its purpose, justification, class diagram, and exact code location, and its compliance must be verified during mandatory code reviews.* **Why it changed:** "Factory" meant the Factory Method pattern; **Strategy was removed** (the price estimation tries its sources in order, and the dispatch date and the Odoo file have only one algorithm each); the database connection pool is **not** a classic Singleton (Django keeps one per Gunicorn process); the emails with passwords do not use events, so that a password never travels in one; Adapter, Proxy and Facade were already in the code. Documentation: [`docs/design-patterns/README.md`](../../docs/design-patterns/README.md). |
+| NFR-05-01 | **Changed** (December 2026) | **New text:** *The backend source code must mandatorily be structured through the implementation of the Factory Method, Singleton, Observer, Adapter, Proxy, and Facade design patterns, following the structure of the course material or Refactoring Guru, and accompanied by formal documentation. The Factory Method pattern will centralize the creation and registration (storage and audit) of products, customers (natural persons and legal entities), preliminary quotes, Work Orders (O.T.), and user accounts. The Singleton pattern will guarantee a single event manager per process. The Observer pattern will propagate domain events between decoupled components: export queue updates, closing the sessions of a deactivated user or of a changed password, quote approval and rejection emails, and automated backup failure alerts. The Adapter pattern will connect the AI provider and the other modules' interfaces to the interfaces each module expects. The Proxy pattern will cache the AI price estimates. The Facade pattern will offer one interface to the home dashboard and the weekly report, which gather data from several modules. The documentation for each pattern must include its purpose, justification, class diagram, and exact code location, and its compliance must be verified during mandatory code reviews.* **Why it changed:** "Factory" meant the Factory Method pattern; **Strategy was removed** (the price estimation tries its sources in order, and the dispatch date and the Odoo file have only one algorithm each); the database connection pool is **not** a classic Singleton (Django keeps one per Gunicorn process); the emails with passwords do not use events, so that a password never travels in one; Adapter, Proxy and Facade were already in the code. Documentation: [`docs/design-patterns/README.md`](../../design-patterns/README.md). |
 | NFR-05-02 | Kept | — |
 | NFR-06-01 | Kept | — |
 | NFR-06-02 | **Changed** | The accounting system is **Odoo Community 20** (it replaces Siigo Pyme 10.1, see [3.4](#34-accounting-system-odoo-replaces-siigo-pyme)). The export file follows Odoo's sale order import: an **`.xlsx`** workbook whose row 1 holds Odoo's technical field names, one row per item. CSV/TXT and the UTF-8 encoding rule no longer apply (Excel files carry their own encoding). The import into a real Odoo is tested by hand by the team. |
-| NFR-07-01, NFR-07-02 | Kept | Measured in phase 5 ([results and limits](../../load/README.md)). They needed new indexes, one new column and longer number columns (see [5.5](#55-relational-database-model)). |
+| NFR-07-01, NFR-07-02 | Kept | Measured in phase 5 ([results and limits](../../../load/README.md)). They needed new indexes, one new column and longer number columns (see [5.5](#55-relational-database-model)). |
 | NFR-08-01 | **Changed** | Implemented by the redesigned `AUDIT_ENTRY` (see [5.5](#55-relational-database-model)). Insert-only is enforced by triggers that reject `UPDATE`, `DELETE` and `TRUNCATE` (implemented), **and**, before any real deployment, by connecting the application with a role that does not own the table and has only `SELECT`/`INSERT` on it (pending: today the development role owns the table and could disable the triggers). |
 | NFR-08-02 | **Changed** | Also applies to WhatsApp imports: the chat file is never stored (only its SHA-256), names, phones and emails are removed before anything is sent to the AI, and samples keep no personal data (see FR-02-24, step 6c decisions). |
 
 ### 4.3 User stories
+
+The user story map in [`Workshop-1/User_Story_Map_Testigos_De_Meluk.drawio`](../Workshop-1/User_Story_Map_Testigos_De_Meluk.drawio)
+was corrected (December 2026). It keeps the format of the original map (modules, activities, tasks and the
+three release lanes, whose border color stays) and applies this table: the new stories are placed in their activity, plus two new
+activities, **Monitoring** (US 1.25-1.27) and **Price History (WhatsApp)** (US 2.42-2.43); Siigo becomes Odoo and
+"Register work order" becomes "Generate work order from approved quote".
 
 | ID | Status | Change |
 |---|---|---|
@@ -491,8 +499,8 @@ of `WORK_ORDER_MANAGE`; it does not grant `QUOTATION_MANAGE`.
 
 ### 5.2 CRC cards and class diagram
 
-The corrected class diagram is in [`Updated-Files/Class_Diagram.drawio`](Updated-Files/Class_Diagram.drawio)
-(December 2026; the Workshop 2 file is not edited). It keeps the format of the Workshop 2 file (same pages, titles,
+The class diagram in [`Workshop-2/Class Diagram/UML_Class_Diagrams_Testigos_de_Meluk.drawio`](<../Workshop-2/Class Diagram/UML_Class_Diagrams_Testigos_de_Meluk.drawio>)
+was corrected (December 2026). It keeps the format of the Workshop 2 file (same pages, titles,
 legend, colors and relations) and **every class box is filled from the code**: its attributes and its public
 methods with their types. Page 0 (domain overview) shows the main attributes and every public method with its
 parameter names. Pages 1-11 apply the changes in the table below, and new pages were added: 12 Price History
@@ -528,8 +536,8 @@ Product, PriceImportBatch).
 
 ### 5.3 Architecture diagram
 
-The corrected diagram is in [`Updated-Files/Architecture_Diagram.drawio`](Updated-Files/Architecture_Diagram.drawio)
-(December 2026; the Workshop 2 file is not edited). It keeps the format of the Workshop 2 diagram and corrects it
+The diagram in [`Workshop-2/Architecture Diagram/Architecture_Diagram_Testigos_De_Meluk.drawio`](<../Workshop-2/Architecture Diagram/Architecture_Diagram_Testigos_De_Meluk.drawio>)
+was corrected (December 2026). It keeps the format of the Workshop 2 diagram and corrects it
 against the real code. **Page 1, hexagonal architecture:** the same layers (adapters, ports, application, domain),
 actors, port groups and arrows, with the names of the real classes, the new modules (price history, reports,
 activity log), the event observers, the design patterns marked and the external systems of today. **Page 2,
@@ -555,7 +563,7 @@ PostgreSQL as the single database.
 | Web server and processes | **Added:** nginx in front (HTTPS, HSTS, the security headers, the built SPA, reverse proxy to the API), the API on **Gunicorn**, a **Celery worker** (e-mails, backups, restore, WhatsApp extraction) and **Celery Beat**, all from the same code base and Docker image; **Redis** as task queue, cache and rate-limit store. |
 | External systems | Siigo Pyme → **Odoo Community 20**, by file imported by hand (no API; see 3.4). "DeepSeek-V4.1 API" → **AI provider with an OpenAI-compatible API** (`LanguageModel` port, `OpenAICompatibleLanguageModel` adapter; DeepSeek through OpenCode Go in development, a pay-as-you-go provider in production). "External USB / Local Disk" → **backup folder** of the server (Docker volume), encrypted files. SMTP is kept (Mailpit in development). |
 | Adapters renamed | `SimpleJWT` → PyJWT (`JwtTokenIssuer`); `SiigoPymeFlatFileExporter` → `OdooSaleOrderXlsxFormatter` (port `OrderFileFormatter`); `DeepSeekConversationalAssistant` and `ConversationalAssistant` → removed (the assistant is guided; the AI only proposes items, `ItemProposer`); `ExternalSecureStorage` → `LocalFolderStorage`; `Postgres…Repository` → `Django…Repository` (Django ORM). `ChatSession` and the `Role` value object are removed (no chat sessions are stored; roles are the `RoleType` enumeration of the shared kernel). |
-| Design patterns | Marked in the diagram: Factory Method (`EntityCreator`), Singleton and Observer (`EventManager` and the observers, which are driving adapters), Adapter, Proxy (`CachedPriceEstimator`) and Facade (`ReportsService`). See [`docs/design-patterns/README.md`](../../docs/design-patterns/README.md). |
+| Design patterns | Marked in the diagram: Factory Method (`EntityCreator`), Singleton and Observer (`EventManager` and the observers, which are driving adapters), Adapter, Proxy (`CachedPriceEstimator`) and Facade (`ReportsService`). See [`docs/design-patterns/README.md`](../../design-patterns/README.md). |
 | Dispatch history | The quotations module reads real dispatches through the work orders inbound port `DispatchHistory` (port `DispatchSamples` in quotations); `MedianDispatchDateEstimator` calculates FR-02-06. Business days and Colombian holidays live in the shared kernel (`/api/calendar/holidays/` for the screens). |
 | Customer 360 history | The customers module reads quotations (`CustomerQuotations`) and work orders (`CustomerWorkOrders`) through inbound ports; the profile shows them in two tabs, each paginated. |
 | Available quotations (phase 5) | The work orders module tells quotations when an O.T. is generated or annulled, in the same transaction (`ApprovedQuotations.set_active_work_order`), and lists the available ones with `search_available`. Before, it sent the ids of every quotation that already had an O.T.: with one million quotations, Home took 14 seconds. |
@@ -584,7 +592,7 @@ The PNG mockups are not edited. When they conflict with this document, the follo
 
 ### 5.5 Relational database model
 
-The corrected model is in [`Updated-Files/Relational_Database_Model.mmd`](Updated-Files/Relational_Database_Model.mmd).
+The model in [`Workshop-2/Relational Database Model/Relational Database Model.mmd`](<../Workshop-2/Relational Database Model/Relational Database Model.mmd>) was corrected (also its PDF).
 **It was generated from the real PostgreSQL database (December 2026)**: 19 tables, every column with its type,
 keys and allowed values. A **solid line** is a foreign key; a **dashed line** is the id of a row of another
 module, stored on purpose without a foreign key, because a module never reads the tables of another one
@@ -620,7 +628,11 @@ would be an account that could, in principle, log in.
 
 ### 5.6 BPMN processes
 
-The `.bpmn` files are not regenerated. Changes to apply when they are next edited:
+The processes in [`Workshop-2/Business Model Processes/`](<../Workshop-2/Business Model Processes/>) were corrected
+(December 2026): `M1_05_Automated_Backup`, `M2_01_Quote_Request_and_Approval`, `M2_02_Odoo_Export` (renamed),
+and `M2_03_Work_Order_Management`. They were edited with bpmn-js (the tool of
+the originals) keeping their pools, lanes and style, and their task documentation was updated with the current
+rules. The processes marked "Kept" did not change. The table lists what changed:
 
 | Process | Change |
 |---|---|
@@ -631,7 +643,7 @@ The `.bpmn` files are not regenerated. Changes to apply when they are next edite
 | M2_02 Siigo Pyme Export | Renamed **M2_02 Odoo Export**: the external participant is Odoo Community 20. "orders" means **work orders**; "Generate flat file" becomes "Generate Odoo import file (.xlsx)", followed by "Mark O.T.s as Registrada en Odoo". The manual import in Odoo stays outside the system. |
 | M2_03 Work Order Management | "Register" becomes "Generate O.T. from approved quotation" (with "customer linked and active?" gateway), followed by "Add the O.T. to the export queue". Edit only while "Pendiente". "Registrada en Odoo" comes from M2_02. Moving to "Conciliada" requires entering the real dispatch date. Annul from any status except "Anulada" (warning if already exported). |
 | M2_04, M2_05, M2_06 | Kept. |
-| New (optional) M2_07 Price History Import | Upload → AI extraction → review (match / confirm / discard). |
+| ~~New (optional) M2_07 Price History Import~~ | **Not modelled** (team decision, December 2026): the WhatsApp import (FR-02-24, US 2.42-2.43) is documented in the requirements, the user story map and the class diagram (page 12). M2_01 only shows that confirmed WhatsApp samples feed the price estimate. |
 
 ---
 
@@ -704,7 +716,7 @@ deployed. See [3.5](#35-no-company-server-backups-and-deployment).
 
 **New (November 2026).** The documents only name GitHub Actions (NFR-05-02). These tools must be **added
 to the documentation and PDFs** (technology decisions and test sections). Details, results and
-defects found: [`docs/testing/test-plan.md`](../../docs/testing/test-plan.md).
+defects found: [`docs/testing/test-plan.md`](../../testing/test-plan.md).
 
 | Level | Tools |
 |---|---|

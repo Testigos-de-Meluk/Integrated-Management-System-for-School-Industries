@@ -1,0 +1,403 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="Xu9wlmLdWHSHe_2dOxek" name="User Story Map (corrected)">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="4500" pageHeight="2400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="iJAmFtVbrRVMhctC6eut-1" parent="1" style="text;whiteSpace=wrap;html=0;fontStyle=1;fontSize=15;align=left;verticalAlign=middle;" value="User Story Map – Testigos de Meluk" vertex="1">
+          <mxGeometry height="50" width="170" x="-517.8000000119209" y="-26" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-2" parent="1" style="text;fontStyle=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" value="ACTIVITIES" vertex="1">
+          <mxGeometry height="50" width="170" x="-517.8000000119209" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-3" parent="1" style="text;fontStyle=1;fontSize=12;align=left;verticalAlign=middle;fontColor=#555555;" value="TASKS" vertex="1">
+          <mxGeometry height="56" width="170" x="-517.8000000119209" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-4" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#7b2d8e;strokeColor=#7b2d8e;fontColor=#ffffff;fontStyle=1;fontSize=16;" value="Module 1: Information Security" vertex="1">
+          <mxGeometry height="50" width="2286" x="-333.80000001192093" y="-26" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-5" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#b3261e;strokeColor=#b3261e;fontColor=#ffffff;fontStyle=1;fontSize=16;" value="Module 2: Commercial Management and Virtual Assistant" vertex="1">
+          <mxGeometry height="50" width="3678" x="1986.199999988079" y="-26" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-6" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Authentication and Session" vertex="1">
+          <mxGeometry height="50" width="744" x="-333.80000001192093" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-7" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="User Management" vertex="1">
+          <mxGeometry height="50" width="594" x="430.19999998807907" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-8" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Backup and Recovery" vertex="1">
+          <mxGeometry height="50" width="444" x="1044.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-9" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Product Catalog" vertex="1">
+          <mxGeometry height="50" width="444" x="1986.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-10" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Virtual Assistant" vertex="1">
+          <mxGeometry height="50" width="444" x="2450.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-11" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Quote Management" vertex="1">
+          <mxGeometry height="50" width="744" x="2914.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-12" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Customer Management" vertex="1">
+          <mxGeometry height="50" width="744" x="3678.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-13" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Work Orders" vertex="1">
+          <mxGeometry height="50" width="594" x="4442.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-14" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Accounting Integration (Odoo)" vertex="1">
+          <mxGeometry height="50" width="294" x="5056.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-15" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Log in" vertex="1">
+          <mxGeometry height="56" width="144" x="-333.80000001192093" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-16" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Link authenticator" vertex="1">
+          <mxGeometry height="56" width="144" x="-183.80000001192093" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-17" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Verify 2FA code" vertex="1">
+          <mxGeometry height="56" width="144" x="-33.80000001192093" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-18" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Control access by role" vertex="1">
+          <mxGeometry height="56" width="144" x="116.19999998807907" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-19" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Control session" vertex="1">
+          <mxGeometry height="56" width="144" x="266.19999998807907" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-20" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="View users" vertex="1">
+          <mxGeometry height="56" width="144" x="430.19999998807907" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-21" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Register user" vertex="1">
+          <mxGeometry height="56" width="144" x="580.1999999880791" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-22" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Edit user" vertex="1">
+          <mxGeometry height="56" width="144" x="730.1999999880791" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-23" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Change account status" vertex="1">
+          <mxGeometry height="56" width="144" x="880.1999999880791" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-24" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Generate backups" vertex="1">
+          <mxGeometry height="56" width="144" x="1044.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-25" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Browse inventory" vertex="1">
+          <mxGeometry height="56" width="144" x="1194.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-26" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Restore backup" vertex="1">
+          <mxGeometry height="56" width="144" x="1344.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-27" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="View catalog" vertex="1">
+          <mxGeometry height="56" width="144" x="1986.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-28" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Register and edit" vertex="1">
+          <mxGeometry height="56" width="144" x="2136.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-29" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Change status" vertex="1">
+          <mxGeometry height="56" width="144" x="2286.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-30" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Request quote" vertex="1">
+          <mxGeometry height="56" width="144" x="2450.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-31" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Receive quote" vertex="1">
+          <mxGeometry height="56" width="144" x="2600.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-32" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Track quote" vertex="1">
+          <mxGeometry height="56" width="144" x="2750.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-33" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="View quotes" vertex="1">
+          <mxGeometry height="56" width="144" x="2914.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-34" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Approve" vertex="1">
+          <mxGeometry height="56" width="144" x="3064.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-35" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Modify" vertex="1">
+          <mxGeometry height="56" width="144" x="3214.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-36" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Reject" vertex="1">
+          <mxGeometry height="56" width="144" x="3364.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-37" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Set dispatch date" vertex="1">
+          <mxGeometry height="56" width="144" x="3514.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-38" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="View customers" vertex="1">
+          <mxGeometry height="56" width="144" x="3678.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-39" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Register and edit" vertex="1">
+          <mxGeometry height="56" width="144" x="3828.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-40" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Deactivate" vertex="1">
+          <mxGeometry height="56" width="144" x="3978.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-41" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="View profile" vertex="1">
+          <mxGeometry height="56" width="144" x="4128.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-42" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Keep commercial notes" vertex="1">
+          <mxGeometry height="56" width="144" x="4278.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-43" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="View work orders" vertex="1">
+          <mxGeometry height="56" width="144" x="4442.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-44" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Generate from quote" vertex="1">
+          <mxGeometry height="56" width="144" x="4592.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-45" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Edit or annul" vertex="1">
+          <mxGeometry height="56" width="144" x="4742.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-46" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Advance status" vertex="1">
+          <mxGeometry height="56" width="144" x="4892.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-47" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Manage export queue" vertex="1">
+          <mxGeometry height="56" width="144" x="5056.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-48" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Export to Odoo" vertex="1">
+          <mxGeometry height="56" width="144" x="5206.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-49" parent="1" style="rounded=0;fillColor=#d5f0ec;strokeColor=none;opacity=70;" value="" vertex="1">
+          <mxGeometry height="120" width="6019" x="-343.80000001192093" y="156" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-50" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;spacingLeft=8;spacingTop=8;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=2;fontColor=#1c2330;fontSize=14;" value="Release 1 (MVP)" vertex="1">
+          <mxGeometry height="120" width="170" x="-517.8000000119209" y="156" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-51" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.1 Log in with email and password" vertex="1">
+          <mxGeometry height="46" width="144" x="-333.80000001192093" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-52" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.2 Link authenticator app via QR" vertex="1">
+          <mxGeometry height="46" width="144" x="-183.80000001192093" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-53" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.3 Enter 6-digit TOTP code" vertex="1">
+          <mxGeometry height="46" width="144" x="-33.80000001192093" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-54" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.4 Role-based access (RBAC)" vertex="1">
+          <mxGeometry height="46" width="144" x="116.19999998807907" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-55" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.15 List user accounts" vertex="1">
+          <mxGeometry height="46" width="144" x="430.19999998807907" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-56" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.17 Register user account" vertex="1">
+          <mxGeometry height="46" width="144" x="580.1999999880791" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-57" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.20 Deactivate user account" vertex="1">
+          <mxGeometry height="46" width="144" x="880.1999999880791" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-58" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.7 Daily encrypted backup (full monthly + differential)" vertex="1">
+          <mxGeometry height="46" width="144" x="1044.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-59" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.1 View product catalog" vertex="1">
+          <mxGeometry height="46" width="144" x="1986.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-60" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.3 Register product" vertex="1">
+          <mxGeometry height="46" width="144" x="2136.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-61" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.4 Edit product" vertex="1">
+          <mxGeometry height="46" width="144" x="2136.199999988079" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-62" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.5 Deactivate product" vertex="1">
+          <mxGeometry height="46" width="144" x="2286.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-63" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.7 Request quote from virtual assistant" vertex="1">
+          <mxGeometry height="46" width="144" x="2450.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-64" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.8 Download quote as PDF" vertex="1">
+          <mxGeometry height="46" width="144" x="2600.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-65" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.9 Receive quote PDF by email" vertex="1">
+          <mxGeometry height="46" width="144" x="2600.199999988079" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-66" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.10 Log quote as pending in tracking" vertex="1">
+          <mxGeometry height="46" width="144" x="2750.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-67" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.25 List preliminary quotes" vertex="1">
+          <mxGeometry height="46" width="144" x="2914.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-68" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.27 Approve quote" vertex="1">
+          <mxGeometry height="46" width="144" x="3064.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-69" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.28 Modify quote" vertex="1">
+          <mxGeometry height="46" width="144" x="3214.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-70" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.29 Reject quote with reason" vertex="1">
+          <mxGeometry height="46" width="144" x="3364.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-71" parent="1" style="rounded=0;fillColor=#e1e5fb;strokeColor=none;opacity=70;" value="" vertex="1">
+          <mxGeometry height="172" width="6019" x="-343.80000001192093" y="286" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-72" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;spacingLeft=8;spacingTop=8;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=2;fontColor=#1c2330;fontSize=14;" value="Release 2" vertex="1">
+          <mxGeometry height="172" width="170" x="-517.8000000119209" y="286" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-73" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.5 Single active session per account" vertex="1">
+          <mxGeometry height="46" width="144" x="266.19999998807907" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-74" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.6 Auto logout after 15 min inactivity" vertex="1">
+          <mxGeometry height="46" width="144" x="266.19999998807907" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-75" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.18 Edit user data and role" vertex="1">
+          <mxGeometry height="46" width="144" x="730.1999999880791" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-76" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.19 Change user password" vertex="1">
+          <mxGeometry height="46" width="144" x="730.1999999880791" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-77" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.21 Reactivate user account" vertex="1">
+          <mxGeometry height="46" width="144" x="880.1999999880791" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-78" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.8 Backup rotation and purge" vertex="1">
+          <mxGeometry height="46" width="144" x="1044.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-79" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.9 Email alert on backup failure" vertex="1">
+          <mxGeometry height="46" width="144" x="1044.199999988079" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-80" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.10 View backup inventory" vertex="1">
+          <mxGeometry height="46" width="144" x="1194.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-81" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.12 Download backup" vertex="1">
+          <mxGeometry height="46" width="144" x="1194.199999988079" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-82" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.13 Test backup in isolated environment" vertex="1">
+          <mxGeometry height="46" width="144" x="1344.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-83" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.14 Confirm restoration" vertex="1">
+          <mxGeometry height="46" width="144" x="1344.199999988079" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-84" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.6 Reactivate product" vertex="1">
+          <mxGeometry height="46" width="144" x="2286.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-85" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.11 Suggest dispatch date" vertex="1">
+          <mxGeometry height="46" width="144" x="3514.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-86" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.12 Confirm suggested date" vertex="1">
+          <mxGeometry height="46" width="144" x="3514.199999988079" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-87" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.13 Adjust or enter date manually" vertex="1">
+          <mxGeometry height="46" width="144" x="3514.199999988079" y="398" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-88" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.14 List customers" vertex="1">
+          <mxGeometry height="46" width="144" x="3678.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-89" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.16 Register customer" vertex="1">
+          <mxGeometry height="46" width="144" x="3828.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-90" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.17 Edit customer" vertex="1">
+          <mxGeometry height="46" width="144" x="3828.199999988079" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-91" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.18 Deactivate customer" vertex="1">
+          <mxGeometry height="46" width="144" x="3978.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-92" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.35 List work orders" vertex="1">
+          <mxGeometry height="46" width="144" x="4442.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-93" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.37 Generate work order from approved quote" vertex="1">
+          <mxGeometry height="46" width="144" x="4592.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-94" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.38 Edit work order" vertex="1">
+          <mxGeometry height="46" width="144" x="4742.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-95" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.39 Annul work order with reason" vertex="1">
+          <mxGeometry height="46" width="144" x="4742.199999988079" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-96" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.40 Advance work order status" vertex="1">
+          <mxGeometry height="46" width="144" x="4892.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-97" parent="1" style="rounded=0;fillColor=#fbeacf;strokeColor=none;opacity=70;" value="" vertex="1">
+          <mxGeometry height="224" width="6019" x="-343.80000001192093" y="468" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-98" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;spacingLeft=8;spacingTop=8;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=2;fontColor=#1c2330;fontSize=14;" value="Release 3" vertex="1">
+          <mxGeometry height="224" width="170" x="-517.8000000119209" y="468" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-99" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.16 Filter user accounts" vertex="1">
+          <mxGeometry height="46" width="144" x="430.19999998807907" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-100" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 1.11 Filter backup inventory" vertex="1">
+          <mxGeometry height="46" width="144" x="1194.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-101" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.2 Filter product catalog" vertex="1">
+          <mxGeometry height="46" width="144" x="1986.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-102" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.26 Filter preliminary quotes" vertex="1">
+          <mxGeometry height="46" width="144" x="2914.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-103" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.15 Filter customers" vertex="1">
+          <mxGeometry height="46" width="144" x="3678.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-104" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.19 Unified customer profile" vertex="1">
+          <mxGeometry height="46" width="144" x="4128.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-105" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.20 Quote and work order history" vertex="1">
+          <mxGeometry height="46" width="144" x="4128.199999988079" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-106" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.21 View commercial notes" vertex="1">
+          <mxGeometry height="46" width="144" x="4278.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-107" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.22 Add note" vertex="1">
+          <mxGeometry height="46" width="144" x="4278.199999988079" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-108" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.23 Edit note" vertex="1">
+          <mxGeometry height="46" width="144" x="4278.199999988079" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-109" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.24 Delete note" vertex="1">
+          <mxGeometry height="46" width="144" x="4278.199999988079" y="632" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-110" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;" value="US 2.36 Filter work orders" vertex="1">
+          <mxGeometry height="46" width="144" x="4442.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-111" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.30 Queue generated work orders" vertex="1">
+          <mxGeometry height="46" width="144" x="5056.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-112" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.31 View processing queue" vertex="1">
+          <mxGeometry height="46" width="144" x="5056.199999988079" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-113" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.32 Filter queue" vertex="1">
+          <mxGeometry height="46" width="144" x="5056.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-114" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.33 Select work orders for batch" vertex="1">
+          <mxGeometry height="46" width="144" x="5206.199999988079" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-115" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=light-dark(#0F766E,#0F766E);strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.34 Export Odoo import file (.xlsx)" vertex="1">
+          <mxGeometry height="46" width="144" x="5206.199999988079" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-116" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.22 Temporary lock after 3 failed attempts" vertex="1">
+          <mxGeometry height="46" width="144" x="-333.80000001192093" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-117" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.23 Unlock a locked account" vertex="1">
+          <mxGeometry height="46" width="144" x="880.1999999880791" y="346" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-118" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.24 Run a backup now" vertex="1">
+          <mxGeometry height="46" width="144" x="1044.199999988079" y="398" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-119" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#3b4cca;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.41 Describe needs in free text (AI proposal)" vertex="1">
+          <mxGeometry height="46" width="144" x="2450.199999988079" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-120" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Monitoring" vertex="1">
+          <mxGeometry height="50" width="444" x="1508.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-121" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Consult activity log" vertex="1">
+          <mxGeometry height="56" width="144" x="1508.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-122" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.25 Consult and export the activity log" vertex="1">
+          <mxGeometry height="46" width="144" x="1508.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-123" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="View home screen" vertex="1">
+          <mxGeometry height="56" width="144" x="1658.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-124" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.26 Home screen with today&#39;s pending work" vertex="1">
+          <mxGeometry height="46" width="144" x="1658.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-125" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Weekly report" vertex="1">
+          <mxGeometry height="56" width="144" x="1808.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-126" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 1.27 Weekly report" vertex="1">
+          <mxGeometry height="46" width="144" x="1808.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-127" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#1c2330;strokeColor=#1c2330;fontColor=#ffffff;fontStyle=1;fontSize=13;" value="Price History (WhatsApp)" vertex="1">
+          <mxGeometry height="50" width="294" x="5370.199999988079" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-128" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Import WhatsApp chat" vertex="1">
+          <mxGeometry height="56" width="144" x="5370.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-129" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.42 Upload an exported WhatsApp chat" vertex="1">
+          <mxGeometry height="46" width="144" x="5370.199999988079" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-130" parent="1" style="rounded=1;whiteSpace=wrap;html=0;arcSize=8;fillColor=#ffffff;strokeColor=#1c2330;fontColor=#1c2330;fontStyle=1;fontSize=12;" value="Review price samples" vertex="1">
+          <mxGeometry height="56" width="144" x="5520.199999988079" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="iJAmFtVbrRVMhctC6eut-131" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;strokeColor=#a8480a;strokeWidth=1.5;fontColor=#1c2330;fontSize=11;align=left;spacingLeft=6;fillColor=light-dark(#FFFFFF,#000000);" value="US 2.43 Review extracted price samples" vertex="1">
+          <mxGeometry height="46" width="144" x="5520.199999988079" y="476" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

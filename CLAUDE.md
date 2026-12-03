@@ -12,11 +12,15 @@ Team *Testigos de Meluk*: Cristofer Ordoñez, Andrés Franco, Carlos Cuervo, Jua
 
 Sources of truth, in order of precedence:
 
-1. `Workshops/Corrections/README.md` — corrections to the Workshop 1/2 deliverables (what changes and
+1. `docs/workshops/Corrections/README.md` — corrections to the Workshop 1/2 deliverables (what changes and
    what is kept). **It overrides the PDFs, mockups and diagrams** wherever they conflict.
-2. `Workshops/Workshop-1/` (analysis: requirements, user stories) and `Workshops/Workshop-2/`
+2. `docs/workshops/Workshop-1/` (analysis: requirements, user stories) and `docs/workshops/Workshop-2/`
    (design: BPMN, class diagram, mockups, DB model, architecture).
-3. `backend/README.md` — architecture rules, module template, commands.
+3. `backend/README.md` — architecture rules, module template, commands; `frontend/README.md` — layout,
+   screens and their permissions, conventions, tests.
+
+Documentation lives in `docs/`: `workshops/` (course deliverables, already corrected), `design-patterns/`,
+`testing/` and `security-audits/` (one file per audit date).
 
 ## Conventions
 
@@ -502,27 +506,20 @@ The first push/PR happens when the user decides (first release with several modu
 
 ## Pending items — remind the user at the right time
 
-- **Before the first presentation (Thursday 3 December 2026)** — points of the presentation guide
-  that are only partly covered; review them **one by one** with the user:
-  - **B. Architecture:** prepare why a modular monolith and not microservices (the Workshop 2
-    design describes the monolith but does not compare it).
-  - **C. APIs and security:** the local demo has no HTTPS and the Vite dev server does not send the
-    security headers (only the nginx of `docker-compose.e2e.yml` and production do): decide how to
-    show or explain it.
-  - **D. Data model and diagrams (done, December 2026):** in `Workshops/Corrections/Updated-Files/`:
-    relational model (regenerated from the database), architecture (hexagonal + monolith, Workshop 2 format)
-    and the full class diagram (16 pages in the Workshop 2 format, every class filled from the code; pages
-    0 overview with methods, 12-14 new modules, 15 design patterns). When a class changes, update its page.
-  - **F. Live demo:** rehearse it (module folders, a migration, `urls.py`, Swagger, one flow with
-    Mailpit and the browser's Network tab) and check that the development AI answers.
+- **Workshop deliverables (done, December 2026):** corrected in place in `docs/workshops/` (Analysis and
+  Design PDFs exported again from the Google Docs, user story map, architecture and class diagrams,
+  relational model, BPMN M1_05, M2_01, M2_02 renamed Odoo Export, M2_03; no M2_07). When a class changes,
+  update its page of the class diagram (16 pages: 0 overview with methods, 12-14 new modules, 15 design
+  patterns). Not corrected (team decisions): the PNG mockups (corrections 5.4 lists what to ignore), the
+  covers (Daniel still listed) and BPMN M2_05 / M2_06.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
   Cristofer); 2 frontend unit/component tests (done, Carlos; 106 tests today, 82.6 %); 3 API:
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
   (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
   Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); 5 load, stress and volume (done,
-  Cristofer); 6 acceptance: **pending, to define after the first
-  presentation (Thursday 3 December 2026) and before deployment**: Gherkin scenarios from the user
+  Cristofer); 6 acceptance: **pending, next (the first presentation was on
+  3 December 2026); to define before deployment**: Gherkin scenarios from the user
   story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
   company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
   users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 497 tests, 94 % line + branch coverage.
@@ -546,7 +543,7 @@ The first push/PR happens when the user decides (first release with several modu
   `/api/docs/`, `/api/redoc/` and `/api/schema/`, and make the entrypoints (`manage.py`,
   `wsgi.py`, `asgi.py`, `celery.py`) not default to `dev` there. Also cap the login password at
   72 bytes (bcrypt limit; the policy already does it for new passwords).
-- Security audit record: `docs/security-audit-2026-11-26.md` (Carlos Cuervo); keep its status
+- Security audit record: `docs/security-audits/2026-11-26.md` (Carlos Cuervo); keep its status
   table updated when an item is fixed.
 - **Database roles (before any real deployment):** today Django connects as `imsi`, owner and
   superuser, who can disable the audit triggers. Split into an owner role used only by `migrate`
