@@ -213,7 +213,13 @@ def main() -> int:
                 return 1
         print("Starting IMSI (millions of rows take several minutes)...", flush=True)
         started = time.time()
-        if compose("up", "-d", "--wait", "--quiet-pull", "web", capture_output=True).returncode:
+        started_up = compose(
+            "up", "-d", "--wait", "--quiet-pull", "web", capture_output=True, text=True
+        )
+        if started_up.returncode:
+            # Without this, a failure to start (an image, a health check) left no message at all.
+            print(started_up.stdout, started_up.stderr, sep="\n", flush=True)
+            compose("ps", "-a")
             compose("logs", "--tail", "40", "seed", "backend", "db")
             return 1
         print(f"Ready in {time.time() - started:.0f} s.", flush=True)
