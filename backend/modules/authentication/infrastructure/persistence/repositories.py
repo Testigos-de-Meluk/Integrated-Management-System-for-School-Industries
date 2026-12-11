@@ -7,6 +7,7 @@ from uuid import UUID
 
 from cryptography.fernet import Fernet
 from django.conf import settings
+from django.db import IntegrityError, transaction
 
 from modules.authentication.domain.session import Session, SessionStatus, TerminationReason
 from modules.authentication.domain.totp_enrollment import EnrollmentStatus, TotpEnrollment
@@ -127,15 +128,23 @@ class DjangoEnrollmentRepository(EnrollmentRepository):
         return _enrollment_to_domain(model) if model else None
 
     def save(self, enrollment: TotpEnrollment) -> None:
-        TotpEnrollmentModel.objects.update_or_create(
-            user_id=enrollment.user_id,
-            defaults={
-                "id": enrollment.id,
-                "encrypted_secret": _cipher().encrypt(enrollment.secret.encode()).decode(),
-                "issued_at": enrollment.issued_at,
-                "expires_at": enrollment.expires_at,
-                "status": enrollment.status.value,
-                "confirmed_at": enrollment.confirmed_at,
-                "last_used_step": enrollment.last_used_step,
-            },
-        )
+        values = {
+            "id": enrollment.id,
+            "encrypted_secret": _cipher().encrypt(enrollment.secret.encode()).decode(),
+            "issued_at": enrollment.issued_at,
+            "expires_at": enrollment.expires_at,
+            "status": enrollment.status.value,
+            "confirmed_at": enrollment.confirmed_at,
+            "last_used_step": enrollment.last_used_step,
+        }
+        try:
+            # A savepoint: if the insert fails, the request's transaction can still go on.
+            with transaction.atomic():
+                TotpEnrollmentModel.objects.update_or_create(
+                    user_id=enrollment.user_id, defaults=values
+                )
+        except IntegrityError:
+            # Two first pairings of the same account at the same time (e.g. two tabs, or the
+            # login screen and another device): both found no row and both inserted. The last
+            # one wins, as when a pairing is restarted; never a 500.
+            TotpEnrollmentModel.objects.filter(user_id=enrollment.user_id).update(**values)

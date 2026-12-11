@@ -473,3 +473,35 @@ def test_permissions_come_from_the_real_session(logged_in_client):
 
     entry = AuditEntryModel.objects.get(entity_id=created.json()["id"])
     assert entry.actor_type == "USER" and entry.user_id is not None
+
+
+def test_two_first_pairings_at_the_same_time_never_answer_500(create_account, monkeypatch):
+    """Found by the acceptance tests (US 1.2): the login screen and another device started the first
+    pairing of the same account at the same time; both found no row, the second insert broke the
+    unique user and the request answered 500. Now the last pairing wins, as when it is restarted."""
+    from django.db import IntegrityError
+
+    from modules.authentication.domain.totp_enrollment import TotpEnrollment
+    from modules.authentication.infrastructure.persistence.repositories import (
+        DjangoEnrollmentRepository,
+    )
+
+    user = create_account()
+    repository = DjangoEnrollmentRepository()
+    now = timezone.now()
+    # The other request's row.
+    repository.save(TotpEnrollment.start(user.id, "JBSWY3DPEHPK3PXP", now))
+
+    # This request checked before that row existed, so its insert collides with it.
+    real = TotpEnrollmentModel.objects.update_or_create
+
+    def collide(*args, **kwargs):
+        raise IntegrityError("duplicate key value violates unique constraint")
+
+    monkeypatch.setattr(TotpEnrollmentModel.objects, "update_or_create", collide)
+    mine = TotpEnrollment.start(user.id, "KRSXG5CTMVRXEZLU", now)
+    repository.save(mine)
+    monkeypatch.setattr(TotpEnrollmentModel.objects, "update_or_create", real)
+
+    assert TotpEnrollmentModel.objects.filter(user_id=user.id).count() == 1
+    assert repository.get_for_user(user.id).secret == "KRSXG5CTMVRXEZLU"
