@@ -8,6 +8,8 @@
  */
 import { useSyncExternalStore } from "react";
 
+import { forgetRememberedState } from "@/shared/rememberedState";
+
 export type Role = "SUPERADMIN" | "ADMIN" | "OPERATOR";
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -76,6 +78,7 @@ export function startSession(token: string, user: CurrentUser): void {
 /** Ends the session in this tab. ``notice`` is shown on the login screen. */
 export function endSession(notice: string | null = null): void {
   accessToken = null;
+  forgetRememberedState(); // the next person on a shared PC starts with clean lists
   setState({ status: "anonymous", user: null, notice, retryAt: null });
 }
 

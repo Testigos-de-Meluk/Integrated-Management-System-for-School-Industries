@@ -15,6 +15,8 @@ import {
 import { CustomerFormModal } from "./CustomerFormModal";
 import { HistorySection } from "./HistorySection";
 import { NotesSection } from "./NotesSection";
+import { Alert, Badge, Loading } from "@/shared/ui/Feedback";
+import { Icon } from "@/shared/ui/Icon";
 
 
 /** Unified 360° profile, identified by NIT / document number (FR-02-08, US 2.19 … US 2.24). */
@@ -26,16 +28,17 @@ export function CustomerProfilePage() {
   const [confirmStatus, setConfirmStatus] = useState(false);
 
   if (isPending) {
-    return <p className="text-slate-500">Cargando ficha del cliente…</p>;
+    return <Loading>Cargando ficha del cliente…</Loading>;
   }
   if (error || !customer) {
     return (
-      <div className="mx-auto max-w-2xl rounded-lg bg-red-50 p-6 text-red-800">
+      <Alert tone="danger" className="mx-auto max-w-2xl">
         <p>{error instanceof ApiError ? error.message : "No fue posible cargar el cliente."}</p>
-        <Link to="/clientes" className="mt-3 inline-block text-sm font-medium underline">
+        <Link to="/clientes" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline">
+          <Icon name="arrow-left" />
           Volver a clientes
         </Link>
-      </div>
+      </Alert>
     );
   }
 
@@ -45,27 +48,25 @@ export function CustomerProfilePage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">
+          <p className="page-eyebrow">
             <Link to="/clientes" className="hover:underline">Clientes</Link> / Ficha 360
           </p>
-          <h1 className="text-2xl font-semibold">{customer.name}</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="page-title">{customer.name}</h1>
+          <p className="page-description">
             {labels.taxId} {customer.tax_id} · {TYPE_LABELS[customer.customer_type]}
           </p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-sm font-medium ${
-          customer.is_active ? "bg-green-50 text-green-800" : "bg-slate-200 text-slate-700"
-        }`}>
+        <Badge tone={customer.is_active ? "success" : "neutral"} className="px-3 py-1 text-sm">
           {STATUS_LABELS[customer.status]}
-        </span>
+        </Badge>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-lg border border-slate-200 bg-white p-5 lg:col-span-2">
+        <section className="card p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-medium">Datos generales y de contacto</h2>
+            <h2 className="section-title">Datos generales y de contacto</h2>
             {customer.is_active && (
-              <Button variant="secondary" onClick={() => setEditing(true)}>Editar datos</Button>
+              <Button icon="pencil" variant="secondary" onClick={() => setEditing(true)}>Editar datos</Button>
             )}
           </div>
           <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -78,14 +79,14 @@ export function CustomerProfilePage() {
           </dl>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="mb-2 text-lg font-medium">Estado del cliente</h2>
+        <section className="card p-5">
+          <h2 className="mb-2 section-title">Estado del cliente</h2>
           <p className="mb-4 text-sm text-slate-600">
             {customer.is_active
               ? "Activo: disponible para cotizaciones y órdenes de trabajo."
               : "Inactivo: no se puede asociar a nuevas cotizaciones ni órdenes. Su ficha e historial siguen disponibles en solo lectura."}
           </p>
-          <Button variant={customer.is_active ? "danger" : "primary"} onClick={() => setConfirmStatus(true)}>
+          <Button variant={customer.is_active ? "danger" : "primary"} icon={customer.is_active ? "ban" : "check-circle"} onClick={() => setConfirmStatus(true)}>
             {customer.is_active ? "Desactivar cliente" : "Reactivar cliente"}
           </Button>
         </section>
@@ -101,6 +102,7 @@ export function CustomerProfilePage() {
         title={customer.is_active ? "Desactivar cliente" : "Reactivar cliente"}
         confirmLabel={customer.is_active ? "Desactivar" : "Reactivar"}
         danger={customer.is_active}
+        successMessage={customer.is_active ? "Cliente desactivado." : "Cliente reactivado."}
         onConfirm={() => changeStatus.mutateAsync({ id: customer.id, activate: !customer.is_active })}
         onClose={() => setConfirmStatus(false)}
       >

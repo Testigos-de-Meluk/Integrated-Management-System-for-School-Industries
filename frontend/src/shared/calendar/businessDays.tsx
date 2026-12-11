@@ -35,7 +35,7 @@ export function NonBusinessDayWarning({ date }: { date: string | null | undefine
   const reason = useNonBusinessDayReason(date);
   if (!reason) return null;
   return (
-    <p role="status" className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">
+    <p role="status" className="mt-1 rounded-md bg-warning-50 px-2 py-1 text-xs text-warning-900">
       La fecha elegida es {reason}: no es un día hábil. Revísela antes de guardar.
     </p>
   );

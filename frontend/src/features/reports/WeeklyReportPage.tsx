@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { formatCOP, formatDateOnly } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
 
 import { downloadWeeklyReport, useWeeklyReport } from "./api";
+import { Alert, Loading } from "@/shared/ui/Feedback";
 
 /** YYYY-MM-DD of the Monday of the week that contains ``iso``, shifted by ``weeks``. */
 function monday(iso: string, weeks = 0): string {
@@ -22,42 +24,46 @@ export function WeeklyReportPage() {
   const thisWeek = monday(today());
   const [week, setWeek] = useState(thisWeek);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const { data, isPending, isError } = useWeeklyReport(week);
 
   const download = async () => {
     setError(null);
+    setDownloading(true);
     try {
       await downloadWeeklyReport(week);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No fue posible descargar el informe.");
+    } finally {
+      setDownloading(false);
     }
   };
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="page-header">
         <div>
-          <p className="text-sm text-slate-500">Inicio / Informe semanal</p>
-          <h1 className="text-2xl font-semibold">Informe semanal</h1>
+          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Informe semanal</p>
+          <h1 className="page-title">Informe semanal</h1>
           {data && (
-            <p className="text-sm text-slate-600">
+            <p className="page-description">
               Semana del {formatDateOnly(data.first_day)} al {formatDateOnly(data.last_day)}. Se envía por correo a los
               administradores cada lunes a las 7:00 a. m.
             </p>
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setWeek(monday(week, -1))}>← Semana anterior</Button>
-          <Button variant="secondary" disabled={week >= thisWeek} onClick={() => setWeek(monday(week, 1))}>Semana siguiente →</Button>
-          <Button onClick={download}>Descargar PDF</Button>
+          <Button variant="secondary" icon="chevron-left" shortcut="prev-page" onClick={() => setWeek(monday(week, -1))}>Semana anterior</Button>
+          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={week >= thisWeek} onClick={() => setWeek(monday(week, 1))}>Semana siguiente</Button>
+          <Button icon="download" loading={downloading} onClick={download}>Descargar PDF</Button>
         </div>
       </div>
-      {error && <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {error && <Alert tone="danger" className="mb-4">{error}</Alert>}
 
       {isPending ? (
-        <p className="text-sm text-slate-500">Cargando el informe…</p>
+        <Loading>Cargando el informe…</Loading>
       ) : isError || !data ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">No fue posible cargar el informe.</p>
+        <Alert tone="danger">No fue posible cargar el informe.</Alert>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           <Section title="Cotizaciones">
@@ -85,12 +91,12 @@ export function WeeklyReportPage() {
               <p className="text-sm text-slate-500">No se recibieron cotizaciones esta semana.</p>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs tracking-wide text-slate-500 uppercase">
-                  <tr><th className="py-2">Producto</th><th className="py-2 text-right">Cotizaciones</th><th className="py-2 text-right">Unidades</th></tr>
+                <thead className="text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                  <tr><th scope="col" className="py-2">Producto</th><th scope="col" className="py-2 text-right">Cotizaciones</th><th scope="col" className="py-2 text-right">Unidades</th></tr>
                 </thead>
                 <tbody>
                   {data.top_products.map((p) => (
-                    <tr key={p.code} className="border-t border-slate-100">
+                    <tr key={p.code} className="table-row">
                       <td className="py-2">{p.description} <span className="text-xs text-slate-500">{p.code}</span></td>
                       <td className="py-2 text-right">{p.quotations}</td>
                       <td className="py-2 text-right">{p.units.toLocaleString("es-CO")}</td>
@@ -108,8 +114,8 @@ export function WeeklyReportPage() {
 
 function Section({ title, wide = false, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section className={`rounded-lg border border-slate-200 bg-white p-4 ${wide ? "md:col-span-2" : ""}`}>
-      <h2 className="mb-2 text-base font-semibold">{title}</h2>
+    <section className={`card p-4 ${wide ? "md:col-span-2" : ""}`}>
+      <h2 className="mb-2 section-title">{title}</h2>
       {children}
     </section>
   );
@@ -119,7 +125,7 @@ function Metric({ label, value, urgent = false }: { label: string; value: ReactN
   return (
     <div className="flex justify-between border-t border-slate-100 py-1.5 text-sm first:border-t-0">
       <span className="text-slate-600">{label}</span>
-      <span className={`font-medium ${urgent ? "text-red-700" : ""}`}>{value}</span>
+      <span className={`font-medium ${urgent ? "text-danger-700" : ""}`}>{value}</span>
     </div>
   );
 }

@@ -49,7 +49,10 @@ describe("UsersPage: accounts and permissions", () => {
     await user.click(within(form).getByLabelText("Ingresarla manualmente"));
     await user.type(within(form).getByLabelText("Contraseña"), "debil");
     await user.click(within(form).getByRole("button", { name: "Crear cuenta" }));
-    expect(within(form).getByText(/Mínimo 8 caracteres, con al menos una mayúscula/, { selector: "p.text-red-700" })).toBeInTheDocument();
+    // Shown as the field's error (not only as its hint) and read out with the field.
+    const password = within(form).getByLabelText("Contraseña");
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(password).toHaveAccessibleDescription(/Mínimo 8 caracteres, con al menos una mayúscula/);
     expect(sent.created).toBeUndefined();
 
     await user.clear(within(form).getByLabelText("Contraseña"));

@@ -27,11 +27,10 @@ export function CodeInput({
         autoFocus={autoFocus}
         placeholder="000000"
         aria-invalid={Boolean(error)}
-        className={`w-full rounded-md border px-3 py-3 text-center font-mono text-2xl tracking-[0.5em] outline-none focus:ring-2 ${
-          error ? "border-red-400 focus:ring-red-600" : "border-slate-300 focus:ring-slate-500"
-        }`}
+        aria-describedby={`${id}-hint`}
+        className="field py-3! text-center font-mono text-2xl! tracking-[0.5em]"
       />
-      <p className="mt-1 text-xs text-slate-500">
+      <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">
         Seis dígitos de su aplicación autenticadora. Nunca llega por correo ni por mensaje de texto.
       </p>
     </div>

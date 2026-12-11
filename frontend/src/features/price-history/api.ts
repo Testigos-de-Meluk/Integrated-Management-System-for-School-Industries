@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type Paginated } from "@/shared/api/http";
+import type { Tone } from "@/shared/ui/Feedback";
 
 export type ImportStatus = "PROCESSING" | "READY_FOR_REVIEW" | "COMPLETED" | "FAILED";
 export type SampleStatus = "PENDING_REVIEW" | "CONFIRMED" | "DISCARDED";
@@ -13,11 +14,11 @@ export const IMPORT_STATUS_LABELS: Record<ImportStatus, string> = {
   FAILED: "Falló",
 };
 
-export const IMPORT_STATUS_STYLES: Record<ImportStatus, string> = {
-  PROCESSING: "bg-slate-100 text-slate-700",
-  READY_FOR_REVIEW: "bg-amber-50 text-amber-800",
-  COMPLETED: "bg-green-50 text-green-800",
-  FAILED: "bg-red-50 text-red-800",
+export const IMPORT_STATUS_TONES: Record<ImportStatus, Tone> = {
+  PROCESSING: "neutral",
+  READY_FOR_REVIEW: "warning",
+  COMPLETED: "success",
+  FAILED: "danger",
 };
 
 export const SAMPLE_STATUS_LABELS: Record<SampleStatus, string> = {

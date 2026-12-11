@@ -117,6 +117,20 @@ on every request.
 - **Lists** are paginated by the server (`Paginated<T>`: `count`, `page`, `page_size`, `total_pages`,
   `results`; at most 50 per page).
 - **Dates and money** are formatted with `shared/format.ts` (Bogotá time, whole pesos).
+- **Design system:** read [`docs/design-system/README.md`](../docs/design-system/README.md) before
+  building a screen; `npm run dev` and open `/design-system.html` to see every component (development
+  only, not in the build).
+- **Colors and components:** only the design tokens of `src/index.css` (`brand` for primary buttons, `accent` blue for
+  links and navigation, `danger`, `success`,
+  `warning`, `info`, plus `slate` for neutrals), never a raw Tailwind palette; each meaning has one
+  color in every screen and all pairs pass WCAG AA. Build screens with `shared/ui`: `Button`
+  (`loading` while saving), `Modal` (closes with its X, Esc or a click outside; `dismissible={false}`
+  while an action runs), `Alert` and `FieldError` (errors with an icon, linked to the field with
+  `aria-describedby`), `Badge` (statuses: `*_TONES` maps in each `api.ts`), `Loading`, `Icon` and
+  `showToast()` (a short confirmation after an action). Inputs use the `field` class. Animations are
+  short and stop with `prefers-reduced-motion`. Buttons take an `icon` (or `iconEnd` for moving
+  forward); reuse the icon the same action already has elsewhere. List filters and page use
+  `useRememberedState`, so they survive opening a detail and coming back.
 - **Texts:** Spanish for the user (labels, messages, status names such as "Conciliada"), English for
   everything else.
 

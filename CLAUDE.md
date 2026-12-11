@@ -20,7 +20,7 @@ Sources of truth, in order of precedence:
    screens and their permissions, conventions, tests.
 
 Documentation lives in `docs/`: `workshops/` (course deliverables, already corrected), `design-patterns/`,
-`testing/` and `security-audits/` (one file per audit date).
+`design-system/`, `testing/` and `security-audits/` (one file per audit date).
 
 ## Conventions
 
@@ -234,6 +234,23 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   must be the first import of `main.tsx`, or Zod breaks the CSP. New external resources are blocked.
 - **Database connections:** `DB_CONN_MAX_AGE` is 0 by default, because `runserver` leaks persistent connections
   until PostgreSQL has none left. Keep it at 0: the pool of Gunicorn needs it too.
+- **Design system (December 2026; Cristofer):** `docs/design-system/README.md` (tokens, components,
+  icons per action, motion, shortcuts) and the living reference `frontend/design-system.html`
+  (`npm run dev` → `/design-system.html`, development only). Colors only through the tokens of
+  `frontend/src/index.css` (tones of the Workshop 2 mockups: `brand` red `#c52d36` only for primary buttons and the company name; `accent` steel blue `#305c84` for
+  links, menu, tabs, focus and checkboxes; `danger`, `success`, `warning`, `info`, `slate`), never a raw palette;
+  every text pair passes WCAG AA. Build screens with the classes `page-header`/`page-title`/…, `card`,
+  `filter-bar` + `field-label` + `filter-actions`, `field` (inputs, selects and md buttons are all 40 px),
+  `table-wrap`/`table-head`/`table-row`, `tab`, and the `shared/ui` components (`Button` with `icon`,
+  `iconEnd`, `loading`, `shortcut`; `Modal`; `Alert`; `FieldError`; `Badge` with `*_TONES`; `Loading`;
+  `Icon`; `showToast()`). The same action always has the same icon. Filters always have visible labels; text filters use
+  `SuggestInput` + `listSuggestions(path, param, pick)` (live suggestions from the list's own endpoint).
+  List filters, page and tab use `useRememberedState` (forgotten by `endSession()`, never in browser
+  storage). Keyboard shortcuts in `app/shortcuts.ts` (`?`, `/`, `N`, `[`, `]`, `G` + letter); they never
+  fire while typing or with a dialog open. Motion tokens `--ease-out`/`--ease-in` and
+  `--duration-*`; dialogs animate in and out (`@starting-style`), everything stops with
+  `prefers-reduced-motion`. Tables use `<th scope="col">`. A new token or component is added to the
+  guide and to `src/dev/DesignSystemPage.tsx` first.
 - **Forms in dialogs:** create the form component when the dialog opens, with `defaultValues`. Never
   `reset()` it in an effect: it erases what the user types in the first milliseconds.
 - **API errors outside DRF** (unknown URL, id that is not a UUID, unexpected error) are JSON through the
@@ -514,7 +531,7 @@ The first push/PR happens when the user decides (first release with several modu
   covers (Daniel still listed) and BPMN M2_05 / M2_06.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
-  Cristofer); 2 frontend unit/component tests (done, Carlos; 106 tests today, 82.6 %); 3 API:
+  Cristofer); 2 frontend unit/component tests (done, Carlos; 125 tests today, 86.5 %); 3 API:
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
   (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
   Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); 5 load, stress and volume (done,

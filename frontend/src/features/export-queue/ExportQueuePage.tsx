@@ -16,11 +16,16 @@ import {
   type QueueEntry,
   type QueueFilters,
 } from "./api";
+import { Loading } from "@/shared/ui/Feedback";
+import { useRememberedState } from "@/shared/rememberedState";
+import { Icon } from "@/shared/ui/Icon";
+import { listSuggestions } from "@/shared/api/suggestions";
+import { SuggestInput } from "@/shared/ui/SuggestInput";
 
 const PAGE_SIZE = 20;
 const EMPTY: QueueFilters = { created_from: "", created_to: "", customer: "", number: "" };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 const dateTime = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -35,39 +40,41 @@ type Tab = "queue" | "batches";
  * is imported by hand in Odoo (Ventas → Pedidos → Importar registros).
  */
 export function ExportQueuePage() {
-  const [tab, setTab] = useState<Tab>("queue");
-  const tabClass = (value: Tab) =>
-    `-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
-      tab === value ? "border-red-700 text-red-700" : "border-transparent text-slate-600 hover:text-slate-900"
-    }`;
+  const [tab, setTab] = useRememberedState<Tab>("exportQueue.tab", "queue");
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-4">
-        <p className="text-sm text-slate-500">Inicio / Exportación a Odoo</p>
-        <h1 className="text-2xl font-semibold">Exportación a Odoo</h1>
-        <p className="text-sm text-slate-600">
+      <div className="page-header block">
+        <p className="page-eyebrow"><Link to="/">Inicio</Link> / Exportación a Odoo</p>
+        <h1 className="page-title">Exportación a Odoo</h1>
+        <p className="page-description">
           Seleccione las órdenes de trabajo que quiere incluir en el archivo para Odoo; al generarlo quedarán como
           «Registrada en Odoo» y ya no se podrán editar.
         </p>
       </div>
-      <div role="tablist" className="mb-4 flex border-b border-slate-200">
-        <button role="tab" aria-selected={tab === "queue"} className={tabClass("queue")} onClick={() => setTab("queue")}>
+      <div role="tablist" aria-label="Exportación a Odoo" className="mb-5 flex gap-6 border-b border-slate-200">
+        <button type="button" role="tab" id="tab-queue" aria-controls="panel-export" aria-selected={tab === "queue"}
+          className="tab" onClick={() => setTab("queue")}>
+          <Icon name="inbox" />
           Pendientes de exportar
         </button>
-        <button role="tab" aria-selected={tab === "batches"} className={tabClass("batches")} onClick={() => setTab("batches")}>
+        <button type="button" role="tab" id="tab-batches" aria-controls="panel-export" aria-selected={tab === "batches"}
+          className="tab" onClick={() => setTab("batches")}>
+          <Icon name="history" />
           Lotes exportados
         </button>
       </div>
-      {tab === "queue" ? <QueueTab onExported={() => setTab("batches")} /> : <BatchesTab />}
+      <div key={tab} id="panel-export" role="tabpanel" aria-labelledby={`tab-${tab}`} className="animate-enter">
+        {tab === "queue" ? <QueueTab onExported={() => setTab("batches")} /> : <BatchesTab />}
+      </div>
     </div>
   );
 }
 
 function QueueTab({ onExported }: { onExported: () => void }) {
-  const [draft, setDraft] = useState<QueueFilters>(EMPTY);
-  const [filters, setFilters] = useState<QueueFilters>(EMPTY);
-  const [page, setPage] = useState(1);
+  const [draft, setDraft] = useRememberedState<QueueFilters>("exportQueue.draft", EMPTY);
+  const [filters, setFilters] = useRememberedState<QueueFilters>("exportQueue.filters", EMPTY);
+  const [page, setPage] = useRememberedState("exportQueue.page", 1);
   // Kept across pages and filters: the batch is built from several searches (US 2.33).
   const [selected, setSelected] = useState<Map<string, string>>(new Map());
   const { data, isPending, isError, error, isFetching } = useExportQueue(filters, page, PAGE_SIZE);
@@ -131,47 +138,49 @@ function QueueTab({ onExported }: { onExported: () => void }) {
         <div
           role="status"
           className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md p-3 text-sm ${
-            notice.tone === "ok" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-900"
+            notice.tone === "ok" ? "bg-success-50 text-success-800" : "bg-warning-50 text-warning-900"
           }`}
         >
           <span>{notice.text}</span>
-          <Button variant="secondary" onClick={onExported}>Ver lotes exportados</Button>
+          <Button icon="history" variant="secondary" onClick={onExported}>Ver lotes exportados</Button>
         </div>
       )}
 
       <form
         onSubmit={search}
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="filter-bar"
       >
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Generada desde
           <input type="date" className={inputClass} value={draft.created_from}
             onChange={(e) => set("created_from")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Generada hasta
           <input type="date" className={inputClass} value={draft.created_to}
             onChange={(e) => set("created_to")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Cliente
-          <input placeholder="Nombre o NIT" className={inputClass} value={draft.customer}
-            onChange={(e) => set("customer")(e.target.value)} />
+          <SuggestInput source="exportQueue.customer" placeholder="Nombre o NIT" value={draft.customer}
+            suggest={listSuggestions<QueueEntry>("/accounting-export/queue/", "customer", (r) => [r.customer_name, r.customer_tax_id])}
+            onValueChange={(value) => setDraft({ ...draft, customer: value })} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Número de O.T.
-          <input placeholder="OT-…" className={inputClass} value={draft.number}
-            onChange={(e) => set("number")(e.target.value)} />
+          <SuggestInput source="exportQueue.number" placeholder="OT-…" value={draft.number}
+            suggest={listSuggestions<QueueEntry>("/accounting-export/queue/", "number", (r) => r.number)}
+            onValueChange={(value) => setDraft({ ...draft, number: value })} />
         </label>
-        <div className="flex items-end gap-2">
-          <Button type="submit" className="flex-1">Buscar</Button>
-          <Button variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+        <div className="filter-actions">
+          <Button icon="search" type="submit">Buscar</Button>
+          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
       </form>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 card p-3 text-sm">
         <span>
           {selected.size === 0
             ? "Ninguna orden seleccionada."
@@ -179,9 +188,9 @@ function QueueTab({ onExported }: { onExported: () => void }) {
         </span>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (
-            <Button variant="secondary" onClick={() => setSelected(new Map())}>Quitar selección</Button>
+            <Button icon="close" variant="secondary" onClick={() => setSelected(new Map())}>Quitar selección</Button>
           )}
-          <Button disabled={selected.size === 0} onClick={() => setConfirming(true)}>
+          <Button icon="file-spreadsheet" disabled={selected.size === 0} onClick={() => setConfirming(true)}>
             Generar archivo para Odoo
           </Button>
         </div>
@@ -204,24 +213,24 @@ function QueueTab({ onExported }: { onExported: () => void }) {
         </p>
       </ConfirmDialog>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="w-10 px-4 py-3">
+              <th scope="col" className="w-10 px-4 py-3">
                 <input type="checkbox" aria-label="Seleccionar todas las de esta página"
                   checked={allOnPage} onChange={togglePage} disabled={pageEntries.length === 0} />
               </th>
-              <th className="px-4 py-3">Orden de trabajo</th>
-              <th className="px-4 py-3">Generada</th>
-              <th className="px-4 py-3">Cliente</th>
-              <th className="px-4 py-3">Productos</th>
-              <th className="px-4 py-3">Entrega acordada</th>
+              <th scope="col" className="px-4 py-3">Orden de trabajo</th>
+              <th scope="col" className="px-4 py-3">Generada</th>
+              <th scope="col" className="px-4 py-3">Cliente</th>
+              <th scope="col" className="px-4 py-3">Productos</th>
+              <th scope="col" className="px-4 py-3">Entrega acordada</th>
             </tr>
           </thead>
-          <tbody className={isFetching && !isPending ? "opacity-60" : ""}>
+          <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
             {isPending ? (
-              <Message>Cargando la cola de exportación…</Message>
+              <Message><Loading>Cargando la cola de exportación…</Loading></Message>
             ) : isError ? (
               <Message tone="error">
                 {error instanceof ApiError ? error.message : "No fue posible cargar la cola de exportación."}
@@ -234,13 +243,13 @@ function QueueTab({ onExported }: { onExported: () => void }) {
               </Message>
             ) : (
               pageEntries.map((entry) => (
-                <tr key={entry.work_order_id} className="border-t border-slate-100 align-top">
+                <tr key={entry.work_order_id} className="table-row align-top">
                   <td className="px-4 py-3">
                     <input type="checkbox" aria-label={`Seleccionar ${entry.number}`}
                       checked={selected.has(entry.work_order_id)} onChange={() => toggle(entry)} />
                   </td>
                   <td className="px-4 py-3">
-                    <Link to={`/ordenes-trabajo/${entry.work_order_id}`} className="font-mono text-xs text-red-700 hover:underline">
+                    <Link to={`/ordenes-trabajo/${entry.work_order_id}`} className="font-mono text-xs text-accent-700 hover:underline">
                       {entry.number}
                     </Link>
                     <p className="font-mono text-xs text-slate-500">{entry.quotation_number}</p>
@@ -266,9 +275,9 @@ function QueueTab({ onExported }: { onExported: () => void }) {
             {Math.min(data.page * data.page_size, data.count)} de {data.count} órdenes pendientes
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>Página {data.page} de {data.total_pages}</span>
-            <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
               Siguiente
             </Button>
           </div>
@@ -281,7 +290,7 @@ function QueueTab({ onExported }: { onExported: () => void }) {
 function Message({ tone = "info", children }: { tone?: "info" | "error"; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-red-700" : "text-slate-500"}`}>
+      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-danger-700" : "text-slate-500"}`}>
         {children}
       </td>
     </tr>

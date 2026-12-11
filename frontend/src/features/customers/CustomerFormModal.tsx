@@ -16,6 +16,8 @@ import {
   type Customer,
   type CustomerType,
 } from "./api";
+import { Alert } from "@/shared/ui/Feedback";
+import { showToast } from "@/shared/ui/toast";
 
 const REQUIRED = "Este campo es obligatorio.";
 
@@ -87,6 +89,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
     setGeneralError(null);
     try {
       await createCustomer.mutateAsync(values);
+      showToast("Cliente registrado.");
       onDone();
     } catch (error) {
       setGeneralError(applyServerErrors(error, values, setError));
@@ -146,6 +149,7 @@ function EditForm({ customer, onDone }: { customer: Customer; onDone: () => void
     setGeneralError(null);
     try {
       await updateCustomer.mutateAsync({ id: customer.id, ...values });
+      showToast("Cambios del cliente guardados.");
       onDone();
     } catch (error) {
       setGeneralError(applyServerErrors(error, values, setError));
@@ -239,15 +243,15 @@ function Footer({
   return (
     <>
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
+        <Alert tone="danger">
           {error}
-        </p>
+        </Alert>
       )}
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" icon="save" loading={submitting}>
           {submitting ? "Guardando…" : label}
         </Button>
       </div>

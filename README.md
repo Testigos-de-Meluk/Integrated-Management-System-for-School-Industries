@@ -123,6 +123,7 @@ Integrated-Management-System-for-School-Industries/
 ├── .env.example                # Environment variables template (copy to .env)
 ├── docs/
 │   ├── design-patterns/        # Where each design pattern lives in the code (NFR-05-01)
+│   ├── design-system/          # Interface design system (tokens, components, shortcuts)
 │   ├── security-audits/        # Security audit records (one file per audit date)
 │   ├── testing/                # Test plan and results log
 │   └── workshops/              # Course deliverables (Workshop 1 and 2, already corrected)
@@ -171,6 +172,7 @@ Integrated-Management-System-for-School-Industries/
 | Path | Description |
 | --- | --- |
 | [`design-patterns/README.md`](docs/design-patterns/README.md) | Each design pattern (NFR-05-01) with the files and lines where it lives. |
+| [`design-system/README.md`](docs/design-system/README.md) | Design system of the interface: color, typography, sizes, motion, components, icons and keyboard shortcuts. |
 | [`security-audits/`](docs/security-audits/) | Security audit records, one file per audit date (today [`2026-11-26.md`](docs/security-audits/2026-11-26.md)). |
 | [`testing/test-plan.md`](docs/testing/test-plan.md) | Test plan and results log. |
 | [`workshops/`](docs/workshops/) | Course deliverables, described below. |

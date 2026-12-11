@@ -5,6 +5,7 @@ import { SystemStatus } from "@/features/system/SystemStatus";
 import { useDashboard, type Task } from "@/features/reports/api";
 import { hasPermission, useSession } from "@/shared/auth/session";
 import { formatDateOnly } from "@/shared/format";
+import { Alert, Loading } from "@/shared/ui/Feedback";
 
 const dateTime = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
 
@@ -31,16 +32,16 @@ export function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-6">
-        <p className="text-sm text-slate-500">Inicio</p>
-        <h1 className="text-2xl font-semibold">{greeting()}, {firstName}</h1>
-        <p className="text-sm text-slate-600">Estas son las tareas que necesitan su atención hoy.</p>
+      <div className="page-header block">
+        <p className="page-eyebrow"><Link to="/">Inicio</Link></p>
+        <h1 className="page-title">{greeting()}, {firstName}</h1>
+        <p className="page-description">Estas son las tareas que necesitan su atención hoy.</p>
       </div>
 
       {isPending ? (
-        <p className="text-sm text-slate-500">Cargando el tablero…</p>
+        <Loading>Cargando el tablero…</Loading>
       ) : isError || !data ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">No fue posible cargar el tablero.</p>
+        <Alert tone="danger">No fue posible cargar el tablero.</Alert>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -55,8 +56,8 @@ export function HomePage() {
           <Steps data={data} />
 
           <div className="mt-6 grid gap-4 lg:grid-cols-3">
-            <section className="rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2">
-              <h2 className="text-base font-semibold">Lo próximo por resolver</h2>
+            <section className="card p-4 lg:col-span-2">
+              <h2 className="section-title">Lo próximo por resolver</h2>
               <p className="mb-3 text-xs text-slate-500">Las tareas más antiguas primero.</p>
               {data.next_tasks.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-500">No hay tareas pendientes. ¡Todo al día!</p>
@@ -67,14 +68,14 @@ export function HomePage() {
                     return (
                       <li key={`${task.kind}-${task.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         <div>
-                          <p className={text.urgent ? "font-medium text-red-700" : "font-medium"}>
+                          <p className={text.urgent ? "font-medium text-danger-700" : "font-medium"}>
                             {text.label} <span className="font-mono text-xs">{task.reference}</span>
                           </p>
                           <p className="text-xs text-slate-500">
                             {task.detail} · {task.kind === "OVERDUE_WORK_ORDER" ? "entrega acordada" : "desde"} {formatDateOnly(task.since)}
                           </p>
                         </div>
-                        <Link to={text.link(task)} className="text-sm text-red-700 hover:underline">{text.action} →</Link>
+                        <Link to={text.link(task)} className="text-sm text-accent-700 hover:underline">{text.action} →</Link>
                       </li>
                     );
                   })}
@@ -83,8 +84,8 @@ export function HomePage() {
             </section>
 
             {data.week && (
-              <section className="rounded-lg border border-slate-200 bg-white p-4">
-                <h2 className="text-base font-semibold">Reporte de la semana</h2>
+              <section className="card p-4">
+                <h2 className="section-title">Reporte de la semana</h2>
                 <p className="text-xs text-slate-500">
                   {formatDateOnly(data.week.first_day)} – {formatDateOnly(data.week.last_day)} · Cotizaciones
                 </p>
@@ -100,8 +101,8 @@ export function HomePage() {
           </div>
 
           {data.activity && (
-            <section className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-              <h2 className="mb-2 text-base font-semibold">Actividad reciente</h2>
+            <section className="mt-4 card p-4">
+              <h2 className="mb-2 section-title">Actividad reciente</h2>
               <ul className="space-y-1 text-sm">
                 {data.activity.map((item) => (
                   <li key={item.id}>
@@ -111,7 +112,7 @@ export function HomePage() {
                   </li>
                 ))}
               </ul>
-              <Link to="/bitacora" className="mt-2 inline-block text-sm text-red-700 hover:underline">Consultar bitácora →</Link>
+              <Link to="/bitacora" className="mt-2 inline-block text-sm text-accent-700 hover:underline">Consultar bitácora →</Link>
             </section>
           )}
         </>
@@ -129,9 +130,9 @@ export function HomePage() {
 function Card({ value, label, to, urgent = false }: { value: number | null; label: string; to: string; urgent?: boolean }) {
   if (value === null) return null;
   return (
-    <Link to={to} className={`rounded-lg border bg-white p-4 hover:bg-slate-50 ${urgent && value > 0 ? "border-red-300" : "border-slate-200"}`}>
+    <Link to={to} className={`rounded-lg border bg-white p-4 hover:bg-slate-50 ${urgent && value > 0 ? "border-danger-300" : "border-slate-200"}`}>
       <p className="text-xs text-slate-500">{label}</p>
-      <p className={`mt-1 text-3xl font-semibold ${urgent && value > 0 ? "text-red-700" : ""}`}>{value}</p>
+      <p className={`mt-1 text-3xl font-semibold ${urgent && value > 0 ? "text-danger-700" : ""}`}>{value}</p>
     </Link>
   );
 }
@@ -140,9 +141,9 @@ function BackupCard({ backup }: { backup: NonNullable<ReturnType<typeof useDashb
   if (!backup) return null;
   const bad = backup.corrupted > 0 || backup.latest_integrity === "CORRUPTED" || !backup.latest_created_at;
   return (
-    <Link to="/respaldos" className={`rounded-lg border bg-white p-4 hover:bg-slate-50 ${bad ? "border-red-300" : "border-slate-200"}`}>
+    <Link to="/respaldos" className={`rounded-lg border bg-white p-4 hover:bg-slate-50 ${bad ? "border-danger-300" : "border-slate-200"}`}>
       <p className="text-xs text-slate-500">Último respaldo</p>
-      <p className={`mt-1 text-sm font-medium ${bad ? "text-red-700" : ""}`}>
+      <p className={`mt-1 text-sm font-medium ${bad ? "text-danger-700" : ""}`}>
         {backup.latest_created_at ? dateTime.format(new Date(backup.latest_created_at)) : "Todavía no hay respaldos"}
       </p>
       <p className="text-xs text-slate-500">
@@ -163,8 +164,8 @@ function Steps({ data }: { data: NonNullable<ReturnType<typeof useDashboard>["da
   const visible = steps.filter((s) => s.value !== null);
   if (visible.length === 0) return null;
   return (
-    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-3 text-base font-semibold">El proceso, paso a paso</h2>
+    <section className="mt-6 card p-4">
+      <h2 className="mb-3 section-title">El proceso, paso a paso</h2>
       <ol className="grid gap-2 sm:grid-cols-5">
         {steps.map((step, index) => (
           <li key={step.label}>

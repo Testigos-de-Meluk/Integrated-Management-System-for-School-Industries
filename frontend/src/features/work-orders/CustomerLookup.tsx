@@ -6,7 +6,7 @@ import { api, ApiError } from "@/shared/api/http";
 import { Button } from "@/shared/ui/Button";
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 
 export type ChosenCustomer = { id: string; tax_id: string; name: string };
 
@@ -43,7 +43,7 @@ export function CustomerLookup({
           <p className="font-medium">{chosen.name}</p>
           <p className="text-xs text-slate-500">{chosen.tax_id}</p>
         </div>
-        <Button variant="link" onClick={() => onChoose(null)}>
+        <Button icon="refresh" variant="link" onClick={() => onChoose(null)}>
           Cambiar cliente
         </Button>
       </div>
@@ -66,7 +66,7 @@ export function CustomerLookup({
             }
           }}
         />
-        <Button variant="secondary" disabled={!taxId.trim()} onClick={search}>
+        <Button icon="search" variant="secondary" disabled={!taxId.trim()} onClick={search}>
           Buscar
         </Button>
       </div>
@@ -80,6 +80,7 @@ export function CustomerLookup({
             </p>
           </div>
           <Button
+            icon="check"
             disabled={!found.is_active}
             onClick={() => onChoose({ id: found.id, tax_id: found.tax_id, name: found.name })}
           >
@@ -88,13 +89,13 @@ export function CustomerLookup({
         </div>
       )}
       {message && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-danger-700">
           {message}
         </p>
       )}
       <p className="text-xs text-slate-500">
         ¿No está registrado?{" "}
-        <button type="button" className="text-red-700 hover:underline" onClick={() => setRegistering(true)}>
+        <button type="button" className="text-accent-700 hover:underline" onClick={() => setRegistering(true)}>
           Registrar cliente
         </button>{" "}
         y luego búsquelo por su NIT o documento.

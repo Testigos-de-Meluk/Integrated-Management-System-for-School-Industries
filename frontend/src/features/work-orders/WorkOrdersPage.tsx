@@ -14,13 +14,19 @@ import {
   useGenerateWorkOrder,
   useWorkOrders,
   WORK_ORDER_STATUS_LABELS,
-  WORK_ORDER_STATUS_STYLES,
+  WORK_ORDER_STATUS_TONES,
   type AvailableQuotation,
   type WorkOrderFilters,
   type WorkOrderStatus,
   type WorkOrderSummary,
 } from "./api";
 import { CustomerLookup, type ChosenCustomer } from "./CustomerLookup";
+import { Alert, Badge, Loading } from "@/shared/ui/Feedback";
+import { Icon } from "@/shared/ui/Icon";
+import { showToast } from "@/shared/ui/toast";
+import { useRememberedState } from "@/shared/rememberedState";
+import { listSuggestions } from "@/shared/api/suggestions";
+import { SuggestInput } from "@/shared/ui/SuggestInput";
 
 const PAGE_SIZE = 20;
 const EMPTY: WorkOrderFilters = {
@@ -33,13 +39,13 @@ const EMPTY: WorkOrderFilters = {
   status: "",
 };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 
 /** Work orders (US 2.35, US 2.36) and "Generar O.T." from approved quotations (US 2.37). */
 export function WorkOrdersPage() {
-  const [draft, setDraft] = useState<WorkOrderFilters>(EMPTY);
-  const [filters, setFilters] = useState<WorkOrderFilters>(EMPTY);
-  const [page, setPage] = useState(1);
+  const [draft, setDraft] = useRememberedState<WorkOrderFilters>("workOrders.draft", EMPTY);
+  const [filters, setFilters] = useRememberedState<WorkOrderFilters>("workOrders.filters", EMPTY);
+  const [page, setPage] = useRememberedState("workOrders.page", 1);
   const [generating, setGenerating] = useState(false);
   const { data, isPending, isError, error, isFetching } = useWorkOrders(filters, page, PAGE_SIZE);
 
@@ -53,52 +59,56 @@ export function WorkOrdersPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="page-header">
         <div>
-          <p className="text-sm text-slate-500">Inicio / Órdenes de trabajo</p>
-          <h1 className="text-2xl font-semibold">Órdenes de trabajo</h1>
-          <p className="text-sm text-slate-600">
+          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Órdenes de trabajo</p>
+          <h1 className="page-title">Órdenes de trabajo</h1>
+          <p className="page-description">
             Se generan a partir de cotizaciones aprobadas. Solo las órdenes Pendientes se pueden editar.
           </p>
         </div>
-        <Button onClick={() => setGenerating(true)}>Generar O.T.</Button>
+        <Button shortcut="new" icon="file-plus" onClick={() => setGenerating(true)}>Generar O.T.</Button>
       </div>
 
       <form
         onSubmit={search}
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="filter-bar"
       >
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Número de O.T.
-          <input placeholder="OT-…" className={inputClass} value={draft.number}
-            onChange={(e) => set("number")(e.target.value)} />
+          <SuggestInput source="workOrders.number" placeholder="OT-…" value={draft.number}
+            suggest={listSuggestions<WorkOrderSummary>("/work-orders/", "number", (r) => r.number)}
+            onValueChange={(value) => setDraft({ ...draft, number: value })} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Cotización de origen
-          <input placeholder="COT-…" className={inputClass} value={draft.quotation_number}
-            onChange={(e) => set("quotation_number")(e.target.value)} />
+          <SuggestInput source="workOrders.quotation" placeholder="COT-…" value={draft.quotation_number}
+            suggest={listSuggestions<WorkOrderSummary>("/work-orders/", "quotation_number", (r) => r.quotation_number)}
+            onValueChange={(value) => setDraft({ ...draft, quotation_number: value })} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Cliente
-          <input placeholder="Nombre o NIT" className={inputClass} value={draft.customer}
-            onChange={(e) => set("customer")(e.target.value)} />
+          <SuggestInput source="workOrders.customer" placeholder="Nombre o NIT" value={draft.customer}
+            suggest={listSuggestions<WorkOrderSummary>("/work-orders/", "customer", (r) => [r.customer_name, r.customer_tax_id])}
+            onValueChange={(value) => setDraft({ ...draft, customer: value })} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Producto
-          <input placeholder="Código o descripción" className={inputClass} value={draft.product}
-            onChange={(e) => set("product")(e.target.value)} />
+          <SuggestInput source="catalog.name" placeholder="Código o descripción" value={draft.product}
+            suggest={listSuggestions<{ name: string; code: string }>("/products/", "name", (r) => r.name)}
+            onValueChange={(value) => setDraft({ ...draft, product: value })} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Entrega acordada desde
           <input type="date" className={inputClass} value={draft.agreed_from}
             onChange={(e) => set("agreed_from")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Entrega acordada hasta
           <input type="date" className={inputClass} value={draft.agreed_to}
             onChange={(e) => set("agreed_to")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Estado
           <select className={inputClass} value={draft.status}
             onChange={(e) => set("status")(e.target.value as WorkOrderStatus | "")}>
@@ -108,29 +118,29 @@ export function WorkOrdersPage() {
             ))}
           </select>
         </label>
-        <div className="flex items-end gap-2">
-          <Button type="submit" className="flex-1">Buscar</Button>
-          <Button variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+        <div className="filter-actions">
+          <Button icon="search" type="submit">Buscar</Button>
+          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Número</th>
-              <th className="px-4 py-3">Cliente</th>
-              <th className="px-4 py-3">Productos</th>
-              <th className="px-4 py-3">Entrega acordada</th>
-              <th className="px-4 py-3">Estado</th>
-              <th className="px-4 py-3 text-right">Acción</th>
+              <th scope="col" className="px-4 py-3">Número</th>
+              <th scope="col" className="px-4 py-3">Cliente</th>
+              <th scope="col" className="px-4 py-3">Productos</th>
+              <th scope="col" className="px-4 py-3">Entrega acordada</th>
+              <th scope="col" className="px-4 py-3">Estado</th>
+              <th scope="col" className="px-4 py-3 text-right">Acción</th>
             </tr>
           </thead>
-          <tbody className={isFetching && !isPending ? "opacity-60" : ""}>
+          <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
             {isPending ? (
-              <Message>Cargando órdenes de trabajo…</Message>
+              <Message><Loading>Cargando órdenes de trabajo…</Loading></Message>
             ) : isError ? (
               <Message tone="error">
                 {error instanceof ApiError ? error.message : "No fue posible cargar las órdenes de trabajo."}
@@ -155,9 +165,9 @@ export function WorkOrdersPage() {
             {Math.min(data.page * data.page_size, data.count)} de {data.count} órdenes
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>Página {data.page} de {data.total_pages}</span>
-            <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
               Siguiente
             </Button>
           </div>
@@ -171,7 +181,7 @@ export function WorkOrdersPage() {
 
 function Row({ order }: { order: WorkOrderSummary }) {
   return (
-    <tr className="border-t border-slate-100 align-top">
+    <tr className="table-row align-top">
       <td className="px-4 py-3">
         <p className="font-mono text-xs">{order.number}</p>
         <p className="font-mono text-xs text-slate-500">{order.quotation_number}</p>
@@ -183,12 +193,13 @@ function Row({ order }: { order: WorkOrderSummary }) {
       <td className="px-4 py-3 text-slate-700">{itemsText(order.items)}</td>
       <td className="px-4 py-3 whitespace-nowrap">{formatDateOnly(order.agreed_delivery_date)}</td>
       <td className="px-4 py-3">
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${WORK_ORDER_STATUS_STYLES[order.status]}`}>
+        <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>
           {WORK_ORDER_STATUS_LABELS[order.status]}
-        </span>
+        </Badge>
       </td>
       <td className="px-4 py-3 text-right">
-        <Link to={`/ordenes-trabajo/${order.id}`} className="text-sm font-medium text-red-700 hover:underline">
+        <Link to={`/ordenes-trabajo/${order.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
+          <Icon name={order.status === "PENDING" ? "pencil" : "eye"} />
           {order.status === "PENDING" ? "Ver o editar" : "Ver"}
         </Link>
       </td>
@@ -199,7 +210,7 @@ function Row({ order }: { order: WorkOrderSummary }) {
 function Message({ tone = "info", children }: { tone?: "info" | "error"; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-red-700" : "text-slate-500"}`}>
+      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-danger-700" : "text-slate-500"}`}>
         {children}
       </td>
     </tr>
@@ -221,7 +232,7 @@ function GenerateDialog({ open, onClose }: { open: boolean; onClose: () => void 
   };
 
   return (
-    <Modal open={open} title="Generar orden de trabajo" onClose={close}>
+    <Modal open={open} title="Generar orden de trabajo" onClose={close} size="lg">
       {selected ? (
         <ConfirmGeneration quotation={selected} onBack={() => setSelected(null)} onDone={close} />
       ) : (
@@ -231,9 +242,9 @@ function GenerateDialog({ open, onClose }: { open: boolean; onClose: () => void 
             className={inputClass} value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           {isPending ? (
-            <p className="text-slate-500">Cargando cotizaciones…</p>
+            <Loading>Cargando cotizaciones…</Loading>
           ) : isError ? (
-            <p className="text-red-700">No fue posible cargar las cotizaciones aprobadas.</p>
+            <p className="text-danger-700">No fue posible cargar las cotizaciones aprobadas.</p>
           ) : data.results.length === 0 ? (
             <p className="rounded-md bg-slate-50 p-3 text-slate-600">
               {search.trim()
@@ -245,12 +256,15 @@ function GenerateDialog({ open, onClose }: { open: boolean; onClose: () => void 
               {data.results.map((quotation) => (
                 <li key={quotation.id}>
                   <button type="button" onClick={() => setSelected(quotation)}
-                    className="w-full px-3 py-2 text-left hover:bg-slate-50">
+                    className="group flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-accent-50/60">
+                    <span className="min-w-0 flex-1">
                     <span className="font-mono text-xs">{quotation.number}</span>
                     <span className="block font-medium">
                       {quotation.customer_name || quotation.requester_institution || quotation.requester_name}
                     </span>
-                    <span className="block text-xs text-slate-500">{itemsText(quotation.items)}</span>
+                    <span className="block text-xs text-slate-600">{itemsText(quotation.items)}</span>
+                    </span>
+                    <Icon name="arrow-right" className="text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-700" />
                   </button>
                 </li>
               ))}
@@ -258,13 +272,16 @@ function GenerateDialog({ open, onClose }: { open: boolean; onClose: () => void 
           )}
           {data && data.total_pages > 1 && (
             <div className="flex items-center justify-end gap-2 text-xs text-slate-600">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
               <span>Página {data.page} de {data.total_pages}</span>
-              <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+              <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
                 Siguiente
               </Button>
             </div>
           )}
+          <div className="flex justify-end border-t border-slate-200 pt-3">
+            <Button variant="secondary" onClick={close}>Cancelar</Button>
+          </div>
         </div>
       )}
     </Modal>
@@ -298,6 +315,7 @@ function ConfirmGeneration({
         customer_id: needsCustomer ? (customer?.id ?? null) : null,
         agreed_delivery_date: agreed || null,
       });
+      showToast(`Orden de trabajo ${order.number} generada. Quedó en la cola de exportación a Odoo.`);
       onDone();
       navigate(`/ordenes-trabajo/${order.id}`);
     } catch (err) {
@@ -335,7 +353,7 @@ function ConfirmGeneration({
             <CustomerLookup chosen={customer} onChoose={setCustomer} />
           </>
         ) : (
-          <p className={inactiveCustomer ? "text-red-700" : ""}>
+          <p className={inactiveCustomer ? "text-danger-700" : ""}>
             {quotation.customer_name}
             {inactiveCustomer && " · Inactivo: reactívelo en Clientes para generar la orden."}
           </p>
@@ -356,11 +374,12 @@ function ConfirmGeneration({
         </span>
       </label>
 
-      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">{error}</p>}
+      {error && <Alert tone="danger">{error}</Alert>}
       <div className="flex justify-between gap-2">
-        <Button variant="secondary" onClick={onBack}>Volver</Button>
-        <Button
-          disabled={generate.isPending || !agreed || (needsCustomer && !customer) || inactiveCustomer}
+        <Button icon="arrow-left" variant="secondary" onClick={onBack}>Volver</Button>
+        <Button icon="file-plus"
+          loading={generate.isPending}
+          disabled={!agreed || (needsCustomer && !customer) || inactiveCustomer}
           onClick={submit}
         >
           {generate.isPending ? "Generando…" : "Generar O.T."}

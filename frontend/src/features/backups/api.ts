@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, downloadFile, type Paginated } from "@/shared/api/http";
+import type { Tone } from "@/shared/ui/Feedback";
 
 export type BackupType = "DAILY" | "WEEKLY" | "MONTHLY";
 export type IntegrityStatus = "VALID" | "CORRUPTED" | "NOT_VERIFIED";
@@ -18,10 +19,10 @@ export const INTEGRITY_LABELS: Record<IntegrityStatus, string> = {
   NOT_VERIFIED: "Sin verificar",
 };
 
-export const INTEGRITY_STYLES: Record<IntegrityStatus, string> = {
-  VALID: "bg-green-50 text-green-800",
-  CORRUPTED: "bg-red-50 text-red-800",
-  NOT_VERIFIED: "bg-slate-100 text-slate-600",
+export const INTEGRITY_TONES: Record<IntegrityStatus, Tone> = {
+  VALID: "success",
+  CORRUPTED: "danger",
+  NOT_VERIFIED: "neutral",
 };
 
 export type Backup = {

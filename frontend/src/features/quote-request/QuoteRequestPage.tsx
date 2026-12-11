@@ -19,6 +19,8 @@ import {
   type PreliminaryQuotation,
   type Proposal,
 } from "./api";
+import { Alert, Loading } from "@/shared/ui/Feedback";
+import { usePageTitle } from "@/shared/usePageTitle";
 
 type Selection = Map<string, { product: CatalogItem; quantity: number }>;
 
@@ -27,6 +29,7 @@ const STEPS = ["Datos", "Productos", "Resumen"];
 /** Public portal: preliminary quotation in three guided steps (FR-02-05, US 2.7 … US 2.10). */
 export function QuoteRequestPage() {
   const [step, setStep] = useState(0);
+  usePageTitle("Solicitar cotización · Industrias Escolares");
   const [contact, setContact] = useState<ContactData | null>(null);
   const [selection, setSelection] = useState<Selection>(new Map());
   const [quotation, setQuotation] = useState<PreliminaryQuotation | null>(null);
@@ -42,7 +45,7 @@ export function QuoteRequestPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4">
           <div>
-            <p className="text-lg font-bold text-red-700">Industrias Escolares</p>
+            <p className="text-lg font-bold text-brand-700">Industrias Escolares</p>
             <p className="text-xs text-slate-500">Fabricación de mobiliario escolar</p>
           </div>
           <div className="text-right">
@@ -53,15 +56,15 @@ export function QuoteRequestPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <ol className="mb-6 grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+        <ol className="mb-6 grid grid-cols-3 gap-2 card p-3 text-sm">
           {STEPS.map((label, index) => (
             <li key={label} className="flex items-center gap-2">
               <span
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                   index < step
-                    ? "bg-green-100 text-green-800"
+                    ? "bg-success-100 text-success-800"
                     : index === step
-                      ? "bg-red-700 text-white"
+                      ? "bg-accent-700 text-white"
                       : "bg-slate-100 text-slate-500"
                 }`}
               >
@@ -142,10 +145,10 @@ function ContactStep({ initial, onNext }: { initial: ContactData | null; onNext:
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <form onSubmit={handleSubmit(onNext)} noValidate className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 lg:col-span-2">
+      <form onSubmit={handleSubmit(onNext)} noValidate className="space-y-4 card p-6 lg:col-span-2">
         <div>
-          <h1 className="text-2xl font-semibold">Empecemos por conocerte</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="page-title">Empecemos por conocerte</h1>
+          <p className="page-description">
             Cuéntanos quién solicita la cotización. Después podrás elegir los productos y las cantidades.
           </p>
         </div>
@@ -165,20 +168,20 @@ function ContactStep({ initial, onNext }: { initial: ContactData | null; onNext:
             conforme a la Ley 1581 de 2012.
           </span>
         </label>
-        {errors.data_consent && <p className="text-xs text-red-700">{errors.data_consent.message}</p>}
-        <Button type="submit">Continuar a productos</Button>
+        {errors.data_consent && <p className="text-xs text-danger-700">{errors.data_consent.message}</p>}
+        <Button iconEnd="arrow-right" type="submit">Continuar a productos</Button>
       </form>
 
-      <aside className="h-fit rounded-lg border border-slate-200 bg-white p-6 text-sm">
+      <aside className="h-fit card p-6 text-sm">
         <p className="text-lg font-medium">Hola, soy tu asistente</p>
         <p className="mt-2 text-slate-600">
           Te ayudo a preparar tu solicitud sin crear una cuenta. Primero tus datos; luego eliges el
           mobiliario y revisas el resumen antes de enviarlo.
         </p>
-        <p className="mt-4 rounded-md bg-amber-50 p-3 text-amber-900">
+        <Alert tone="warning" role="none" className="mt-4">
           La cotización preliminar es un rango estimado: la administradora revisará tu solicitud y
           confirmará precios, condiciones y fecha de despacho.
-        </p>
+        </Alert>
       </aside>
     </div>
   );
@@ -245,8 +248,8 @@ function ProductsStep({
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="space-y-4 lg:col-span-2">
         <div>
-          <h1 className="text-2xl font-semibold">Elige el mobiliario para tu institución</h1>
-          <p className="text-sm text-slate-600">Productos disponibles. Indica la cantidad de cada uno.</p>
+          <h1 className="page-title">Elige el mobiliario para tu institución</h1>
+          <p className="page-description">Productos disponibles. Indica la cantidad de cada uno.</p>
         </div>
         {options.data?.free_text_enabled && <FreeTextAssistant onAdd={addProposed} />}
         <input
@@ -257,10 +260,10 @@ function ProductsStep({
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="field"
         />
         {catalog.isPending ? (
-          <p className="text-sm text-slate-500">Cargando productos…</p>
+          <Loading>Cargando productos…</Loading>
         ) : !catalog.data || catalog.data.results.length === 0 ? (
           <p className="text-sm text-slate-500">No encontramos productos con esa búsqueda.</p>
         ) : (
@@ -277,18 +280,18 @@ function ProductsStep({
         )}
         {catalog.data && catalog.data.total_pages > 1 && (
           <div className="flex items-center justify-end gap-2 text-sm">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>Página {catalog.data.page} de {catalog.data.total_pages}</span>
-            <Button variant="secondary" disabled={page >= catalog.data.total_pages} onClick={() => setPage(page + 1)}>
+            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= catalog.data.total_pages} onClick={() => setPage(page + 1)}>
               Siguiente
             </Button>
           </div>
         )}
-        <Button variant="secondary" onClick={onBack}>← Regresar a mis datos</Button>
+        <Button icon="arrow-left" variant="secondary" onClick={onBack}>Regresar a mis datos</Button>
       </section>
 
-      <aside className="h-fit space-y-4 rounded-lg border border-slate-200 bg-white p-5 text-sm lg:sticky lg:top-4">
-        <h2 className="text-lg font-medium">Tu selección</h2>
+      <aside className="h-fit space-y-4 card p-5 text-sm lg:sticky lg:top-4">
+        <h2 className="section-title">Tu selección</h2>
         {selection.size === 0 ? (
           <p className="text-slate-500">Aún no has agregado productos.</p>
         ) : (
@@ -305,7 +308,7 @@ function ProductsStep({
                       {line?.price_source === "AI" && " · estimado con IA"}
                     </span>
                   </span>
-                  <button type="button" className="text-xs text-red-700 hover:underline" onClick={() => setQuantity(product, 0)}>
+                  <button type="button" className="text-xs text-accent-700 hover:underline" onClick={() => setQuantity(product, 0)}>
                     Quitar
                   </button>
                 </li>
@@ -320,7 +323,7 @@ function ProductsStep({
               {formatRange(estimate.data.total_min, estimate.data.total_max, "Por confirmar")}
             </p>
             {estimate.data.unpriced_items > 0 && (
-              <p className="mt-1 text-xs text-amber-800">
+              <p className="mt-1 text-xs text-warning-800">
                 {estimate.data.unpriced_items} producto(s) con precio por confirmar.
               </p>
             )}
@@ -331,8 +334,8 @@ function ProductsStep({
             )}
           </div>
         )}
-        {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">{error}</p>}
-        <Button className="w-full" disabled={selection.size === 0 || submitting} onClick={submit}>
+        {error && <Alert tone="danger">{error}</Alert>}
+        <Button iconEnd="arrow-right" className="w-full" disabled={selection.size === 0 || submitting} onClick={submit}>
           {submitting ? "Preparando…" : "Revisar resumen"}
         </Button>
         <p className="text-xs text-slate-500">Preliminar sujeta a aprobación.</p>
@@ -398,7 +401,7 @@ function FreeTextAssistant({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/50 p-4">
+    <div className="space-y-3 rounded-lg border border-info-200 bg-info-50/50 p-4">
       <div>
         <label htmlFor="needs" className="font-medium">¿Prefieres contarnos qué necesitas? (opcional)</label>
         <p className="text-xs text-slate-600">
@@ -413,15 +416,15 @@ function FreeTextAssistant({
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Por ejemplo: sillas y mesas para 3 salones de primaria de 35 estudiantes y un tablero por salón"
-        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+        className="field"
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" disabled={text.trim().length < 10 || loading} onClick={propose}>
+        <Button icon="sparkles" variant="secondary" disabled={text.trim().length < 10 || loading} onClick={propose}>
           {loading ? "Analizando…" : "Proponer productos"}
         </Button>
         <span className="text-xs text-slate-500">{text.length}/1000</span>
       </div>
-      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {error && <Alert tone="danger">{error}</Alert>}
       {proposal && (
         <div className="space-y-3 rounded-md border border-slate-200 bg-white p-3 text-sm">
           {proposal.items.length === 0 ? (
@@ -449,7 +452,7 @@ function FreeTextAssistant({
                         disabled={!selected}
                         value={chosen[item.product_id] ?? ""}
                         onChange={(e) => setChosen({ ...chosen, [item.product_id]: e.target.value.replace(/\D/g, "") })}
-                        className="w-24 rounded-md border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-100"
+                        className="field w-24"
                       />
                     </li>
                   );
@@ -458,17 +461,17 @@ function FreeTextAssistant({
             </>
           )}
           {proposal.unavailable.length > 0 && (
-            <p className="text-xs text-amber-800">
+            <p className="text-xs text-warning-800">
               No disponibles en el catálogo: {proposal.unavailable.join(", ")}.
             </p>
           )}
           <div className="flex gap-2">
             {proposal.items.length > 0 && (
-              <Button disabled={Object.keys(chosen).length === 0} onClick={confirm}>
+              <Button icon="plus" disabled={Object.keys(chosen).length === 0} onClick={confirm}>
                 Agregar a mi selección
               </Button>
             )}
-            <Button variant="secondary" onClick={() => setProposal(null)}>Descartar</Button>
+            <Button icon="x-circle" variant="secondary" onClick={() => setProposal(null)}>Descartar</Button>
           </div>
         </div>
       )}
@@ -490,24 +493,24 @@ function ProductCard({
   const valid = /^\d+$/.test(draft) && Number(draft) > 0 && Number(draft) <= 100000;
 
   return (
-    <li className={`rounded-lg border bg-white p-4 ${added ? "border-red-300" : "border-slate-200"}`}>
+    <li className={`rounded-lg border bg-white p-4 ${added ? "border-accent-300" : "border-slate-200"}`}>
       <p className="font-medium">{product.name}</p>
       <p className="text-xs text-slate-500">{product.code} · {product.unit_of_measure}</p>
       <div className="mt-3 flex items-end gap-2">
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Cantidad
           <input
             inputMode="numeric"
             value={draft}
             onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
-            className="mt-1 block w-24 rounded-md border border-slate-300 px-2 py-1 text-sm"
+            className="field mt-1 w-24"
           />
         </label>
-        <Button variant={added ? "secondary" : "primary"} disabled={!valid} onClick={() => onQuantity(Number(draft))}>
+        <Button variant={added ? "secondary" : "primary"} icon={added ? "refresh" : "plus"} disabled={!valid} onClick={() => onQuantity(Number(draft))}>
           {added ? "Actualizar" : "Agregar"}
         </Button>
       </div>
-      {!valid && <p className="mt-1 text-xs text-red-700">Ingrese una cantidad entre 1 y 100.000.</p>}
+      {!valid && <p className="mt-1 text-xs text-danger-700">Ingrese una cantidad entre 1 y 100.000.</p>}
     </li>
   );
 }
@@ -549,29 +552,29 @@ function SummaryStep({ quotation, onRestart }: { quotation: PreliminaryQuotation
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Tu cotización preliminar está lista</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="page-title">Tu cotización preliminar está lista</h1>
+        <p className="page-description">
           {quotation.number} · Solicitud de {quotation.requester_name}
         </p>
       </div>
-      <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+      <Alert tone="warning" role="none">
         <strong>Preliminar sujeta a aprobación.</strong> La administradora revisará tu solicitud. Los
         precios, las condiciones y la fecha de despacho se confirman en la cotización formal.
-      </p>
+      </Alert>
 
-      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <section className="table-wrap">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Código / producto</th>
-              <th className="px-4 py-3">Cantidad</th>
-              <th className="px-4 py-3">Precio unitario</th>
-              <th className="px-4 py-3 text-right">Subtotal</th>
+              <th scope="col" className="px-4 py-3">Código / producto</th>
+              <th scope="col" className="px-4 py-3">Cantidad</th>
+              <th scope="col" className="px-4 py-3">Precio unitario</th>
+              <th scope="col" className="px-4 py-3 text-right">Subtotal</th>
             </tr>
           </thead>
           <tbody>
             {quotation.items.map((item) => (
-              <tr key={item.product_id} className="border-t border-slate-100">
+              <tr key={item.product_id} className="table-row">
                 <td className="px-4 py-3">
                   <span className="font-mono text-xs">{item.product_code}</span> · {item.description}
                 </td>
@@ -604,31 +607,31 @@ function SummaryStep({ quotation, onRestart }: { quotation: PreliminaryQuotation
         <Info label="Vigencia de la cotización">Hasta el {formatDateOnly(quotation.valid_until)}</Info>
       </div>
 
-      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-medium">Conserva tu cotización</h2>
+      <section className="space-y-3 card p-5">
+        <h2 className="section-title">Conserva tu cotización</h2>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={downloadPdf} disabled={downloading}>
+          <Button icon="download" variant="primary" onClick={downloadPdf} disabled={downloading}>
             {downloading ? "Generando…" : "Descargar PDF preliminar"}
           </Button>
-          <Button variant="secondary" onClick={sendEmail} disabled={sending}>
+          <Button icon="mail" variant="secondary" onClick={sendEmail} disabled={sending}>
             {sending ? "Enviando…" : "Recibir por correo"}
           </Button>
         </div>
-        {sentTo && <p className="text-sm text-green-800">Enviamos la cotización a {sentTo}.</p>}
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {sentTo && <p className="text-sm text-success-800">Enviamos la cotización a {sentTo}.</p>}
+        {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
         <p className="text-xs text-slate-500">
           No necesitas una cuenta. Usa {quotation.number} como referencia al contactarnos.
         </p>
       </section>
 
-      <Button variant="secondary" onClick={onRestart}>Hacer otra solicitud</Button>
+      <Button icon="plus" variant="secondary" onClick={onRestart}>Hacer otra solicitud</Button>
     </div>
   );
 }
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+    <div className="card p-4 text-sm">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-1 font-medium">{children}</p>
     </div>

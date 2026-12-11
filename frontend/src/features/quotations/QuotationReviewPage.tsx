@@ -13,7 +13,7 @@ import { NonBusinessDayWarning } from "@/shared/calendar/businessDays";
 import {
   downloadQuotationPdf,
   QUOTATION_STATUS_LABELS,
-  QUOTATION_STATUS_STYLES,
+  QUOTATION_STATUS_TONES,
   useApproveQuotation,
   useLinkCustomer,
   useModifyQuotation,
@@ -21,9 +21,11 @@ import {
   useRejectQuotation,
   type QuotationDetail,
 } from "./api";
+import { Badge, Loading } from "@/shared/ui/Feedback";
+import { Icon } from "@/shared/ui/Icon";
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500 disabled:bg-slate-100";
+  "field";
 const dateTime = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "long",
   timeStyle: "short",
@@ -73,14 +75,15 @@ export function QuotationReviewPage() {
   // Bumped after every saved change: the editor starts again from the server's version.
   const [revision, setRevision] = useState(0);
 
-  if (isPending) return <p className="text-sm text-slate-500">Cargando cotización…</p>;
+  if (isPending) return <Loading>Cargando cotización…</Loading>;
   if (!data) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border border-slate-200 bg-white p-6">
-        <p className="text-red-700">
+      <div className="mx-auto max-w-3xl card p-6">
+        <p className="text-danger-700">
           {error instanceof ApiError ? error.message : "No fue posible cargar la cotización."}
         </p>
-        <Link to="/cotizaciones" className="mt-3 inline-block text-sm text-red-700 hover:underline">
+        <Link to="/cotizaciones" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
+          <Icon name="arrow-left" />
           Volver a cotizaciones
         </Link>
       </div>
@@ -180,25 +183,25 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">
+          <p className="page-eyebrow">
             <Link to="/cotizaciones" className="hover:underline">Cotizaciones</Link> / {detail.number}
           </p>
-          <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
+          <h1 className="page-title flex flex-wrap items-center gap-3">
             Cotización {detail.number}
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${QUOTATION_STATUS_STYLES[detail.status]}`}>
+            <Badge tone={QUOTATION_STATUS_TONES[detail.status]}>
               {QUOTATION_STATUS_LABELS[detail.status]}
-            </span>
+            </Badge>
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="page-description">
             Emitida el {dateTime.format(new Date(detail.issued_at))} · Válida hasta el{" "}
             {formatDateOnly(detail.valid_until)}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <Button variant="secondary" onClick={download}>
+          <Button icon="download" variant="secondary" onClick={download}>
             {detail.status === "APPROVED" ? "Descargar cotización formal" : "Descargar PDF preliminar"}
           </Button>
-          {downloadError && <p className="text-xs text-red-700">{downloadError}</p>}
+          {downloadError && <p className="text-xs text-danger-700">{downloadError}</p>}
         </div>
       </div>
 
@@ -216,8 +219,8 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-slate-200 bg-white p-5 text-sm">
-          <h2 className="mb-3 text-lg font-medium">Solicitante</h2>
+        <section className="card p-5 text-sm">
+          <h2 className="mb-3 section-title">Solicitante</h2>
           <dl className="grid grid-cols-[8rem_1fr] gap-y-1.5">
             <dt className="text-slate-500">Nombre</dt><dd>{detail.requester_name}</dd>
             <dt className="text-slate-500">Correo</dt><dd>{detail.requester_email}</dd>
@@ -229,8 +232,8 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         <CustomerSection detail={detail} />
       </div>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <h2 className="mb-1 text-lg font-medium">Productos</h2>
+      <section className="card p-5">
+        <h2 className="mb-1 section-title">Productos</h2>
         <p className="mb-4 text-sm text-slate-600">
           {editable
             ? "Defina el precio unitario final de cada producto. El rango estimado es solo una referencia."
@@ -238,14 +241,14 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="text-xs text-slate-500 uppercase">
+            <thead className="text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
               <tr>
-                <th className="py-2">Producto</th>
-                <th className="py-2 w-24">Cantidad</th>
-                <th className="py-2">Precio estimado (unidad)</th>
-                <th className="py-2 w-44">Precio final (unidad)</th>
-                <th className="py-2 text-right">Subtotal final</th>
-                {editable && <th className="py-2" />}
+                <th scope="col" className="py-2">Producto</th>
+                <th scope="col" className="py-2 w-24">Cantidad</th>
+                <th scope="col" className="py-2">Precio estimado (unidad)</th>
+                <th scope="col" className="py-2 w-44">Precio final (unidad)</th>
+                <th scope="col" className="py-2 text-right">Subtotal final</th>
+                {editable && <th scope="col" className="py-2" />}
               </tr>
             </thead>
             <tbody>
@@ -254,7 +257,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                   ? Number(line.finalPrice) * Number(line.quantity)
                   : null;
                 return (
-                  <tr key={line.key} className="border-t border-slate-100">
+                  <tr key={line.key} className="table-row">
                     <td className="py-2 pr-3">
                       <p className="font-medium">{line.description}</p>
                       <p className="text-xs text-slate-500">{line.code} · {line.unit}</p>
@@ -271,7 +274,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                         ? <span className="text-xs">Se estima al guardar</span>
                         : formatRange(line.min, line.max)}
                       {line.source === "AI" && (
-                        <span className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-xs text-sky-800"
+                        <span className="ml-2 rounded bg-info-50 px-1.5 py-0.5 text-xs text-info-800"
                           title="Estimado por IA a partir de precios aprobados de productos similares">
                           IA
                         </span>
@@ -295,7 +298,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                     </td>
                     {editable && (
                       <td className="py-2 pl-2 text-right">
-                        <Button variant="link" disabled={lines.length === 1}
+                        <Button icon="close" variant="link" disabled={lines.length === 1}
                           title={lines.length === 1 ? "La cotización debe tener al menos un producto" : undefined}
                           onClick={() => setLines(lines.filter((l) => l.key !== line.key))}>
                           Quitar
@@ -315,7 +318,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                 <td />
                 <td className="py-3 text-right">
                   {finalTotal !== null ? formatCOP(finalTotal) : (
-                    <span className="text-xs font-normal text-amber-700">
+                    <span className="text-xs font-normal text-warning-700">
                       {missingPrices} producto(s) sin precio final
                     </span>
                   )}
@@ -327,11 +330,11 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         </div>
         {editable && <ProductPicker onPick={addProduct} />}
         {editable && quantityError && (
-          <p className="mt-2 text-sm text-red-700">Cada cantidad debe ser un número entero mayor que cero.</p>
+          <p className="mt-2 text-sm text-danger-700">Cada cantidad debe ser un número entero mayor que cero.</p>
         )}
       </section>
 
-      <section className="grid gap-6 rounded-lg border border-slate-200 bg-white p-5 lg:grid-cols-[16rem_1fr]">
+      <section className="grid gap-6 card p-5 lg:grid-cols-[16rem_1fr]">
         <div>
           <label htmlFor="dispatch-date" className="mb-1 block text-sm font-medium text-slate-700">
             Fecha de despacho
@@ -350,7 +353,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                 : "Sin datos históricos suficientes para estimar la fecha de despacho: ingrésela manualmente."}
           </p>
           {editable && detail.suggested_dispatch_date && detail.suggested_dispatch_date !== dispatchDate && (
-            <div className="mt-2 rounded-md bg-sky-50 p-2 text-xs text-sky-900">
+            <div className="mt-2 rounded-md bg-info-50 p-2 text-xs text-info-900">
               Con el historial actual se sugiere el{" "}
               <strong>{formatDateOnly(detail.suggested_dispatch_date)}</strong> (mediana en días hábiles).{" "}
               <button type="button" className="font-medium underline"
@@ -376,18 +379,18 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
       </section>
 
       {editable && (
-        <div className="flex flex-wrap items-center justify-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-end gap-3 card p-4">
           {structureChanged && (
-            <p className="mr-auto text-sm text-amber-700">
+            <p className="mr-auto text-sm text-warning-700">
               Cambió productos o cantidades: guarde los cambios antes de aprobar.
             </p>
           )}
-          <Button variant="danger" onClick={() => setDialog("reject")}>Rechazar</Button>
-          <Button variant="secondary" disabled={!anythingChanged || quantityError}
+          <Button icon="x-circle" variant="danger" onClick={() => setDialog("reject")}>Rechazar</Button>
+          <Button icon="save" variant="secondary" disabled={!anythingChanged || quantityError}
             onClick={() => setDialog("modify")}>
             Guardar cambios
           </Button>
-          <Button disabled={structureChanged || quantityError} onClick={() => setDialog("approve")}>
+          <Button icon="check" disabled={structureChanged || quantityError} onClick={() => setDialog("approve")}>
             Aprobar
           </Button>
         </div>
@@ -399,6 +402,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         label="Motivo de la modificación"
         hint="Queda registrado en la auditoría junto con el detalle de los cambios."
         confirmLabel="Guardar cambios"
+        successMessage="Cambios guardados. La cotización quedó como Modificada."
         onConfirm={saveChanges}
         onClose={() => setDialog(null)}
       />
@@ -409,6 +413,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         hint={`Se enviará a ${detail.requester_email}. La cotización quedará rechazada y no podrá modificarse.`}
         confirmLabel="Rechazar cotización"
         danger
+        successMessage={`Cotización rechazada. Se envió el motivo a ${detail.requester_email}.`}
         onConfirm={(reason) => reject.mutateAsync(reason).then(onSaved)}
         onClose={() => setDialog(null)}
       />
@@ -416,6 +421,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         open={dialog === "approve"}
         title={`Aprobar ${detail.number}`}
         confirmLabel="Aprobar y enviar"
+        successMessage={`Cotización aprobada. Se envió el PDF a ${detail.requester_email}.`}
         onConfirm={approveQuotation}
         onClose={() => setDialog(null)}
       >
@@ -461,32 +467,32 @@ function CustomerSection({ detail }: { detail: QuotationDetail }) {
   };
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-5 text-sm">
-      <h2 className="mb-1 text-lg font-medium">Cliente registrado</h2>
+    <section className="card p-5 text-sm">
+      <h2 className="mb-1 section-title">Cliente registrado</h2>
       <p className="mb-3 text-slate-600">
         Opcional al revisar. Es obligatorio para generar la orden de trabajo.
       </p>
       {detail.customer ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 p-3">
           <div>
-            <Link to={`/clientes/${encodeURIComponent(detail.customer.tax_id)}`} className="font-medium text-red-700 hover:underline">
+            <Link to={`/clientes/${encodeURIComponent(detail.customer.tax_id)}`} className="font-medium text-accent-700 hover:underline">
               {detail.customer.name}
             </Link>
             <p className="text-xs text-slate-500">{detail.customer.tax_id}</p>
           </div>
           {detail.is_editable && (
-            <Button variant="link" disabled={link.isPending} onClick={() => run(null)}>Desvincular</Button>
+            <Button icon="unlink" variant="link" disabled={link.isPending} onClick={() => run(null)}>Desvincular</Button>
           )}
         </div>
       ) : (
         <>
           {detail.suggested_customer && canLink && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-amber-50 p-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-warning-50 p-3">
               <p>
                 El NIT coincide con <strong>{detail.suggested_customer.name}</strong> (
                 {detail.suggested_customer.tax_id}).
               </p>
-              <Button disabled={link.isPending} onClick={() => run(detail.suggested_customer!.id)}>
+              <Button icon="link" disabled={link.isPending} onClick={() => run(detail.suggested_customer!.id)}>
                 Vincular
               </Button>
             </div>
@@ -496,7 +502,7 @@ function CustomerSection({ detail }: { detail: QuotationDetail }) {
               <div className="flex gap-2">
                 <input aria-label="NIT o documento del cliente" placeholder="NIT o documento"
                   className={inputClass} value={taxId} onChange={(e) => setTaxId(e.target.value)} />
-                <Button variant="secondary" disabled={!taxId.trim()} onClick={search}>Buscar</Button>
+                <Button icon="search" variant="secondary" disabled={!taxId.trim()} onClick={search}>Buscar</Button>
               </div>
               {found && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 p-3">
@@ -506,13 +512,13 @@ function CustomerSection({ detail }: { detail: QuotationDetail }) {
                       {found.tax_id}{!found.is_active && " · Inactivo: no se puede vincular"}
                     </p>
                   </div>
-                  <Button disabled={!found.is_active || link.isPending} onClick={() => run(found.id)}>
+                  <Button icon="link" disabled={!found.is_active || link.isPending} onClick={() => run(found.id)}>
                     Vincular
                   </Button>
                 </div>
               )}
               <p className="text-xs text-slate-500">
-                ¿No está registrado? <Link to="/clientes" className="text-red-700 hover:underline">Regístrelo en Clientes</Link>.
+                ¿No está registrado? <Link to="/clientes" className="text-accent-700 hover:underline">Regístrelo en Clientes</Link>.
               </p>
             </div>
           ) : (
@@ -520,14 +526,14 @@ function CustomerSection({ detail }: { detail: QuotationDetail }) {
           )}
         </>
       )}
-      {message && <p role="alert" className="mt-2 text-red-700">{message}</p>}
+      {message && <p role="alert" className="mt-2 text-danger-700">{message}</p>}
     </section>
   );
 }
 
 function Notice({ tone, children }: { tone: "success" | "muted"; children: ReactNode }) {
   return (
-    <p className={`rounded-lg p-4 text-sm ${tone === "success" ? "bg-green-50 text-green-900" : "bg-slate-100 text-slate-700"}`}>
+    <p className={`rounded-lg p-4 text-sm ${tone === "success" ? "bg-success-50 text-success-900" : "bg-slate-100 text-slate-700"}`}>
       {children}
     </p>
   );

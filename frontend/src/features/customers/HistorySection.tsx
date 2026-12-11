@@ -7,6 +7,7 @@ import { hasPermission, useSession } from "@/shared/auth/session";
 import { Button } from "@/shared/ui/Button";
 
 import { useCustomerHistory, type HistoryType } from "./api";
+import { Loading } from "@/shared/ui/Feedback";
 
 const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" });
 
@@ -35,42 +36,40 @@ export function HistorySection({ customerId }: { customerId: string }) {
   const linkTo = (id: string) => (type === "QUOTATION" ? `/cotizaciones/${id}` : `/ordenes-trabajo/${id}`);
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="mb-3 text-lg font-medium">Historial de cotizaciones y órdenes de trabajo</h2>
-      <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
+    <section className="card p-5">
+      <h2 className="mb-3 section-title">Historial de cotizaciones y órdenes de trabajo</h2>
+      <div role="tablist" aria-label="Tipo de documento" className="mb-4 flex gap-6 border-b border-slate-200">
         {TABS.map((t) => (
           <button key={t.type} type="button" role="tab" aria-selected={t.type === type}
             onClick={() => setType(t.type)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
-              t.type === type ? "border-red-700 font-medium text-red-700" : "border-transparent text-slate-600 hover:text-slate-900"
-            }`}>
+            className="tab">
             {t.label}
           </button>
         ))}
       </div>
 
       {history.isError ? (
-        <p role="alert" className="text-sm text-red-700">No fue posible cargar el historial. Intente de nuevo.</p>
+        <p role="alert" className="text-sm text-danger-700">No fue posible cargar el historial. Intente de nuevo.</p>
       ) : history.isPending ? (
-        <p className="text-sm text-slate-500">Cargando historial…</p>
+        <Loading>Cargando historial…</Loading>
       ) : history.data.results.length === 0 ? (
         <p className="text-sm text-slate-500">{tab.empty}</p>
       ) : (
         <>
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-500 uppercase">
+            <thead className="text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
               <tr>
-                <th className="py-2">Referencia</th>
-                <th className="py-2">Fecha</th>
-                <th className="py-2">Estado</th>
+                <th scope="col" className="py-2">Referencia</th>
+                <th scope="col" className="py-2">Fecha</th>
+                <th scope="col" className="py-2">Estado</th>
               </tr>
             </thead>
             <tbody>
               {history.data.results.map((entry) => (
-                <tr key={entry.id} className="border-t border-slate-100">
+                <tr key={entry.id} className="table-row">
                   <td className="py-2 font-mono text-xs">
                     {canOpen ? (
-                      <Link to={linkTo(entry.id)} className="text-red-700 hover:underline">{entry.reference}</Link>
+                      <Link to={linkTo(entry.id)} className="text-accent-700 hover:underline">{entry.reference}</Link>
                     ) : (
                       entry.reference
                     )}
@@ -83,9 +82,9 @@ export function HistorySection({ customerId }: { customerId: string }) {
           </table>
           {history.data.total_pages > 1 && (
             <div className="mt-3 flex items-center justify-end gap-2 text-sm text-slate-600">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
               <span>Página {history.data.page} de {history.data.total_pages}</span>
-              <Button variant="secondary" disabled={page >= history.data.total_pages} onClick={() => setPage(page + 1)}>
+              <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= history.data.total_pages} onClick={() => setPage(page + 1)}>
                 Siguiente
               </Button>
             </div>

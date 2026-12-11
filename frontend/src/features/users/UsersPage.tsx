@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { ROLE_LABELS, useSession, type Role } from "@/shared/auth/session";
@@ -15,11 +16,15 @@ import {
 } from "./api";
 import { PasswordModal } from "./PasswordModal";
 import { UserFormModal } from "./UserFormModal";
+import { Badge, Loading } from "@/shared/ui/Feedback";
+import { useRememberedState } from "@/shared/rememberedState";
+import { listSuggestions } from "@/shared/api/suggestions";
+import { SuggestInput } from "@/shared/ui/SuggestInput";
 
 const PAGE_SIZE = 20;
 const EMPTY: UserFilters = { name: "", email: "", job_title: "", role: "", status: "" };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 const dateFormat = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -31,9 +36,9 @@ type PendingAction = { user: UserAccount; action: "activate" | "deactivate" | "u
 /** Accounts and permissions (US 1.15 … US 1.23). Administrador and Superadministrador only. */
 export function UsersPage() {
   const { user: me } = useSession();
-  const [draft, setDraft] = useState<UserFilters>(EMPTY);
-  const [filters, setFilters] = useState<UserFilters>(EMPTY);
-  const [page, setPage] = useState(1);
+  const [draft, setDraft] = useRememberedState<UserFilters>("users.draft", EMPTY);
+  const [filters, setFilters] = useRememberedState<UserFilters>("users.filters", EMPTY);
+  const [page, setPage] = useRememberedState("users.page", 1);
   const { data, isPending, isError, error, isFetching } = useUsers(filters, page, PAGE_SIZE);
   const userAction = useUserAction();
 
@@ -50,15 +55,15 @@ export function UsersPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="page-header">
         <div>
-          <p className="text-sm text-slate-500">Inicio / Cuentas y permisos</p>
-          <h1 className="text-2xl font-semibold">Cuentas y permisos</h1>
-          <p className="text-sm text-slate-600">
+          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Cuentas y permisos</p>
+          <h1 className="page-title">Cuentas y permisos</h1>
+          <p className="page-description">
             Tres perfiles fijos. Las cuentas no se eliminan: se desactivan.
           </p>
         </div>
-        <Button
+        <Button shortcut="new" icon="user-plus"
           onClick={() => {
             setEditing(null);
             setFormOpen(true);
@@ -70,50 +75,68 @@ export function UsersPage() {
 
       <form
         onSubmit={search}
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6"
+        className="filter-bar"
       >
-        <input aria-label="Nombre" placeholder="Nombre" className={inputClass} value={draft.name}
-          onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-        <input aria-label="Correo" placeholder="Correo" className={inputClass} value={draft.email}
-          onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
-        <input aria-label="Cargo" placeholder="Cargo" className={inputClass} value={draft.job_title}
-          onChange={(e) => setDraft({ ...draft, job_title: e.target.value })} />
-        <select aria-label="Rol" className={inputClass} value={draft.role}
+        <label className="field-label">
+          Nombre
+          <SuggestInput source="users.name" value={draft.name}
+            suggest={listSuggestions<UserAccount>("/users/", "name", (r) => r.full_name)}
+            onValueChange={(value) => setDraft({ ...draft, name: value })} />
+        </label>
+        <label className="field-label">
+          Correo
+          <SuggestInput source="users.email" value={draft.email}
+            suggest={listSuggestions<UserAccount>("/users/", "email", (r) => r.email)}
+            onValueChange={(value) => setDraft({ ...draft, email: value })} />
+        </label>
+        <label className="field-label">
+          Cargo
+          <SuggestInput source="users.job_title" value={draft.job_title}
+            suggest={listSuggestions<UserAccount>("/users/", "job_title", (r) => r.job_title)}
+            onValueChange={(value) => setDraft({ ...draft, job_title: value })} />
+        </label>
+        <label className="field-label">
+          Rol
+          <select className={inputClass} value={draft.role}
           onChange={(e) => setDraft({ ...draft, role: e.target.value as Role | "" })}>
           <option value="">Todos los roles</option>
           {(Object.keys(ROLE_LABELS) as Role[]).map((role) => (
             <option key={role} value={role}>{ROLE_LABELS[role]}</option>
           ))}
         </select>
-        <select aria-label="Estado" className={inputClass} value={draft.status}
+        </label>
+        <label className="field-label">
+          Estado
+          <select className={inputClass} value={draft.status}
           onChange={(e) => setDraft({ ...draft, status: e.target.value as AccountStatus | "" })}>
           <option value="">Todos los estados</option>
           <option value="ACTIVE">Activo</option>
           <option value="INACTIVE">Inactivo</option>
         </select>
-        <div className="flex gap-2">
-          <Button type="submit" className="flex-1">Buscar</Button>
-          <Button variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+        </label>
+        <div className="filter-actions">
+          <Button icon="search" type="submit">Buscar</Button>
+          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Nombre / correo</th>
-              <th className="px-4 py-3">Cargo</th>
-              <th className="px-4 py-3">Rol</th>
-              <th className="px-4 py-3">Estado</th>
-              <th className="px-4 py-3">Último acceso</th>
-              <th className="px-4 py-3 text-right">Acciones</th>
+              <th scope="col" className="px-4 py-3">Nombre / correo</th>
+              <th scope="col" className="px-4 py-3">Cargo</th>
+              <th scope="col" className="px-4 py-3">Rol</th>
+              <th scope="col" className="px-4 py-3">Estado</th>
+              <th scope="col" className="px-4 py-3">Último acceso</th>
+              <th scope="col" className="px-4 py-3 text-right">Acciones</th>
             </tr>
           </thead>
-          <tbody className={isFetching && !isPending ? "opacity-60" : ""}>
+          <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
             {isPending ? (
-              <Message>Cargando cuentas…</Message>
+              <Message><Loading>Cargando cuentas…</Loading></Message>
             ) : isError ? (
               <Message tone="error">
                 {error instanceof ApiError ? error.message : "No fue posible cargar las cuentas."}
@@ -124,7 +147,7 @@ export function UsersPage() {
               data.results.map((account) => {
                 const isMe = account.id === me?.id;
                 return (
-                  <tr key={account.id} className="border-t border-slate-100 align-top">
+                  <tr key={account.id} className="table-row align-top">
                     <td className="px-4 py-3">
                       <p className="font-medium">
                         {account.full_name} {isMe && <span className="text-xs text-slate-500">(usted)</span>}
@@ -134,10 +157,10 @@ export function UsersPage() {
                     <td className="px-4 py-3">{account.job_title}</td>
                     <td className="px-4 py-3">{ROLE_LABELS[account.role]}</td>
                     <td className="space-y-1 px-4 py-3">
-                      <Badge tone={account.status === "ACTIVE" ? "green" : "slate"}>
+                      <Badge tone={account.status === "ACTIVE" ? "success" : "neutral"} className="mr-1">
                         {STATUS_LABELS[account.status]}
                       </Badge>
-                      {account.is_locked && <Badge tone="amber">Bloqueada</Badge>}
+                      {account.is_locked && <Badge tone="warning">Bloqueada</Badge>}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {account.last_access_at
@@ -146,25 +169,25 @@ export function UsersPage() {
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="flex justify-end gap-3">
-                        <Button variant="link" onClick={() => { setEditing(account); setFormOpen(true); }}>
+                        <Button icon="pencil" variant="link" onClick={() => { setEditing(account); setFormOpen(true); }}>
                           Editar
                         </Button>
-                        <Button variant="link" onClick={() => setPasswordFor(account)}>
+                        <Button icon="key" variant="link" onClick={() => setPasswordFor(account)}>
                           Contraseña
                         </Button>
                         {account.is_locked && (
-                          <Button variant="link" onClick={() => setPending({ user: account, action: "unlock" })}>
+                          <Button variant="link" icon="unlock" onClick={() => setPending({ user: account, action: "unlock" })}>
                             Desbloquear
                           </Button>
                         )}
                         {account.status === "ACTIVE" ? (
-                          <Button variant="link" disabled={isMe}
+                          <Button variant="link" icon="ban" disabled={isMe}
                             title={isMe ? "No puede desactivar su propia cuenta" : undefined}
                             onClick={() => setPending({ user: account, action: "deactivate" })}>
                             Desactivar
                           </Button>
                         ) : (
-                          <Button variant="link" onClick={() => setPending({ user: account, action: "activate" })}>
+                          <Button variant="link" icon="check-circle" onClick={() => setPending({ user: account, action: "activate" })}>
                             Reactivar
                           </Button>
                         )}
@@ -185,9 +208,9 @@ export function UsersPage() {
             {Math.min(data.page * data.page_size, data.count)} de {data.count} cuentas
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>Página {data.page} de {data.total_pages}</span>
-            <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
               Siguiente
             </Button>
           </div>
@@ -209,6 +232,13 @@ export function UsersPage() {
           pending?.action === "deactivate" ? "Desactivar" : pending?.action === "activate" ? "Reactivar" : "Desbloquear"
         }
         danger={pending?.action === "deactivate"}
+        successMessage={
+          pending?.action === "deactivate"
+            ? "Cuenta desactivada."
+            : pending?.action === "activate"
+              ? "Cuenta reactivada."
+              : "Cuenta desbloqueada."
+        }
         onConfirm={() => userAction.mutateAsync({ id: pending!.user.id, action: pending!.action })}
         onClose={() => setPending(null)}
       >
@@ -223,19 +253,10 @@ export function UsersPage() {
   );
 }
 
-function Badge({ tone, children }: { tone: "green" | "slate" | "amber"; children: ReactNode }) {
-  const styles = {
-    green: "bg-green-50 text-green-800",
-    slate: "bg-slate-100 text-slate-600",
-    amber: "bg-amber-50 text-amber-800",
-  }[tone];
-  return <span className={`mr-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${styles}`}>{children}</span>;
-}
-
 function Message({ tone = "info", children }: { tone?: "info" | "error"; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-red-700" : "text-slate-500"}`}>
+      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-danger-700" : "text-slate-500"}`}>
         {children}
       </td>
     </tr>

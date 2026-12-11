@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/Button";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 
 import { useAddNote, useDeleteNote, useEditNote, useNotes, type Note } from "./api";
+import { Loading } from "@/shared/ui/Feedback";
 
 const MAX_LENGTH = 2000;
 const dateFormat = new Intl.DateTimeFormat("es-CO", {
@@ -43,8 +44,8 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
   };
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-5">
-      <h2 className="text-lg font-medium">Notas privadas</h2>
+    <section className="card p-5">
+      <h2 className="section-title">Notas privadas</h2>
       <p className="mb-4 text-xs text-slate-500">
         Solo para el equipo interno: nunca se incluyen en PDF ni en correos al cliente.
       </p>
@@ -65,12 +66,12 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Escriba una nota para el equipo…"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500"
+            className="field"
           />
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500">{text.length}/{MAX_LENGTH}</span>
-            <Button onClick={add} disabled={addNote.isPending}>
+            <Button icon="message-plus" onClick={add} disabled={addNote.isPending}>
               {addNote.isPending ? "Guardando…" : "Agregar nota"}
             </Button>
           </div>
@@ -78,11 +79,11 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
       )}
 
       {isError ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger-700">
           No fue posible cargar las notas. Intente de nuevo.
         </p>
       ) : isPending ? (
-        <p className="text-sm text-slate-500">Cargando notas…</p>
+        <Loading>Cargando notas…</Loading>
       ) : !data || data.results.length === 0 ? (
         <p className="text-sm text-slate-500">Este cliente no tiene notas registradas.</p>
       ) : (
@@ -101,9 +102,9 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
 
       {data && data.total_pages > 1 && (
         <div className="mt-4 flex items-center justify-end gap-2 text-sm">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {data.page} de {data.total_pages}</span>
-          <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>
@@ -114,6 +115,7 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
         title="Eliminar nota"
         confirmLabel="Eliminar"
         danger
+        successMessage="Nota eliminada."
         onConfirm={() => deleteNote.mutateAsync({ customerId, noteId: toDelete!.id })}
         onClose={() => setToDelete(null)}
       >
@@ -167,11 +169,11 @@ function NoteItem({
         {!readOnly && !editing && (
           <span className="flex gap-3">
             {note.can_edit && (
-              <Button variant="link" onClick={() => { setText(note.content); setEditing(true); }}>
+              <Button icon="pencil" variant="link" onClick={() => { setText(note.content); setEditing(true); }}>
                 Editar
               </Button>
             )}
-            <Button variant="link" onClick={onDelete}>Eliminar</Button>
+            <Button icon="trash" variant="link" onClick={onDelete}>Eliminar</Button>
           </span>
         )}
       </div>
@@ -183,12 +185,12 @@ function NoteItem({
             value={text}
             onChange={(e) => setText(e.target.value)}
             aria-label="Editar nota"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="field"
           />
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setEditing(false)}>Cancelar</Button>
-            <Button onClick={save} disabled={editNote.isPending}>Guardar</Button>
+            <Button icon="save" onClick={save} disabled={editNote.isPending}>Guardar</Button>
           </div>
         </div>
       ) : (

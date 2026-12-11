@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { Button } from "@/shared/ui/Button";
@@ -9,7 +10,7 @@ import { RestorePanel } from "./RestorePanel";
 import {
   BACKUP_TYPE_LABELS,
   INTEGRITY_LABELS,
-  INTEGRITY_STYLES,
+  INTEGRITY_TONES,
   RUNNING,
   downloadBackup,
   useBackupNow,
@@ -22,6 +23,8 @@ import {
   type BackupType,
   type IntegrityStatus,
 } from "./api";
+import { Badge, Alert, Loading } from "@/shared/ui/Feedback";
+import { useRememberedState } from "@/shared/rememberedState";
 
 const PAGE_SIZE = 20;
 const EMPTY: BackupFilters = {
@@ -33,7 +36,7 @@ const EMPTY: BackupFilters = {
   integrity_status: "",
 };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 const dateTime = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -47,9 +50,9 @@ type Notice = { tone: "ok" | "error"; text: string };
  * made every day at 18:00 or with "Respaldar ahora". Restoring arrives in step 6b.
  */
 export function BackupsPage() {
-  const [draft, setDraft] = useState<BackupFilters>(EMPTY);
-  const [filters, setFilters] = useState<BackupFilters>(EMPTY);
-  const [page, setPage] = useState(1);
+  const [draft, setDraft] = useRememberedState<BackupFilters>("backups.draft", EMPTY);
+  const [filters, setFilters] = useRememberedState<BackupFilters>("backups.filters", EMPTY);
+  const [page, setPage] = useRememberedState("backups.page", 1);
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -124,56 +127,51 @@ export function BackupsPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="page-header">
         <div>
-          <p className="text-sm text-slate-500">Inicio / Respaldos</p>
-          <h1 className="text-2xl font-semibold">Respaldos</h1>
-          <p className="text-sm text-slate-600">
+          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Respaldos</p>
+          <h1 className="page-title">Respaldos</h1>
+          <p className="page-description">
             Copias cifradas de la base de datos. Se generan todos los días a las 18:00; la primera de cada mes es
             completa y las demás diferenciales. Antes de restaurar uno, el sistema lo prueba en un entorno aislado.
           </p>
         </div>
-        <Button onClick={() => setConfirming(true)}>Respaldar ahora</Button>
+        <Button icon="database" onClick={() => setConfirming(true)}>Respaldar ahora</Button>
       </div>
 
       {notice && (
-        <p
-          role="status"
-          className={`mb-4 rounded-md p-3 text-sm ${
-            notice.tone === "ok" ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"
-          }`}
-        >
+        <Alert tone={notice.tone === "ok" ? "success" : "danger"} className="mb-4">
           {notice.text}
-        </p>
+        </Alert>
       )}
 
       {shown && <RestorePanel process={shown} onClose={() => setShownId(null)} />}
 
       <form
         onSubmit={search}
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7"
+        className="filter-bar"
       >
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Desde
           <input type="date" className={inputClass} value={draft.created_from}
             onChange={(e) => set("created_from")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Hasta
           <input type="date" className={inputClass} value={draft.created_to}
             onChange={(e) => set("created_to")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Tamaño mín. (MB)
           <input type="number" min="0" step="0.001" className={inputClass} value={draft.min_size_mb}
             onChange={(e) => set("min_size_mb")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Tamaño máx. (MB)
           <input type="number" min="0" step="0.001" className={inputClass} value={draft.max_size_mb}
             onChange={(e) => set("max_size_mb")(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Tipo
           <select className={inputClass} value={draft.backup_type}
             onChange={(e) => set("backup_type")(e.target.value)}>
@@ -183,7 +181,7 @@ export function BackupsPage() {
             ))}
           </select>
         </label>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Integridad
           <select className={inputClass} value={draft.integrity_status}
             onChange={(e) => set("integrity_status")(e.target.value)}>
@@ -193,29 +191,29 @@ export function BackupsPage() {
             ))}
           </select>
         </label>
-        <div className="flex items-end gap-2">
-          <Button type="submit" className="flex-1">Buscar</Button>
-          <Button variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+        <div className="filter-actions">
+          <Button icon="search" type="submit">Buscar</Button>
+          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[1060px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Fecha y hora</th>
-              <th className="px-4 py-3">Archivo</th>
-              <th className="px-4 py-3">Tipo</th>
-              <th className="px-4 py-3 text-right">Tamaño</th>
-              <th className="px-4 py-3">Integridad (SHA-256)</th>
-              <th className="px-4 py-3" />
+              <th scope="col" className="px-4 py-3">Fecha y hora</th>
+              <th scope="col" className="px-4 py-3">Archivo</th>
+              <th scope="col" className="px-4 py-3">Tipo</th>
+              <th scope="col" className="px-4 py-3 text-right">Tamaño</th>
+              <th scope="col" className="px-4 py-3">Integridad (SHA-256)</th>
+              <th scope="col" className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className={isFetching && !isPending ? "opacity-60" : ""}>
+          <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
             {isPending ? (
-              <Row>Cargando los respaldos…</Row>
+              <Row><Loading>Cargando los respaldos…</Loading></Row>
             ) : isError ? (
               <Row error>{message(error, "No fue posible cargar los respaldos.")}</Row>
             ) : backups.length === 0 ? (
@@ -226,7 +224,7 @@ export function BackupsPage() {
               </Row>
             ) : (
               backups.map((backup) => (
-                <tr key={backup.id} className="border-t border-slate-100 align-top">
+                <tr key={backup.id} className="table-row align-top">
                   <td className="px-4 py-3 whitespace-nowrap">
                     {dateTime.format(new Date(backup.created_at))}
                     <p className="text-xs text-slate-500">
@@ -244,9 +242,9 @@ export function BackupsPage() {
                     {backup.size_mb.toLocaleString("es-CO", { maximumFractionDigits: 3 })} MB
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs ${INTEGRITY_STYLES[backup.integrity_status]}`}>
+                    <Badge tone={INTEGRITY_TONES[backup.integrity_status]}>
                       {INTEGRITY_LABELS[backup.integrity_status]}
-                    </span>
+                    </Badge>
                     {backup.last_verified_at && (
                       <p className="mt-1 text-xs text-slate-500">
                         Verificado {dateTime.format(new Date(backup.last_verified_at))}
@@ -255,17 +253,17 @@ export function BackupsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
-                      <Button variant="secondary" disabled={busyId === backup.id} onClick={() => runVerify(backup)}>
+                      <Button icon="shield-check" variant="secondary" disabled={busyId === backup.id} onClick={() => runVerify(backup)}>
                         Verificar
                       </Button>
-                      <Button
+                      <Button icon="download"
                         variant="secondary"
                         disabled={busyId === backup.id || backup.integrity_status === "CORRUPTED"}
                         onClick={() => runDownload(backup)}
                       >
                         Descargar
                       </Button>
-                      <Button
+                      <Button icon="undo"
                         variant="secondary"
                         disabled={
                           busyId === backup.id ||
@@ -294,9 +292,9 @@ export function BackupsPage() {
             {data.count} respaldos
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>Página {data.page} de {data.total_pages}</span>
-            <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
               Siguiente
             </Button>
           </div>
@@ -327,7 +325,7 @@ export function BackupsPage() {
 function Row({ error = false, children }: { error?: boolean; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={6} className={`px-4 py-10 text-center ${error ? "text-red-700" : "text-slate-500"}`}>
+      <td colSpan={6} className={`px-4 py-10 text-center ${error ? "text-danger-700" : "text-slate-500"}`}>
         {children}
       </td>
     </tr>

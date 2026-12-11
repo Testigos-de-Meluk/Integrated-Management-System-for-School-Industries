@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { hasPermission, useSession } from "@/shared/auth/session";
@@ -14,20 +15,25 @@ import {
   type ProductStatus,
 } from "./api";
 import { ProductFormModal } from "./ProductFormModal";
+import { Alert, Badge, Loading } from "@/shared/ui/Feedback";
+import { useRememberedState } from "@/shared/rememberedState";
+import { listSuggestions } from "@/shared/api/suggestions";
+import { SuggestInput } from "@/shared/ui/SuggestInput";
+import { showToast } from "@/shared/ui/toast";
 
 const PAGE_SIZE = 20;
 const EMPTY_FILTERS: ProductFilters = { code: "", name: "", unit_of_measure: "", status: "" };
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 
 export function ProductsPage() {
   const { user } = useSession();
   const canEdit = hasPermission(user, "CATALOG_EDIT");
 
-  const [draftFilters, setDraftFilters] = useState<ProductFilters>(EMPTY_FILTERS);
-  const [filters, setFilters] = useState<ProductFilters>(EMPTY_FILTERS);
-  const [page, setPage] = useState(1);
+  const [draftFilters, setDraftFilters] = useRememberedState<ProductFilters>("products.draftFilters", EMPTY_FILTERS);
+  const [filters, setFilters] = useRememberedState<ProductFilters>("products.filters", EMPTY_FILTERS);
+  const [page, setPage] = useRememberedState("products.page", 1);
   const { data, isPending, isError, error, isFetching } = useProducts(filters, page, PAGE_SIZE);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -53,6 +59,25 @@ export function ProductsPage() {
     setFormOpen(true);
   };
 
+  /**
+   * After saving, the product must be visible: with filters applied (or several pages) it could be
+   * left out, which looked as if the list had not refreshed. Then the list shows only that product
+   * and says how to see the whole catalog again.
+   */
+  const showSaved = (product: Product, created: boolean) => {
+    const verb = created ? "registrado" : "actualizado";
+    const mightBeHidden = hasActiveFilters || (created && (data?.total_pages ?? 1) > 1);
+    if (!mightBeHidden) {
+      showToast(`Producto ${product.code} ${verb}.`);
+      return;
+    }
+    const onlyThis = { ...EMPTY_FILTERS, code: product.code };
+    setDraftFilters(onlyThis);
+    setFilters(onlyThis);
+    setPage(1);
+    showToast(`Producto ${product.code} ${verb}. La lista muestra solo ese producto; pulse «Limpiar» para ver todo el catálogo.`, "info");
+  };
+
   const openEdit = (product: Product) => {
     setEditing(product);
     setFormOpen(true);
@@ -60,44 +85,42 @@ export function ProductsPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="page-header">
         <div>
-          <p className="text-sm text-slate-500">Inicio / Catálogo</p>
-          <h1 className="text-2xl font-semibold">Catálogo de productos</h1>
-          <p className="text-sm text-slate-600">
+          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Catálogo</p>
+          <h1 className="page-title">Catálogo de productos</h1>
+          <p className="page-description">
             Repositorio de productos. Los precios se definen en cada cotización.
           </p>
         </div>
-        {canEdit && <Button onClick={openCreate}>Nuevo producto</Button>}
+        {canEdit && <Button shortcut="new" icon="plus" onClick={openCreate}>Nuevo producto</Button>}
       </div>
 
       <form
         onSubmit={applyFilters}
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="filter-bar"
       >
-        <input
-          aria-label="Código"
-          placeholder="Código"
-          className={inputClass}
-          value={draftFilters.code}
-          onChange={(e) => setDraftFilters({ ...draftFilters, code: e.target.value })}
-        />
-        <input
-          aria-label="Descripción"
-          placeholder="Descripción"
-          className={inputClass}
-          value={draftFilters.name}
-          onChange={(e) => setDraftFilters({ ...draftFilters, name: e.target.value })}
-        />
-        <input
-          aria-label="Unidad de medida"
-          placeholder="Unidad de medida"
-          className={inputClass}
-          value={draftFilters.unit_of_measure}
-          onChange={(e) => setDraftFilters({ ...draftFilters, unit_of_measure: e.target.value })}
-        />
-        <select
-          aria-label="Estado"
+        <label className="field-label">
+          Código
+          <SuggestInput source="products.code" value={draftFilters.code}
+            suggest={listSuggestions<Product>("/products/", "code", (r) => r.code)}
+            onValueChange={(value) => setDraftFilters({ ...draftFilters, code: value })} />
+        </label>
+        <label className="field-label">
+          Descripción
+          <SuggestInput source="products.name" value={draftFilters.name}
+            suggest={listSuggestions<Product>("/products/", "name", (r) => r.name)}
+            onValueChange={(value) => setDraftFilters({ ...draftFilters, name: value })} />
+        </label>
+        <label className="field-label">
+          Unidad de medida
+          <SuggestInput source="products.unit" value={draftFilters.unit_of_measure}
+            suggest={listSuggestions<Product>("/products/", "unit_of_measure", (r) => r.unit_of_measure)}
+            onValueChange={(value) => setDraftFilters({ ...draftFilters, unit_of_measure: value })} />
+        </label>
+        <label className="field-label">
+          Estado
+          <select
           className={inputClass}
           value={draftFilters.status}
           onChange={(e) =>
@@ -108,30 +131,31 @@ export function ProductsPage() {
           <option value="ACTIVE">Activo</option>
           <option value="INACTIVE">Inactivo</option>
         </select>
-        <div className="flex gap-2">
-          <Button type="submit" className="flex-1">
+        </label>
+        <div className="filter-actions">
+          <Button icon="search" type="submit">
             Buscar
           </Button>
-          <Button variant="secondary" onClick={clearFilters}>
+          <Button icon="undo" variant="secondary" onClick={clearFilters}>
             Limpiar
           </Button>
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Código</th>
-              <th className="px-4 py-3">Descripción</th>
-              <th className="px-4 py-3">Unidad</th>
-              <th className="px-4 py-3">Estado</th>
-              {canEdit && <th className="px-4 py-3 text-right">Acciones</th>}
+              <th scope="col" className="px-4 py-3">Código</th>
+              <th scope="col" className="px-4 py-3">Descripción</th>
+              <th scope="col" className="px-4 py-3">Unidad</th>
+              <th scope="col" className="px-4 py-3">Estado</th>
+              {canEdit && <th scope="col" className="px-4 py-3 text-right">Acciones</th>}
             </tr>
           </thead>
-          <tbody className={isFetching && !isPending ? "opacity-60" : ""}>
+          <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
             {isPending ? (
-              <MessageRow colSpan={canEdit ? 5 : 4}>Cargando productos…</MessageRow>
+              <MessageRow colSpan={canEdit ? 5 : 4}><Loading>Cargando productos…</Loading></MessageRow>
             ) : isError ? (
               <MessageRow colSpan={canEdit ? 5 : 4} tone="error">
                 {error instanceof ApiError ? error.message : "No fue posible cargar el catálogo."}
@@ -144,7 +168,7 @@ export function ProductsPage() {
               </MessageRow>
             ) : (
               data.results.map((product) => (
-                <tr key={product.id} className="border-t border-slate-100">
+                <tr key={product.id} className="table-row">
                   <td className="px-4 py-3 font-mono text-xs">{product.code}</td>
                   <td className="px-4 py-3">{product.name}</td>
                   <td className="px-4 py-3">{product.unit_of_measure}</td>
@@ -153,10 +177,10 @@ export function ProductsPage() {
                   </td>
                   {canEdit && (
                     <td className="space-x-4 px-4 py-3 text-right whitespace-nowrap">
-                      <Button variant="link" onClick={() => openEdit(product)}>
+                      <Button icon="pencil" variant="link" onClick={() => openEdit(product)}>
                         Editar
                       </Button>
-                      <Button variant="link" onClick={() => setStatusTarget(product)}>
+                      <Button variant="link" icon={product.status === "ACTIVE" ? "ban" : "check-circle"} onClick={() => setStatusTarget(product)}>
                         {product.status === "ACTIVE" ? "Desactivar" : "Activar"}
                       </Button>
                     </td>
@@ -175,13 +199,13 @@ export function ProductsPage() {
             {Math.min(data.page * data.page_size, data.count)} de {data.count} productos
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               Anterior
             </Button>
             <span>
               Página {data.page} de {data.total_pages}
             </span>
-            <Button
+            <Button iconEnd="chevron-right" shortcut="next-page"
               variant="secondary"
               disabled={page >= data.total_pages}
               onClick={() => setPage(page + 1)}
@@ -193,25 +217,19 @@ export function ProductsPage() {
       )}
 
       {!canEdit && (
-        <p className="mt-6 rounded-md bg-blue-50 p-3 text-sm text-blue-900">
+        <Alert tone="info" role="none" className="mt-6">
           Vista de solo consulta: su rol no permite registrar ni modificar productos.
-        </p>
+        </Alert>
       )}
 
-      <ProductFormModal open={formOpen} product={editing} onClose={() => setFormOpen(false)} />
+      <ProductFormModal open={formOpen} product={editing} onSaved={showSaved} onClose={() => setFormOpen(false)} />
       <ChangeStatusModal product={statusTarget} onClose={() => setStatusTarget(null)} />
     </div>
   );
 }
 
 function StatusBadge({ status }: { status: ProductStatus }) {
-  const styles =
-    status === "ACTIVE" ? "bg-green-50 text-green-800" : "bg-slate-100 text-slate-600";
-  return (
-    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${styles}`}>
-      {STATUS_LABELS[status]}
-    </span>
-  );
+  return <Badge tone={status === "ACTIVE" ? "success" : "neutral"}>{STATUS_LABELS[status]}</Badge>;
 }
 
 function MessageRow({
@@ -227,7 +245,7 @@ function MessageRow({
     <tr>
       <td
         colSpan={colSpan}
-        className={`px-4 py-10 text-center ${tone === "error" ? "text-red-700" : "text-slate-500"}`}
+        className={`px-4 py-10 text-center ${tone === "error" ? "text-danger-700" : "text-slate-500"}`}
       >
         {children}
       </td>
@@ -267,9 +285,9 @@ function ChangeStatusModal({ product, onClose }: { product: Product | null; onCl
               : `¿Desactivar ${product.code} · ${product.name}? No se podrá seleccionar en nuevas cotizaciones, pero seguirá visible en el historial.`}
           </p>
           {changeStatus.error && (
-            <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
+            <Alert tone="danger">
               {changeStatus.error.message}
-            </p>
+            </Alert>
           )}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
@@ -277,7 +295,8 @@ function ChangeStatusModal({ product, onClose }: { product: Product | null; onCl
             </Button>
             <Button
               variant={activate ? "primary" : "danger"}
-              disabled={changeStatus.isPending}
+              icon={activate ? "check-circle" : "ban"}
+              loading={changeStatus.isPending}
               onClick={confirm}
             >
               {activate ? "Activar" : "Desactivar"}

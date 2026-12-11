@@ -4,6 +4,7 @@ import { ApiError } from "@/shared/api/http";
 import { Button } from "@/shared/ui/Button";
 
 import { useCancelRestore, useConfirmRestore, type RestoreProcess } from "./api";
+import { Alert } from "@/shared/ui/Feedback";
 
 const CONFIRMATION_WORD = "RESTAURAR";
 const dateTime = new Intl.DateTimeFormat("es-CO", {
@@ -37,14 +38,14 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
     <section className="mb-6 rounded-lg border border-slate-300 bg-white p-5 text-sm shadow-sm">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold">Restauración de respaldo</h2>
+          <h2 className="section-title">Restauración de respaldo</h2>
           <p className="font-mono text-xs text-slate-600">{process.backup_file_name}</p>
           <p className="text-xs text-slate-500">
             Iniciada por {process.requested_by_name} el {dateTime.format(new Date(process.started_at))}
           </p>
         </div>
         {finished && (
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon="close" variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
         )}
@@ -57,20 +58,20 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
       )}
 
       {process.status === "VERIFICATION_FAILED" && (
-        <div role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
+        <Alert tone="danger">
           <p className="font-medium">{process.verification_message}</p>
           {process.failure_detail && <p className="mt-1">Detalle: {process.failure_detail}</p>}
-        </div>
+        </Alert>
       )}
 
       {process.status === "VERIFIED" && (
         <div className="space-y-4">
-          <p role="status" className="rounded-md bg-green-50 p-3 font-medium text-green-800">
+          <Alert tone="success" className="font-medium">
             {process.verification_message}
-          </p>
+          </Alert>
           {process.can_confirm ? (
             <>
-              <div className="rounded-md bg-amber-50 p-3 text-amber-900">
+              <Alert tone="warning" role="none">
                 <p className="font-medium">Restaurar reemplaza los datos actuales por los del respaldo.</p>
                 <p>
                   Todo lo registrado después de que se generó este respaldo se perderá (se conservan la auditoría y
@@ -86,7 +87,7 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
                     ; después deberá verificar de nuevo.
                   </p>
                 )}
-              </div>
+              </Alert>
               <label className="flex items-start gap-2">
                 <input
                   type="checkbox"
@@ -97,14 +98,14 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
                 <span>Hacer un respaldo del estado actual antes de restaurar</span>
               </label>
               {!safetyBackup && (
-                <p className="rounded-md bg-red-50 p-3 text-red-800">
+                <Alert tone="danger">
                   Sin este respaldo no podrá volver al estado actual.
-                </p>
+                </Alert>
               )}
-              <label className="block text-xs text-slate-600">
+              <label className="field-label">
                 Escriba {CONFIRMATION_WORD} para confirmar
                 <input
-                  className="mt-1 w-full max-w-xs rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="field mt-1 max-w-xs"
                   value={word}
                   onChange={(e) => setWord(e.target.value)}
                   autoComplete="off"
@@ -112,9 +113,9 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
               </label>
             </>
           ) : (
-            <p className="rounded-md bg-amber-50 p-3 text-amber-900">
+            <Alert tone="warning" role="none">
               La verificación venció. Cancele este proceso y vuelva a iniciar la restauración para verificar de nuevo.
-            </p>
+            </Alert>
           )}
         </div>
       )}
@@ -129,23 +130,23 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
       )}
 
       {process.status === "COMPLETED" && (
-        <div role="status" className="rounded-md bg-green-50 p-3 text-green-800">
+        <Alert tone="success">
           <p className="font-medium">Restauración completada.</p>
           {process.safety_backup_file_name && (
             <p>El estado anterior quedó guardado en {process.safety_backup_file_name}.</p>
           )}
           <p>Todas las sesiones se cerraron: inicie sesión de nuevo.</p>
-          <Button className="mt-2" onClick={() => window.location.assign("/login")}>
+          <Button icon="log-in" className="mt-2" onClick={() => window.location.assign("/login")}>
             Ir a iniciar sesión
           </Button>
-        </div>
+        </Alert>
       )}
 
       {process.status === "FAILED" && (
-        <div role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
+        <Alert tone="danger">
           <p className="font-medium">La restauración falló y se canceló. El sistema quedó exactamente como estaba.</p>
           {process.failure_detail && <p className="mt-1">Detalle: {process.failure_detail}</p>}
-        </div>
+        </Alert>
       )}
 
       {process.status === "CANCELLED" && (
@@ -155,9 +156,9 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
       )}
 
       {error && (
-        <p role="alert" className="mt-3 rounded-md bg-red-50 p-3 text-red-800">
+        <Alert tone="danger" className="mt-3">
           {error}
-        </p>
+        </Alert>
       )}
 
       {(process.can_cancel || process.can_confirm) && (
@@ -165,6 +166,7 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
           {process.can_cancel && (
             <Button
               variant="secondary"
+              icon="x-circle"
               disabled={cancel.isPending}
               onClick={() => run(() => cancel.mutateAsync(process.id))}
             >
@@ -172,7 +174,7 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
             </Button>
           )}
           {process.can_confirm && (
-            <Button
+            <Button icon="undo"
               variant="danger"
               disabled={word.trim() !== CONFIRMATION_WORD || confirm.isPending}
               onClick={() =>

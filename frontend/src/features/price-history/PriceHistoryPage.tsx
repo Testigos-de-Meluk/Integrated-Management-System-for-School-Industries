@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import { ProductPicker } from "@/features/products/ProductPicker";
 import { ApiError } from "@/shared/api/http";
@@ -7,7 +8,7 @@ import { Button } from "@/shared/ui/Button";
 
 import {
   IMPORT_STATUS_LABELS,
-  IMPORT_STATUS_STYLES,
+  IMPORT_STATUS_TONES,
   SAMPLE_STATUS_LABELS,
   useImports,
   useReviewSample,
@@ -17,6 +18,7 @@ import {
   type PriceSample,
   type SampleStatus,
 } from "./api";
+import { Badge, Alert, Loading } from "@/shared/ui/Feedback";
 
 const dateTime = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium",
@@ -24,7 +26,7 @@ const dateTime = new Intl.DateTimeFormat("es-CO", {
   timeZone: "America/Bogota",
 });
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
@@ -42,10 +44,10 @@ export function PriceHistoryPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-6">
-        <p className="text-sm text-slate-500">Inicio / Historial de precios</p>
-        <h1 className="text-2xl font-semibold">Historial de precios de WhatsApp</h1>
-        <p className="text-sm text-slate-600">
+      <div className="page-header block">
+        <p className="page-eyebrow"><Link to="/">Inicio</Link> / Historial de precios</p>
+        <h1 className="page-title">Historial de precios de WhatsApp</h1>
+        <p className="page-description">
           Suba un chat exportado de WhatsApp para aprovechar los precios que ya se dieron. Solo se usan para estimar
           el rango de precios de productos que todavía no tienen cotizaciones aprobadas; no cambian el catálogo.
         </p>
@@ -53,21 +55,21 @@ export function PriceHistoryPage() {
 
       <UploadForm onUploaded={(batch) => setSelected(batch.id)} />
 
-      <h2 className="mt-8 mb-2 text-base font-semibold">Importaciones</h2>
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <h2 className="mt-8 mb-2 section-title">Importaciones</h2>
+      <div className="table-wrap">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Subido</th>
-              <th className="px-4 py-3">Archivo</th>
-              <th className="px-4 py-3">Estado</th>
-              <th className="px-4 py-3">Muestras</th>
-              <th className="px-4 py-3" />
+              <th scope="col" className="px-4 py-3">Subido</th>
+              <th scope="col" className="px-4 py-3">Archivo</th>
+              <th scope="col" className="px-4 py-3">Estado</th>
+              <th scope="col" className="px-4 py-3">Muestras</th>
+              <th scope="col" className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
             {imports.isPending ? (
-              <Row cols={5}>Cargando…</Row>
+              <Row cols={5}><Loading>Cargando…</Loading></Row>
             ) : imports.isError ? (
               <Row cols={5} error>{message(imports.error, "No fue posible cargar las importaciones.")}</Row>
             ) : batches.length === 0 ? (
@@ -84,16 +86,16 @@ export function PriceHistoryPage() {
                     <p className="text-xs text-slate-500">{batch.fragments} fragmentos con precio</p>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs ${IMPORT_STATUS_STYLES[batch.status]}`}>
+                    <Badge tone={IMPORT_STATUS_TONES[batch.status]}>
                       {IMPORT_STATUS_LABELS[batch.status]}
-                    </span>
-                    {batch.failure_detail && <p className="mt-1 text-xs text-red-700">{batch.failure_detail}</p>}
+                    </Badge>
+                    {batch.failure_detail && <p className="mt-1 text-xs text-danger-700">{batch.failure_detail}</p>}
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600">
                     {batch.pending} pendientes · {batch.confirmed} confirmadas · {batch.discarded} descartadas
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Button variant="secondary" disabled={batch.pending + batch.confirmed + batch.discarded === 0}
+                    <Button icon="eye" variant="secondary" disabled={batch.pending + batch.confirmed + batch.discarded === 0}
                       onClick={() => setSelected(batch.id)}>
                       Revisar
                     </Button>
@@ -106,9 +108,9 @@ export function PriceHistoryPage() {
       </div>
       {imports.data && imports.data.total_pages > 1 && (
         <div className="mt-3 flex items-center justify-end gap-2 text-sm text-slate-600">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {imports.data.page} de {imports.data.total_pages}</span>
-          <Button variant="secondary" disabled={page >= imports.data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= imports.data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>
@@ -150,15 +152,15 @@ function UploadForm({ onUploaded }: { onUploaded: (batch: PriceImport) => void }
   };
 
   return (
-    <form onSubmit={submit} className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+    <form onSubmit={submit} className="card p-4 text-sm">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Chat exportado (.txt, .md o .zip, máximo 5 MB)
           <input type="file" accept=".txt,.md,.zip" className="mt-1 block text-sm"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>
         {askOrder && (
-          <label className="text-xs text-slate-600">
+          <label className="field-label">
             Las fechas del chat están como
             <select className={inputClass} value={dateOrder} onChange={(e) => setDateOrder(e.target.value as "" | "DMY" | "MDY")}>
               <option value="">Elija…</option>
@@ -167,7 +169,7 @@ function UploadForm({ onUploaded }: { onUploaded: (batch: PriceImport) => void }
             </select>
           </label>
         )}
-        <Button type="submit" disabled={!file || upload.isPending || (askOrder && !dateOrder)}>
+        <Button icon="upload" type="submit" disabled={!file || upload.isPending || (askOrder && !dateOrder)}>
           {upload.isPending ? "Leyendo…" : "Importar chat"}
         </Button>
       </div>
@@ -176,9 +178,9 @@ function UploadForm({ onUploaded }: { onUploaded: (batch: PriceImport) => void }
         descarta; antes de enviar fragmentos a la IA se quitan nombres, teléfonos y correos.
       </p>
       {notice && (
-        <p role="status" className={`mt-3 rounded-md p-3 ${notice.tone === "ok" ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+        <Alert tone={notice.tone === "ok" ? "success" : "danger"} className="mt-3">
           {notice.text}
-        </p>
+        </Alert>
       )}
     </form>
   );
@@ -194,13 +196,13 @@ function Review({ batch }: { batch: PriceImport }) {
     <section className="mt-8">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold">Revisión de {batch.file_name}</h2>
+          <h2 className="section-title">Revisión de {batch.file_name}</h2>
           <p className="text-xs text-slate-500">
             Asocie cada precio a un producto del catálogo, corrija cantidad o precio si hace falta (IVA incluido) y
             confírmelo, o descártelo.
           </p>
         </div>
-        <label className="text-xs text-slate-600">
+        <label className="field-label">
           Mostrar
           <select className={inputClass} value={status} onChange={(e) => { setStatus(e.target.value as SampleStatus | ""); setPage(1); }}>
             <option value="PENDING_REVIEW">Pendientes</option>
@@ -210,21 +212,21 @@ function Review({ batch }: { batch: PriceImport }) {
           </select>
         </label>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[1000px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Fecha</th>
-              <th className="px-4 py-3">Texto del chat</th>
-              <th className="px-4 py-3">Producto del catálogo</th>
-              <th className="px-4 py-3">Cantidad</th>
-              <th className="px-4 py-3">Precio unitario</th>
-              <th className="px-4 py-3" />
+              <th scope="col" className="px-4 py-3">Fecha</th>
+              <th scope="col" className="px-4 py-3">Texto del chat</th>
+              <th scope="col" className="px-4 py-3">Producto del catálogo</th>
+              <th scope="col" className="px-4 py-3">Cantidad</th>
+              <th scope="col" className="px-4 py-3">Precio unitario</th>
+              <th scope="col" className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
             {samples.isPending ? (
-              <Row cols={6}>Cargando…</Row>
+              <Row cols={6}><Loading>Cargando…</Loading></Row>
             ) : rows.length === 0 ? (
               <Row cols={6}>No hay muestras en esta vista.</Row>
             ) : (
@@ -235,9 +237,9 @@ function Review({ batch }: { batch: PriceImport }) {
       </div>
       {samples.data && samples.data.total_pages > 1 && (
         <div className="mt-3 flex items-center justify-end gap-2 text-sm text-slate-600">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {samples.data.page} de {samples.data.total_pages}</span>
-          <Button variant="secondary" disabled={page >= samples.data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= samples.data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>
@@ -270,7 +272,7 @@ function SampleRow({ sample }: { sample: PriceSample }) {
   };
 
   return (
-    <tr className="border-t border-slate-100 align-top">
+    <tr className="table-row align-top">
       <td className="px-4 py-3 whitespace-nowrap">{formatDateOnly(sample.observed_on)}</td>
       <td className="max-w-xs px-4 py-3 text-slate-700">{sample.extracted_product_text}</td>
       <td className="w-72 px-4 py-3">
@@ -280,7 +282,7 @@ function SampleRow({ sample }: { sample: PriceSample }) {
               {product.name} <span className="text-xs text-slate-500">{product.code}</span>
             </span>
             {pending && (
-              <button type="button" className="text-xs text-red-700 hover:underline" onClick={() => setProduct(null)}>
+              <button type="button" className="text-xs text-accent-700 hover:underline" onClick={() => setProduct(null)}>
                 Cambiar
               </button>
             )}
@@ -310,8 +312,8 @@ function SampleRow({ sample }: { sample: PriceSample }) {
       <td className="px-4 py-3">
         {pending ? (
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" disabled={review.isPending} onClick={() => act("discard")}>Descartar</Button>
-            <Button disabled={review.isPending || !product} title={product ? undefined : "Elija primero el producto"}
+            <Button icon="x-circle" variant="secondary" disabled={review.isPending} onClick={() => act("discard")}>Descartar</Button>
+            <Button icon="check" disabled={review.isPending || !product} title={product ? undefined : "Elija primero el producto"}
               onClick={() => act("confirm")}>
               Confirmar
             </Button>
@@ -322,7 +324,7 @@ function SampleRow({ sample }: { sample: PriceSample }) {
             {sample.reviewed_by_name && ` · ${sample.reviewed_by_name}`}
           </p>
         )}
-        {error && <p role="alert" className="mt-2 text-right text-xs text-red-700">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-right text-xs text-danger-700">{error}</p>}
       </td>
     </tr>
   );
@@ -331,7 +333,7 @@ function SampleRow({ sample }: { sample: PriceSample }) {
 function Row({ cols, error = false, children }: { cols: number; error?: boolean; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={cols} className={`px-4 py-10 text-center ${error ? "text-red-700" : "text-slate-500"}`}>
+      <td colSpan={cols} className={`px-4 py-10 text-center ${error ? "text-danger-700" : "text-slate-500"}`}>
         {children}
       </td>
     </tr>

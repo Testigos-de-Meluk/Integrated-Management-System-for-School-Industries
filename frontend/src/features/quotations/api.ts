@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, downloadFile, type Paginated } from "@/shared/api/http";
+import type { Tone } from "@/shared/ui/Feedback";
 
 export type QuotationStatus = "PENDING_REVIEW" | "MODIFIED" | "APPROVED" | "REJECTED";
 
@@ -12,11 +13,11 @@ export const QUOTATION_STATUS_LABELS: Record<QuotationStatus, string> = {
   REJECTED: "Rechazada",
 };
 
-export const QUOTATION_STATUS_STYLES: Record<QuotationStatus, string> = {
-  PENDING_REVIEW: "bg-amber-50 text-amber-800",
-  MODIFIED: "bg-sky-50 text-sky-800",
-  APPROVED: "bg-green-50 text-green-800",
-  REJECTED: "bg-slate-100 text-slate-600",
+export const QUOTATION_STATUS_TONES: Record<QuotationStatus, Tone> = {
+  PENDING_REVIEW: "warning",
+  MODIFIED: "info",
+  APPROVED: "success",
+  REJECTED: "neutral",
 };
 
 export type QuotationSummary = {

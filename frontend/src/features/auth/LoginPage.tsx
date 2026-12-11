@@ -5,12 +5,14 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { z } from "zod";
 
 import { ApiError, type SessionPayload } from "@/shared/api/http";
+import { usePageTitle } from "@/shared/usePageTitle";
 import { clearNotice, startSession, useSession } from "@/shared/auth/session";
 import { Button } from "@/shared/ui/Button";
 import { TextField } from "@/shared/ui/TextField";
 
 import { authApi, type Enrollment } from "./api";
 import { CodeInput } from "./CodeInput";
+import { Alert } from "@/shared/ui/Feedback";
 
 type Step =
   | { kind: "credentials" }
@@ -37,6 +39,7 @@ export function LoginPage() {
   const redirectTo = (location.state as { from?: string } | null)?.from ?? "/";
 
   const [step, setStep] = useState<Step>({ kind: "credentials" });
+  usePageTitle("Iniciar sesión · IMSI");
   const [error, setError] = useState<string | null>(null);
 
   if (session.status === "authenticated") {
@@ -55,18 +58,18 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-[38%] flex-col justify-between bg-slate-800 p-10 text-white lg:flex">
+      <aside className="hidden w-[38%] flex-col justify-between bg-linear-to-br from-brand-800 to-brand-900 p-10 text-white lg:flex">
         <div>
-          <p className="text-xl font-bold text-red-400">Industrias Escolares</p>
-          <p className="text-xs tracking-wide text-slate-300 uppercase">Sistema de gestión</p>
+          <p className="text-xl font-bold text-white">Industrias Escolares</p>
+          <p className="text-xs tracking-wide text-brand-100 uppercase">Sistema de gestión</p>
         </div>
         <div>
           <p className="text-4xl leading-tight font-semibold">Cada pedido, en buenas manos.</p>
-          <p className="mt-4 text-slate-300">
+          <p className="mt-4 text-brand-100">
             De la cotización al despacho, con información clara y decisiones trazables.
           </p>
         </div>
-        <ol className="space-y-1 text-sm text-slate-300">
+        <ol className="space-y-1 text-sm text-brand-100">
           <li>01 · Correo y contraseña</li>
           <li>02 · Código de su autenticador</li>
         </ol>
@@ -118,7 +121,7 @@ export function LoginPage() {
           )}
 
           <p className="mt-6 text-center text-sm">
-            <Link to="/cotizar" className="text-red-700 hover:underline">
+            <Link to="/cotizar" className="text-accent-700 hover:underline">
               ¿Necesita una cotización? Solicítela aquí, sin crear una cuenta
             </Link>
           </p>
@@ -143,7 +146,6 @@ function CredentialsStep({
   onChallenge: (challenge: Awaited<ReturnType<typeof authApi.login>>) => Promise<void>;
   onError: (message: string) => void;
 }) {
-  const [showPassword, setShowPassword] = useState(false);
   const {
     register,
     handleSubmit,
@@ -174,16 +176,12 @@ function CredentialsStep({
       />
       <TextField
         label="Contraseña"
-        type={showPassword ? "text" : "password"}
+        type="password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...register("password")}
       />
-      <label className="flex items-center gap-2 text-sm text-slate-600">
-        <input type="checkbox" onChange={(e) => setShowPassword(e.target.checked)} />
-        Mostrar contraseña
-      </label>
-      <Button type="submit" disabled={isSubmitting} className="w-full">
+      <Button iconEnd="arrow-right" type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? "Verificando…" : "Continuar"}
       </Button>
       <p className="rounded-md bg-slate-100 p-3 text-xs text-slate-600">
@@ -240,10 +238,10 @@ function VerifyStep({
       </StepHeader>
       <CodeInput value={code} onChange={setCode} />
       <div className="flex gap-2">
-        <Button type="submit" disabled={submitting} className="flex-1">
+        <Button icon="log-in" type="submit" disabled={submitting} className="flex-1">
           {submitting ? "Verificando…" : "Verificar y entrar"}
         </Button>
-        <Button variant="secondary" onClick={() => onRestart(null)}>
+        <Button icon="arrow-left" variant="secondary" onClick={() => onRestart(null)}>
           Volver al acceso
         </Button>
       </div>
@@ -320,7 +318,7 @@ function EnrollStep({
         <li>3. Ingresa los seis dígitos que muestra la aplicación.</li>
       </ol>
 
-      <div className="flex flex-col items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row">
+      <div className="flex flex-col items-center gap-3 card p-4 sm:flex-row">
         <img
           src={enrollment.qr_code}
           alt="Código QR para vincular la aplicación autenticadora"
@@ -332,7 +330,7 @@ function EnrollStep({
             {enrollment.secret.match(/.{1,4}/g)?.join(" ")}
           </p>
           <p className="mt-2 text-xs text-slate-500">Cuenta: {enrollment.account_name}</p>
-          <p className={`mt-1 text-xs ${expired ? "text-red-700" : "text-slate-500"}`}>
+          <p className={`mt-1 text-xs ${expired ? "text-danger-700" : "text-slate-500"}`}>
             {expired
               ? "Código vencido"
               : `Vigencia: ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`}
@@ -345,19 +343,19 @@ function EnrollStep({
           <Notice tone="error">
             El tiempo de vinculación ha expirado. Por favor, genere un nuevo código
           </Notice>
-          <Button onClick={renew} className="w-full">
+          <Button icon="refresh" onClick={renew} className="w-full">
             Generar un nuevo código
           </Button>
         </>
       ) : (
         <>
           <CodeInput value={code} onChange={setCode} />
-          <Button type="submit" disabled={submitting} className="w-full">
+          <Button icon="shield-check" type="submit" disabled={submitting} className="w-full">
             {submitting ? "Vinculando…" : "Vincular autenticador"}
           </Button>
         </>
       )}
-      <Button variant="secondary" onClick={() => onRestart(null)} className="w-full">
+      <Button icon="arrow-left" variant="secondary" onClick={() => onRestart(null)} className="w-full">
         Volver al acceso
       </Button>
     </form>
@@ -381,7 +379,7 @@ function useSecondsUntil(isoDate: string): number {
 function StepHeader({ label, title, children }: { label: string; title: string; children: ReactNode }) {
   return (
     <header className="mb-2">
-      <p className="text-xs font-medium tracking-wide text-red-700 uppercase">{label}</p>
+      <p className="text-xs font-medium tracking-wide text-accent-700 uppercase">{label}</p>
       <h1 className="mt-1 text-2xl font-semibold text-slate-900">{title}</h1>
       <p className="mt-1 text-sm text-slate-600">{children}</p>
     </header>
@@ -389,11 +387,9 @@ function StepHeader({ label, title, children }: { label: string; title: string; 
 }
 
 function Notice({ tone, children }: { tone: "warning" | "error"; children: ReactNode }) {
-  const styles =
-    tone === "warning" ? "bg-amber-50 text-amber-900" : "bg-red-50 text-red-800";
   return (
-    <p role="alert" className={`mb-4 rounded-md p-3 text-sm ${styles}`}>
+    <Alert tone={tone === "warning" ? "warning" : "danger"} role="alert" className="mb-4">
       {children}
-    </p>
+    </Alert>
   );
 }

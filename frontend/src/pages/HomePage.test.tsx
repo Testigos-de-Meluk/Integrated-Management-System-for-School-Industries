@@ -127,9 +127,9 @@ describe("WeeklyReportPage", () => {
     expect(screen.getByText("75 %")).toBeInTheDocument();
     expect(screen.getByText("1,5 días hábiles")).toBeInTheDocument();
     expect(screen.getByText("1.200")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Semana siguiente →" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Semana siguiente" })).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "← Semana anterior" }));
+    await user.click(screen.getByRole("button", { name: "Semana anterior" }));
     await vi.waitFor(() => expect(weeks.at(-1)).toBe("2026-11-16"));
     expect(weeks[0]).toBe("2026-11-23");
     vi.useRealTimers();

@@ -9,20 +9,24 @@ import {
   TYPE_LABELS,
   useCustomers,
   type CustomerFilters,
-  type CustomerStatus,
-} from "./api";
+  type CustomerStatus, type Customer } from "./api";
 import { CustomerFormModal } from "./CustomerFormModal";
+import { Badge, Loading } from "@/shared/ui/Feedback";
+import { Icon } from "@/shared/ui/Icon";
+import { useRememberedState } from "@/shared/rememberedState";
+import { listSuggestions } from "@/shared/api/suggestions";
+import { SuggestInput } from "@/shared/ui/SuggestInput";
 
 const PAGE_SIZE = 20;
 const EMPTY: CustomerFilters = { tax_id: "", name: "", commercial_contact: "", status: "" };
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-500";
+  "field";
 
 /** Customer list (US 2.14, US 2.15). */
 export function CustomersPage() {
-  const [draft, setDraft] = useState<CustomerFilters>(EMPTY);
-  const [filters, setFilters] = useState<CustomerFilters>(EMPTY);
-  const [page, setPage] = useState(1);
+  const [draft, setDraft] = useRememberedState<CustomerFilters>("customers.draft", EMPTY);
+  const [filters, setFilters] = useRememberedState<CustomerFilters>("customers.filters", EMPTY);
+  const [page, setPage] = useRememberedState("customers.page", 1);
   const [formOpen, setFormOpen] = useState(false);
   const { data, isPending, isError, error, isFetching } = useCustomers(filters, page, PAGE_SIZE);
 
@@ -40,58 +44,72 @@ export function CustomersPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="page-header">
         <div>
-          <p className="text-sm text-slate-500">Inicio / Clientes</p>
-          <h1 className="text-2xl font-semibold">Clientes</h1>
-          <p className="text-sm text-slate-600">
+          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Clientes</p>
+          <h1 className="page-title">Clientes</h1>
+          <p className="page-description">
             Busque por NIT o documento para abrir la ficha 360. Los clientes no se eliminan: se
             desactivan.
           </p>
         </div>
-        <Button onClick={() => setFormOpen(true)}>Registrar cliente</Button>
+        <Button shortcut="new" icon="user-plus" onClick={() => setFormOpen(true)}>Registrar cliente</Button>
       </div>
 
       <form
         onSubmit={search}
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="filter-bar"
       >
-        <input aria-label="NIT o documento" placeholder="NIT o documento" className={inputClass}
-          value={draft.tax_id} onChange={(e) => setDraft({ ...draft, tax_id: e.target.value })} />
-        <input aria-label="Nombre o razón social" placeholder="Nombre o razón social" className={inputClass}
-          value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-        <input aria-label="Contacto comercial" placeholder="Contacto comercial" className={inputClass}
-          value={draft.commercial_contact}
-          onChange={(e) => setDraft({ ...draft, commercial_contact: e.target.value })} />
-        <select aria-label="Estado" className={inputClass} value={draft.status}
+        <label className="field-label">
+          NIT o documento
+          <SuggestInput source="customers.tax_id" value={draft.tax_id}
+            suggest={listSuggestions<Customer>("/customers/", "tax_id", (r) => r.tax_id)}
+            onValueChange={(value) => setDraft({ ...draft, tax_id: value })} />
+        </label>
+        <label className="field-label">
+          Nombre o razón social
+          <SuggestInput source="customers.name" value={draft.name}
+            suggest={listSuggestions<Customer>("/customers/", "name", (r) => r.name)}
+            onValueChange={(value) => setDraft({ ...draft, name: value })} />
+        </label>
+        <label className="field-label">
+          Contacto comercial
+          <SuggestInput source="customers.contact" value={draft.commercial_contact}
+            suggest={listSuggestions<Customer>("/customers/", "commercial_contact", (r) => r.commercial_contact)}
+            onValueChange={(value) => setDraft({ ...draft, commercial_contact: value })} />
+        </label>
+        <label className="field-label">
+          Estado
+          <select className={inputClass} value={draft.status}
           onChange={(e) => setDraft({ ...draft, status: e.target.value as CustomerStatus | "" })}>
           <option value="">Todos los estados</option>
           <option value="ACTIVE">Activo</option>
           <option value="INACTIVE">Inactivo</option>
         </select>
-        <div className="flex gap-2">
-          <Button type="submit" className="flex-1">Buscar</Button>
-          <Button variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+        </label>
+        <div className="filter-actions">
+          <Button icon="search" type="submit">Buscar</Button>
+          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">NIT / documento</th>
-              <th className="px-4 py-3">Nombre o razón social</th>
-              <th className="px-4 py-3">Tipo</th>
-              <th className="px-4 py-3">Contacto comercial</th>
-              <th className="px-4 py-3">Estado</th>
-              <th className="px-4 py-3 text-right">Acción</th>
+              <th scope="col" className="px-4 py-3">NIT / documento</th>
+              <th scope="col" className="px-4 py-3">Nombre o razón social</th>
+              <th scope="col" className="px-4 py-3">Tipo</th>
+              <th scope="col" className="px-4 py-3">Contacto comercial</th>
+              <th scope="col" className="px-4 py-3">Estado</th>
+              <th scope="col" className="px-4 py-3 text-right">Acción</th>
             </tr>
           </thead>
-          <tbody className={isFetching && !isPending ? "opacity-60" : ""}>
+          <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
             {isPending ? (
-              <Message>Cargando clientes…</Message>
+              <Message><Loading>Cargando clientes…</Loading></Message>
             ) : isError ? (
               <Message tone="error">
                 {error instanceof ApiError ? error.message : "No fue posible cargar los clientes."}
@@ -100,21 +118,20 @@ export function CustomersPage() {
               <Message>{emptyMessage}</Message>
             ) : (
               data.results.map((customer) => (
-                <tr key={customer.id} className="border-t border-slate-100">
+                <tr key={customer.id} className="table-row">
                   <td className="px-4 py-3 font-mono text-xs">{customer.tax_id}</td>
                   <td className="px-4 py-3 font-medium">{customer.name}</td>
                   <td className="px-4 py-3">{TYPE_LABELS[customer.customer_type]}</td>
                   <td className="px-4 py-3 text-slate-600">{customer.commercial_contact || "—"}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      customer.is_active ? "bg-green-50 text-green-800" : "bg-slate-100 text-slate-600"
-                    }`}>
+                    <Badge tone={customer.is_active ? "success" : "neutral"}>
                       {STATUS_LABELS[customer.status]}
-                    </span>
+                    </Badge>
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link to={`/clientes/${encodeURIComponent(customer.tax_id)}`}
-                      className="text-sm font-medium text-red-700 hover:underline">
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
+                      <Icon name="eye" />
                       Ver ficha
                     </Link>
                   </td>
@@ -132,9 +149,9 @@ export function CustomersPage() {
             {Math.min(data.page * data.page_size, data.count)} de {data.count} clientes
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>Página {data.page} de {data.total_pages}</span>
-            <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
               Siguiente
             </Button>
           </div>
@@ -149,7 +166,7 @@ export function CustomersPage() {
 function Message({ tone = "info", children }: { tone?: "info" | "error"; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-red-700" : "text-slate-500"}`}>
+      <td colSpan={6} className={`px-4 py-10 text-center ${tone === "error" ? "text-danger-700" : "text-slate-500"}`}>
         {children}
       </td>
     </tr>

@@ -4,6 +4,7 @@ import { Navigate, useLocation } from "react-router";
 
 import { refreshSession } from "@/shared/api/http";
 import { hasPermission, useSession, type Permission } from "@/shared/auth/session";
+import { Alert } from "@/shared/ui/Feedback";
 
 /** On page load, tries to restore the session from the httpOnly refresh cookie. */
 export function SessionBootstrap({ children }: { children: ReactNode }) {
@@ -74,9 +75,9 @@ export function RequirePermission({
   const { user } = useSession();
   if (!hasPermission(user, permission)) {
     return (
-      <div className="mx-auto max-w-2xl rounded-lg bg-red-50 p-6 text-red-800">
+      <Alert tone="danger" className="mx-auto max-w-2xl">
         No tiene permisos para realizar esta acción.
-      </div>
+      </Alert>
     );
   }
   return children;

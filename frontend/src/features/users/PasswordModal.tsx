@@ -10,6 +10,8 @@ import { TextField } from "@/shared/ui/TextField";
 
 import { useChangePassword, type UserAccount } from "./api";
 import { PASSWORD_RULE, refinePassword } from "./passwordRules";
+import { Alert } from "@/shared/ui/Feedback";
+import { showToast } from "@/shared/ui/toast";
 
 const schema = z
   .object({ password: z.string().optional(), generate_password: z.boolean() })
@@ -49,6 +51,7 @@ function PasswordForm({ user, onClose }: { user: UserAccount; onClose: () => voi
         generate_password: values.generate_password,
         password: values.generate_password ? undefined : values.password,
       });
+      showToast("Contraseña cambiada.");
       onClose();
     } catch (error) {
       setGeneralError(applyServerErrors(error, values, setError));
@@ -78,20 +81,20 @@ function PasswordForm({ user, onClose }: { user: UserAccount; onClose: () => voi
           {...register("password")}
         />
       )}
-      <p className="rounded-md bg-amber-50 p-3 text-amber-900">
+      <Alert tone="warning" role="none">
         La nueva contraseña se enviará por correo y se cerrarán las sesiones abiertas de esta
         cuenta.
-      </p>
+      </Alert>
       {generalError && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
+        <Alert tone="danger">
           {generalError}
-        </p>
+        </Alert>
       )}
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button icon="key" type="submit" loading={isSubmitting}>
           {isSubmitting ? "Guardando…" : "Cambiar contraseña"}
         </Button>
       </div>

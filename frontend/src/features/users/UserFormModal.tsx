@@ -11,6 +11,8 @@ import { TextField } from "@/shared/ui/TextField";
 
 import { useCreateUser, useUpdateUser, type UserAccount } from "./api";
 import { PASSWORD_RULE, refinePassword } from "./passwordRules";
+import { Alert } from "@/shared/ui/Feedback";
+import { showToast } from "@/shared/ui/toast";
 
 const REQUIRED = "Este campo es obligatorio.";
 const ROLES = Object.keys(ROLE_LABELS) as Role[];
@@ -88,6 +90,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         ...values,
         password: values.generate_password ? undefined : values.password,
       });
+      showToast("Cuenta creada. Se enviaron las credenciales por correo.");
       onDone();
     } catch (error) {
       setGeneralError(applyServerErrors(error, values, setError));
@@ -155,6 +158,7 @@ function EditForm({ user, isSelf, onDone }: { user: UserAccount; isSelf: boolean
     setGeneralError(null);
     try {
       await updateUser.mutateAsync({ id: user.id, ...values });
+      showToast("Cambios de la cuenta guardados.");
       onDone();
     } catch (error) {
       setGeneralError(applyServerErrors(error, values, setError));
@@ -195,7 +199,7 @@ function RoleSelect({
       <select
         id="role"
         disabled={disabled}
-        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+        className="field"
         {...register}
       >
         {ROLES.map((role) => (
@@ -227,15 +231,15 @@ function FormFooter({
   return (
     <>
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
+        <Alert tone="danger">
           {error}
-        </p>
+        </Alert>
       )}
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" icon="save" loading={submitting}>
           {submitting ? "Guardando…" : label}
         </Button>
       </div>

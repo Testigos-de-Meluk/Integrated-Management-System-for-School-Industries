@@ -12,7 +12,7 @@ export function SystemStatus() {
     return <p className="text-slate-500">Consultando el estado del sistema…</p>;
   }
   if (isError) {
-    return <p className="text-red-700">No fue posible conectar con el servidor.</p>;
+    return <p className="text-danger-700">No fue posible conectar con el servidor.</p>;
   }
 
   return (
@@ -21,7 +21,7 @@ export function SystemStatus() {
         Servidor: {data.status === "ok" ? "operativo" : "con fallas"}
       </li>
       {Object.entries(data.checks).map(([name, state]) => (
-        <li key={name} className={state === "ok" ? "text-green-700" : "text-red-700"}>
+        <li key={name} className={state === "ok" ? "text-success-700" : "text-danger-700"}>
           {LABELS[name] ?? name}: {state === "ok" ? "disponible" : "no disponible"}
         </li>
       ))}

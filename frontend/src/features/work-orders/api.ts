@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type Paginated } from "@/shared/api/http";
+import type { Tone } from "@/shared/ui/Feedback";
 
 export type WorkOrderStatus = "PENDING" | "REGISTERED_IN_ACCOUNTING" | "RECONCILED" | "CANCELLED";
 
@@ -12,11 +13,11 @@ export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
   CANCELLED: "Anulada",
 };
 
-export const WORK_ORDER_STATUS_STYLES: Record<WorkOrderStatus, string> = {
-  PENDING: "bg-amber-50 text-amber-800",
-  REGISTERED_IN_ACCOUNTING: "bg-sky-50 text-sky-800",
-  RECONCILED: "bg-green-50 text-green-800",
-  CANCELLED: "bg-slate-100 text-slate-600",
+export const WORK_ORDER_STATUS_TONES: Record<WorkOrderStatus, Tone> = {
+  PENDING: "warning",
+  REGISTERED_IN_ACCOUNTING: "info",
+  RECONCILED: "success",
+  CANCELLED: "neutral",
 };
 
 export type WorkOrderItem = {

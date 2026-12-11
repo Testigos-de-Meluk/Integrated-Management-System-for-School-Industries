@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { WORK_ORDER_STATUS_LABELS, WORK_ORDER_STATUS_STYLES } from "@/features/work-orders/api";
+import { WORK_ORDER_STATUS_LABELS, WORK_ORDER_STATUS_TONES } from "@/features/work-orders/api";
 import { ApiError } from "@/shared/api/http";
 import { Button } from "@/shared/ui/Button";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 
 import { downloadBatch, useExportBatches, type ExportBatch } from "./api";
+import { Badge, Loading } from "@/shared/ui/Feedback";
 
 const PAGE_SIZE = 20;
 const dateTime = new Intl.DateTimeFormat("es-CO", {
@@ -27,7 +28,7 @@ export function BatchesTab() {
 
   return (
     <div>
-      <details className="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
+      <details className="mb-4 card p-4 text-sm text-slate-700">
         <summary className="cursor-pointer font-medium">Cómo importar el archivo en Odoo</summary>
         <ol className="mt-3 list-decimal space-y-1 pl-5">
           <li>
@@ -42,26 +43,26 @@ export function BatchesTab() {
         </ol>
       </details>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="table-wrap">
         <table className="w-full min-w-[800px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs tracking-wide text-slate-600 uppercase">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-3">Generado</th>
-              <th className="px-4 py-3">Archivo</th>
-              <th className="px-4 py-3">Órdenes de trabajo</th>
-              <th className="px-4 py-3" />
+              <th scope="col" className="px-4 py-3">Generado</th>
+              <th scope="col" className="px-4 py-3">Archivo</th>
+              <th scope="col" className="px-4 py-3">Órdenes de trabajo</th>
+              <th scope="col" className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className={isFetching && !isPending ? "opacity-60" : ""}>
+          <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
             {isPending ? (
-              <Row>Cargando los lotes exportados…</Row>
+              <Row><Loading>Cargando los lotes exportados…</Loading></Row>
             ) : isError ? (
               <Row error>{error instanceof ApiError ? error.message : "No fue posible cargar los lotes."}</Row>
             ) : batches.length === 0 ? (
               <Row>Todavía no se ha exportado ningún lote.</Row>
             ) : (
               batches.map((batch) => (
-                <tr key={batch.id} className="border-t border-slate-100 align-top">
+                <tr key={batch.id} className="table-row align-top">
                   <td className="px-4 py-3 whitespace-nowrap">
                     {dateTime.format(new Date(batch.created_at))}
                     <p className="text-xs text-slate-500">{batch.created_by_name}</p>
@@ -73,26 +74,26 @@ export function BatchesTab() {
                         <li key={order.work_order_id} className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/ordenes-trabajo/${order.work_order_id}`}
-                            className="font-mono text-xs text-red-700 hover:underline"
+                            className="font-mono text-xs text-accent-700 hover:underline"
                           >
                             {order.number}
                           </Link>
                           <span className="text-slate-600">{order.customer_name}</span>
                           {order.cancelled_after_export ? (
-                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-800">
+                            <Badge tone="danger" className="whitespace-normal">
                               Anulada después de exportar: anúlela también en Odoo
-                            </span>
+                            </Badge>
                           ) : (
-                            <span className={`rounded-full px-2 py-0.5 text-xs ${WORK_ORDER_STATUS_STYLES[order.status]}`}>
+                            <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>
                               {WORK_ORDER_STATUS_LABELS[order.status]}
-                            </span>
+                            </Badge>
                           )}
                         </li>
                       ))}
                     </ul>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Button variant="secondary" onClick={() => setAgain(batch)}>
+                    <Button icon="download" variant="secondary" onClick={() => setAgain(batch)}>
                       Descargar de nuevo
                     </Button>
                   </td>
@@ -105,9 +106,9 @@ export function BatchesTab() {
 
       {data && data.total_pages > 1 && (
         <div className="mt-4 flex items-center justify-end gap-2 text-sm text-slate-600">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {data.page} de {data.total_pages}</span>
-          <Button variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>
@@ -132,7 +133,7 @@ export function BatchesTab() {
 function Row({ error = false, children }: { error?: boolean; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={4} className={`px-4 py-10 text-center ${error ? "text-red-700" : "text-slate-500"}`}>
+      <td colSpan={4} className={`px-4 py-10 text-center ${error ? "text-danger-700" : "text-slate-500"}`}>
         {children}
       </td>
     </tr>

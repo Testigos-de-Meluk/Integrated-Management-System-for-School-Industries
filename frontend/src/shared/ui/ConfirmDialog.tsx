@@ -3,14 +3,17 @@ import { useState, type ReactNode } from "react";
 import { ApiError } from "@/shared/api/http";
 
 import { Button } from "./Button";
+import { Alert } from "./Feedback";
 import { Modal } from "./Modal";
+import { showToast } from "./toast";
 
-/** Explicit confirmation before a high-impact action (NFR-03-02). */
+/** Explicit confirmation before a high-impact action (NFR-03-02, Nielsen #5 error prevention). */
 export function ConfirmDialog({
   open,
   title,
   confirmLabel,
   danger = false,
+  successMessage,
   onConfirm,
   onClose,
   children,
@@ -19,6 +22,8 @@ export function ConfirmDialog({
   title: string;
   confirmLabel: string;
   danger?: boolean;
+  /** Shown as a confirmation once the action worked (the dialog closes at that moment). */
+  successMessage?: string;
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
   children: ReactNode;
@@ -36,6 +41,7 @@ export function ConfirmDialog({
     setError(null);
     try {
       await onConfirm();
+      if (successMessage) showToast(successMessage);
       close();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No fue posible completar la acción.");
@@ -45,19 +51,15 @@ export function ConfirmDialog({
   };
 
   return (
-    <Modal open={open} title={title} onClose={close}>
+    <Modal open={open} title={title} onClose={close} size="sm" dismissible={!pending}>
       <div className="space-y-4 text-sm">
-        <div>{children}</div>
-        {error && (
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
-            {error}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={close}>
+        <div className="text-slate-700">{children}</div>
+        {error && <Alert tone="danger">{error}</Alert>}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={close} disabled={pending}>
             Cancelar
           </Button>
-          <Button variant={danger ? "danger" : "primary"} disabled={pending} onClick={confirm}>
+          <Button variant={danger ? "danger" : "primary"} loading={pending} onClick={confirm}>
             {confirmLabel}
           </Button>
         </div>

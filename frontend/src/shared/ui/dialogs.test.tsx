@@ -121,6 +121,18 @@ describe("TextField and Button", () => {
     expect(screen.queryByText("Correo institucional")).not.toBeInTheDocument();
   });
 
+  it("a password field shows and hides what was typed with the eye button", async () => {
+    const user = userEvent.setup();
+    render(<TextField label="Contraseña" name="password" type="password" />);
+    const input = screen.getByLabelText("Contraseña");
+    expect(input).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(input).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: "Ocultar contraseña" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(input).toHaveAttribute("type", "password");
+  });
+
   it("buttons never submit a form by accident", () => {
     render(<Button variant="link">Ver</Button>);
     expect(screen.getByRole("button", { name: "Ver" })).toHaveAttribute("type", "button");
