@@ -535,10 +535,13 @@ The first push/PR happens when the user decides (first release with several modu
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
   (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
   Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); 5 load, stress and volume (done,
-  Cristofer); 6 acceptance: **pending, next (the first presentation was on
-  3 December 2026); to define before deployment**: Gherkin scenarios from the user
-  story criteria run with **pytest-bdd** (user choice over Behave) + alpha/beta sessions with the
-  company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
+  Cristofer); 6 acceptance (**in progress**, Cristofer): **automated part, first delivery done**
+  (December 2026): `acceptance/` (see its README) + `docker-compose.acceptance.yml` on top of the e2e
+  system, Gherkin in **English** (team decision) run by **pytest-bdd** + Playwright for Python in a real
+  browser, one `.feature` per story and one scenario per criterion; 19 stories / 117 scenarios: 115
+  pass, 2 `@manual`; criterion 2.40.4 was corrected with the team (a "Conciliada" O.T. can still be
+  annulled, as 2.39.1 and Step 5 say; corrections README, US 2.40). Next: the other stories,
+  then alpha/beta sessions with the company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
   users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 497 tests, 94 % line + branch coverage.
 - **Real AI time (NFR-02-02):** the load tests simulate it. With the user's permission, send about 10
   synthetic questions to the production provider and check that each answer takes ≤ 3 s.

@@ -1,0 +1,6 @@
+# Acceptance tests (phase 6): Gherkin scenarios run by pytest-bdd in a real browser (Playwright).
+# Playwright must have the same version as the image in the Dockerfile (it brings the browsers).
+playwright==1.65.0
+pytest==9.2.0
+pytest-bdd==9.0.1
+pytest-playwright==0.10.0

@@ -239,6 +239,7 @@ frontend/test-results/
 frontend/reports/
 api-tests/reports/
 e2e/reports/
+acceptance/reports/
 e2e/node_modules/
 security/reports/
 load/reports/

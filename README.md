@@ -110,6 +110,7 @@ Integrated-Management-System-for-School-Industries/
 ├── e2e/                        # Playwright: browser, accessibility and screen-size tests
 ├── security/                   # Security checks (secrets, code, dependencies, OWASP ZAP)
 ├── load/                       # Locust: load, stress and volume tests
+├── acceptance/                 # Acceptance: Gherkin scenarios (pytest-bdd) in a real browser
 ├── frontend/                   # React + TypeScript + Vite (SPA, client-side rendering)
 │   ├── src/
 │   │   ├── app/                # Providers and router

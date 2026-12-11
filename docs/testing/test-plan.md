@@ -35,7 +35,7 @@ and never use the company's real chats or workset.
 | System — security | SAST, dependencies, secrets, DAST | Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | **Phase 4b — done** |
 | System — regression | The whole automated suite on every change | GitHub Actions | **Phase 1 — done** |
 | Stress (load, performance, scalability, volume) | NFR-02-01, NFR-02-02, NFR-07-01 and NFR-07-02; the breaking point, the recovery and that no data is lost | Locust, Playwright | **Phase 5 — done** (on a laptop, as an estimate; repeated on the real server) |
-| Acceptance (user, alpha, beta) | User story criteria from the user's point of view; usability with the company | pytest-bdd (Gherkin) + sessions with the company | Phase 6 — **pending**, see section 7 |
+| Acceptance (user, alpha, beta) | User story criteria from the user's point of view; usability with the company | pytest-bdd (Gherkin) + Playwright, then sessions with the company | Phase 6 — **in progress**, see section 7 |
 
 ### Integration strategy: bottom-up
 
@@ -315,22 +315,27 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 4a | System: Playwright in the browser, accessibility (axe, keyboard) and screen sizes | Juan Sebastián Gil | Done |
 | 4b | System: security (gitleaks, Bandit, pip-audit, npm audit, OWASP ZAP) | Cristofer Ordoñez | Done |
 | 5 | Load, stress and volume: Locust and Playwright (NFR-02-01, 02-02, 07-01 and 07-02) | Cristofer Ordoñez | Done (repeat on the real server; real AI pending) |
-| 6 | Acceptance (section 7) | — | **Pending: defined after the first presentation, before deployment** |
+| 6 | Acceptance (section 7): Gherkin with pytest-bdd + Playwright, then alpha/beta with the company | Cristofer Ordoñez | In progress: first automated delivery (19 stories) done; sessions with the company pending |
 
 The responsible person of each phase is chosen when the phase starts.
 
-## 7. Acceptance testing (pending)
+## 7. Acceptance testing (phase 6, in progress; Cristofer Ordoñez)
 
-To be defined in detail after the first presentation and done **before deployment**. Planned approach:
-
-1. **Automated acceptance (Gherkin).** The acceptance criteria of each user story become scenarios
-   in `.feature` files (Given / When / Then), run by **pytest-bdd** so they reuse the existing
-   fixtures and run in CI. Gherkin is the same format as Cucumber and Behave. The feature files
-   are themselves the documentation of the expected behaviour ("living documentation"): each
-   one names its user story, and a short writing guide (one feature per user story, one scenario
-   per criterion, business language only, no technical steps) will be added here. Still to
-   decide: the language of the scenarios (Gherkin supports Spanish with `# language: es`).
-2. **Alpha test:** the company's users try IMSI in the development environment, guided by
+1. **Automated acceptance (Gherkin) — first delivery done (11 December 2026).** `acceptance/` (see its
+   README) + `docker-compose.acceptance.yml` on top of the disposable system of `docker-compose.e2e.yml`.
+   The criteria of each user story are `.feature` files (one per story, one scenario per criterion,
+   numbered like the criterion), written in **English** (team decision) with the screen texts in
+   Spanish, and run by **pytest-bdd 9 + Playwright for Python 1.65** in a real browser (Chromium at
+   1349 × 633, the real two-step login). The API is only used to prepare data and for what the screen
+   cannot show (an operation refused to a role, the activity log). Scope of the first delivery, chosen
+   with the team: **19 stories, 117 scenarios** — US 1.1, 1.3, 1.4, 1.22, 1.23, 1.24, 2.3, 2.5, 2.7,
+   2.16, 2.18, 2.27, 2.28, 2.29, 2.30, 2.34, 2.37, 2.39, 2.40. Result: **115 passed and 2 manual (skipped)**. The
+   first run failed one scenario: criterion 2.40.4 ("a Conciliada O.T. cannot change") contradicted 2.39.1 and the
+   Step 5 decision ("annul from any status except Anulada"). The team decided that a Conciliada O.T.
+   can still be annulled (recorded in the corrections README, US 2.40); its two scenarios now say so. The two `@manual` scenarios (1.22.3, waiting 15 real minutes; 2.34.4,
+   checking Odoo) are checked by people in the alpha session. Reports: `acceptance-junit.xml` and
+   `acceptance-cucumber.json`. Next deliveries add the other stories.
+2. **Alpha test:** the company's users try IMSI in the development environment, guided by the
    scenarios, with the team present.
 3. **Beta / user acceptance:** on the deployed system, with real roles. It also covers the usability
    test of NFR-03-02 (2 users per role, each task < 5 minutes).
