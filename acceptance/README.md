@@ -18,27 +18,40 @@ docker compose -f docker-compose.e2e.yml -f docker-compose.acceptance.yml --prof
 docker compose -f docker-compose.e2e.yml -f docker-compose.acceptance.yml run --rm acceptance
 ```
 
-About 3 minutes. Arguments after `acceptance` go to pytest, for example one story:
+About 20 minutes (the test of a backup in a temporary database takes the longest).
+Arguments after `acceptance` go to pytest, for example one story:
 `run --rm acceptance -k "2.27"` or one file: `run --rm acceptance tests/test_access.py`.
 
 Reports in `acceptance/reports/` (not committed): `acceptance-junit.xml` and
 `acceptance-cucumber.json` (the Cucumber format, readable by report viewers).
 
-## Scope (first delivery, December 2026)
+## Scope (December 2026)
 
-19 user stories and 117 scenarios (115 automated, 2 `@manual`), the main business flow and the
-security controls, chosen with the team:
+**All 70 user stories** of Workshop 1 have their `.feature`: 361 scenarios, one per acceptance
+criterion; 317 run automatically and 44 are `@manual`. The first delivery (19 stories: access and
+security, the main business flow) was extended with the rest:
 
-| Area | Stories |
-|---|---|
-| Access and security | US 1.1, 1.3, 1.4, 1.22, 1.23 |
-| Backups | US 1.24 |
-| Catalog and customers | US 2.3, 2.5, 2.16, 2.18 |
-| Quotations | US 2.7, 2.27, 2.28, 2.29 |
-| Work orders and Odoo | US 2.30, 2.34, 2.37, 2.39, 2.40 |
+| Area | Stories | Test module |
+|---|---|---|
+| Access, sessions and accounts | US 1.1 to 1.6, 1.15 to 1.23 | `test_access.py`, `test_accounts.py` |
+| Backups and restoration | US 1.7 to 1.14, 1.24 | `test_backups_monitoring.py`, `test_catalog_customers_backups.py` |
+| Activity log, home, weekly report | US 1.25 to 1.27 | `test_backups_monitoring.py` |
+| Catalog | US 2.1 to 2.6 | `test_catalog_customers_backups.py` |
+| Portal, quotations and dispatch dates | US 2.7 to 2.13, 2.25 to 2.29 | `test_quotations_work_orders.py` |
+| Customers and notes | US 2.14 to 2.24 | `test_customers_notes.py`, `test_catalog_customers_backups.py` |
+| Export queue, Odoo file, work orders | US 2.30 to 2.40 | `test_quotations_work_orders.py` |
+| AI and WhatsApp price history | US 2.41 to 2.43 | `test_price_history.py` |
 
-The other stories are covered today by the backend, API and browser tests; they are added here in
-later deliveries (one `.feature` per story).
+What stays `@manual`, and why: what depends on the clock (15 minutes of inactivity, the 18:00 backup
+and its retention over months, the Monday 07:00 email, an expired QR or test), on the AI (this
+system never calls a real provider: free-text proposals, reading WhatsApp chats), on breaking the
+server on purpose (a failed backup, email or restoration), on applying a real restoration (it
+replaces the whole database), and the "no records yet" messages, which need an empty system (they
+are covered by the frontend tests). People check them in the alpha session.
+
+[`TRACEABILITY.md`](TRACEABILITY.md) is the traceability matrix: for every story, its feature, how
+many criteria are automated or manual, and the backend and browser tests that also cover it
+(regenerate it with `python acceptance/traceability.py` after changing a `.feature`).
 
 ## Writing guide
 
@@ -54,6 +67,8 @@ later deliveries (one `.feature` per story).
 - **@manual** marks a criterion that cannot be automated (waiting 15 real minutes, checking Odoo):
   it stays in the file, is skipped here, and is checked by people in the alpha/beta sessions.
 - **Synthetic data only** (NFR-05-02): every person, product and customer is created by the test
-  with random names; nothing is shared between scenarios, so they can run in any order.
+  with random names; nothing is shared between scenarios, so they can run in any order. The one
+  exception is US 2.43, which reviews the two samples of the chat created by `e2e/seed.py` (there
+  is no AI to read a chat) and therefore runs in file order.
 - Shared steps (people, data, messages) live in `conftest.py`; the steps of each area in its
   `tests/test_*.py`, which also lists the `.feature` files it runs.

@@ -13,7 +13,7 @@ Celery worker, PostgreSQL, Redis and Mailpit (to check that the emails arrive).
 | `keyboard.spec.ts` | Contrast of the focus border; requesting and approving a quotation with the keyboard only; Esc closes the dialog and returns the focus |
 | `layout.spec.ts` | NFR-03-01 in 17 screens with long texts, at 1366 × 768 and 1920 × 1080, plus resizing three of them without reloading. A first test proves that the check finds each kind of problem |
 
-`docker-compose.e2e.yml` is a separate project with everything in memory and no published ports. **It never
+`docker-compose.e2e.yml` is a separate project with the database in memory (backups in a volume that `down -v` removes) and no published ports. **It never
 reads `.env` or touches the development database.** The AI is off. Accounts are synthetic with
 random passwords, and the login is the real one: the 6-digit codes are computed from the key that
 the first access shows.

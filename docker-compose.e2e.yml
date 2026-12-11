@@ -1,6 +1,7 @@
 # Disposable environment of the browser tests (phase 4a of docs/testing/test-plan.md): the WHOLE
 # system (built SPA behind nginx, API, Celery worker, PostgreSQL, Redis, Mailpit) and Playwright.
-# Own project name, no .env, no published ports, everything in memory, no AI provider.
+# Own project name, no .env, no published ports, database in memory (backups in a volume that
+# "down -v" removes), no AI provider.
 # Usage: see e2e/README.md.
 name: imsi-e2e
 
@@ -13,6 +14,8 @@ x-backend: &backend
     - ./backend:/app:ro
     - ./e2e:/e2e:ro
     - run-data:/run-data
+    # Shared by the API and the worker, which tests a backup before restoring it ("down -v" removes it).
+    - backups:/backups
   environment:
     # Values of a throwaway environment: they are not secrets.
     DJANGO_SETTINGS_MODULE: config.settings.dev
@@ -79,7 +82,6 @@ services:
   backend:
     <<: *backend
     command: python manage.py runserver --noreload 0.0.0.0:8000
-    tmpfs: ["/backups:uid=1000,gid=1000"]
     depends_on:
       seed:
         condition: service_completed_successfully
@@ -132,4 +134,5 @@ services:
         condition: service_started
 
 volumes:
+  backups:
   run-data:

@@ -35,10 +35,14 @@ def current_step() -> int:
 def totp(key: str, step: int | None = None) -> str:
     padded = key + "=" * (-len(key) % 8)
     digest = hmac.new(
-        base64.b32decode(padded), struct.pack(">Q", current_step() if step is None else step), hashlib.sha1
+        base64.b32decode(padded),
+        struct.pack(">Q", current_step() if step is None else step),
+        hashlib.sha1,
     ).digest()
     offset = digest[-1] & 0x0F
-    code = (struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF) % 1_000_000
+    code = (
+        struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
+    ) % 1_000_000
     return f"{code:06d}"
 
 
@@ -52,7 +56,9 @@ class ApiError(Exception):
         self.body = body
 
 
-def call(method: str, path: str, body: object | None = None, token: str | None = None) -> dict:
+def call(
+    method: str, path: str, body: object | None = None, token: str | None = None
+) -> dict:
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(f"{BASE_URL}/api{path}", data=data, method=method)
     request.add_header("Content-Type", "application/json")
@@ -77,7 +83,9 @@ class Account:
     email: str
     password: str = field(repr=False)
     role: str = "ADMIN"
-    key: str | None = field(default=None, repr=False)  # authenticator secret, known after enrolling
+    key: str | None = field(
+        default=None, repr=False
+    )  # authenticator secret, known after enrolling
     last_step: int = 0
 
     def next_code(self) -> str:
@@ -96,14 +104,22 @@ def new_password() -> str:
 
 def api_sign_in(account: Account) -> str:
     """The two-step login through the API (enrolling the authenticator the first time)."""
-    login = call("POST", "/auth/login/", {"email": account.email, "password": account.password})
+    login = call(
+        "POST", "/auth/login/", {"email": account.email, "password": account.password}
+    )
     pre_auth = {"pre_auth_token": login["pre_auth_token"]}
     if login["step"] == "ENROLL_AUTHENTICATOR":
         account.key = call("POST", "/auth/enrollment/", pre_auth)["secret"]
         account.last_step = current_step()
-        session = call("POST", "/auth/enrollment/confirm/", {**pre_auth, "code": totp(account.key, account.last_step)})
+        session = call(
+            "POST",
+            "/auth/enrollment/confirm/",
+            {**pre_auth, "code": totp(account.key, account.last_step)},
+        )
     else:
-        session = call("POST", "/auth/verify/", {**pre_auth, "code": account.next_code()})
+        session = call(
+            "POST", "/auth/verify/", {**pre_auth, "code": account.next_code()}
+        )
     return session["access_token"]
 
 
@@ -113,7 +129,9 @@ class Preparation:
     def __init__(self) -> None:
         with open("/run-data/account.json", encoding="utf-8") as file:
             data = json.load(file)
-        self.account = Account("Cuenta De Preparación", data["email"], data["password"], "SUPERADMIN")
+        self.account = Account(
+            "Cuenta De Preparación", data["email"], data["password"], "SUPERADMIN"
+        )
         try:
             self.token = api_sign_in(self.account)
         except ApiError as error:
@@ -129,8 +147,14 @@ class Preparation:
 
     def new_account(self, role: str) -> Account:
         uid = unique_id()
-        label = {"ADMIN": "Administradora", "OPERATOR": "Operario", "SUPERADMIN": "Superadministradora"}[role]
-        account = Account(f"{label} {uid}", f"cuenta.{uid.lower()}@example.com", new_password(), role)
+        label = {
+            "ADMIN": "Administradora",
+            "OPERATOR": "Operario",
+            "SUPERADMIN": "Superadministradora",
+        }[role]
+        account = Account(
+            f"{label} {uid}", f"cuenta.{uid.lower()}@example.com", new_password(), role
+        )
         self(
             "POST",
             "/users/",
@@ -147,7 +171,15 @@ class Preparation:
 
     def new_product(self, name: str = "Silla sintética") -> dict:
         uid = unique_id()
-        return self("POST", "/products/", {"code": f"ACP-{uid}", "name": f"{name} {uid}", "unit_of_measure": "Unidad"})
+        return self(
+            "POST",
+            "/products/",
+            {
+                "code": f"ACP-{uid}",
+                "name": f"{name} {uid}",
+                "unit_of_measure": "Unidad",
+            },
+        )
 
     def new_customer(self, name: str = "Colegio Sintético") -> dict:
         return self(
@@ -163,7 +195,9 @@ class Preparation:
             },
         )
 
-    def new_quotation(self, products: list[dict], institution: str = "Colegio Sintético") -> dict:
+    def new_quotation(
+        self, products: list[dict], institution: str = "Colegio Sintético"
+    ) -> dict:
         return call(
             "POST",
             "/chatbot/quotations/",
@@ -183,13 +217,20 @@ class Preparation:
             "POST",
             f"/quotations/{quotation['id']}/approve/",
             {
-                "prices": [{"item_id": i["id"], "final_unit_price": unit_price} for i in detail["items"]],
+                "prices": [
+                    {"item_id": i["id"], "final_unit_price": unit_price}
+                    for i in detail["items"]
+                ],
                 "dispatch_date": bogota_date(20),
             },
         )
 
     def new_work_order(self, quotation: dict, customer: dict) -> dict:
-        return self("POST", "/work-orders/", {"quotation_id": quotation["id"], "customer_id": customer["id"]})
+        return self(
+            "POST",
+            "/work-orders/",
+            {"quotation_id": quotation["id"], "customer_id": customer["id"]},
+        )
 
     def audit_entries(self, **filters: str) -> list[dict]:
         query = "&".join(f"{k}={urllib.request.quote(v)}" for k, v in filters.items())

@@ -2,16 +2,27 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import re
 import zipfile
+import zlib
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from conftest import api_denied, confirm_dialog, open_menu
-from support import Account, ApiError, Preparation, api_sign_in, bogota_date, call, wait_for_email
+from conftest import api_denied, confirm_dialog, open_menu, resolve
+from support import (
+    Account,
+    ApiError,
+    Preparation,
+    api_sign_in,
+    bogota_date,
+    call,
+    wait_for_email,
+)
 
 scenarios(
     "US_2.7_request_quotation.feature",
@@ -23,13 +34,37 @@ scenarios(
     "US_2.37_generate_work_order.feature",
     "US_2.39_annul_work_order.feature",
     "US_2.40_work_order_status.feature",
+    "US_2.8_download_quotation_pdf.feature",
+    "US_2.9_email_quotation.feature",
+    "US_2.10_quotation_registered.feature",
+    "US_2.11_suggested_dispatch_date.feature",
+    "US_2.12_confirm_dispatch_date.feature",
+    "US_2.13_adjust_dispatch_date.feature",
+    "US_2.25_list_quotations.feature",
+    "US_2.26_filter_quotations.feature",
+    "US_2.31_consult_queue.feature",
+    "US_2.32_filter_queue.feature",
+    "US_2.33_select_queue.feature",
+    "US_2.35_list_work_orders.feature",
+    "US_2.36_filter_work_orders.feature",
+    "US_2.38_modify_work_order.feature",
 )
 
-ODOO_COLUMNS = {"partner_id", "client_order_ref", "origin", "commitment_date", "order_line/product_id"}
+ODOO_COLUMNS = {
+    "partner_id",
+    "client_order_ref",
+    "origin",
+    "commitment_date",
+    "order_line/product_id",
+}
 
 
 def _names(text: str) -> list[str]:
-    return [name.strip().strip('"') for name in re.split(r",| and | or ", text) if name.strip()]
+    return [
+        name.strip().strip('"')
+        for name in re.split(r",| and | or ", text)
+        if name.strip()
+    ]
 
 
 # --- public portal (US 2.7) ---------------------------------------------------------------------------
@@ -80,7 +115,11 @@ def _card(page: Page, product: dict):
 
 @then("the product is offered with its code and unit of measure")
 def offered(page: Page, product: dict) -> None:
-    expect(_card(page, product).get_by_text(f"{product['code']} · {product['unit_of_measure']}")).to_be_visible()
+    expect(
+        _card(page, product).get_by_text(
+            f"{product['code']} · {product['unit_of_measure']}"
+        )
+    ).to_be_visible()
 
 
 @when(parsers.parse('they write the quantity "{quantity}"'))
@@ -116,12 +155,16 @@ def _summary_row(page: Page, product: dict):
 
 @then("the summary shows a price range for the product with approved prices")
 def has_range(page: Page, priced: dict) -> None:
-    expect(_summary_row(page, priced).get_by_text(re.compile(r"\$\s?[\d.]+")).first).to_be_visible()
+    expect(
+        _summary_row(page, priced).get_by_text(re.compile(r"\$\s?[\d.]+")).first
+    ).to_be_visible()
 
 
 @then('the summary shows "Precio por confirmar" for the product without references')
 def no_range(page: Page, product: dict) -> None:
-    expect(_summary_row(page, product).get_by_text("Precio por confirmar")).to_be_visible()
+    expect(
+        _summary_row(page, product).get_by_text("Precio por confirmar")
+    ).to_be_visible()
 
 
 # --- quotations: data ----------------------------------------------------------------------------------
@@ -142,7 +185,11 @@ def quotation_approved(prep: Preparation, quotation: dict) -> None:
 
 @given("the quotation was rejected")
 def quotation_rejected(prep: Preparation, quotation: dict) -> None:
-    prep("POST", f"/quotations/{quotation['id']}/reject/", {"reason": "Rechazo sintético"})
+    prep(
+        "POST",
+        f"/quotations/{quotation['id']}/reject/",
+        {"reason": "Rechazo sintético"},
+    )
 
 
 @given("a second quotation requested with the same product", target_fixture="second")
@@ -163,7 +210,9 @@ def inactive_product(prep: Preparation) -> dict:
 @when("they open the quotation")
 def open_quotation(page: Page, quotation: dict) -> None:
     page.goto(f"/cotizaciones/{quotation['id']}")
-    expect(page.get_by_role("heading", name=re.compile(quotation["number"]))).to_be_visible()
+    expect(
+        page.get_by_role("heading", name=re.compile(quotation["number"]))
+    ).to_be_visible()
 
 
 def _line(page: Page, world: dict, field: str):
@@ -195,7 +244,9 @@ def approval_blocked(page: Page, quotation: dict) -> None:
 
 @then(parsers.parse('the quotation shows the status "{status}"'))
 def quotation_status(page: Page, status: str) -> None:
-    expect(page.get_by_role("heading", level=1).get_by_text(status, exact=True)).to_be_visible()
+    expect(
+        page.get_by_role("heading", level=1).get_by_text(status, exact=True)
+    ).to_be_visible()
 
 
 @then("it offers no option to modify, approve or reject it")
@@ -228,16 +279,26 @@ def change_quantity(page: Page, world: dict, quantity: str) -> None:
     _line(page, world, "Cantidad").fill(quantity)
 
 
-@when(parsers.parse("they change the quantity to {quantity} and save the changes with a reason"))
+@when(
+    parsers.parse(
+        "they change the quantity to {quantity} and save the changes with a reason"
+    )
+)
 def change_and_save(page: Page, world: dict, quantity: str) -> None:
     change_quantity(page, world, quantity)
     page.get_by_role("button", name="Guardar cambios").click()
-    page.get_by_role("dialog").get_by_label("Motivo de la modificación").fill("El colegio pidió más unidades")
+    page.get_by_role("dialog").get_by_label("Motivo de la modificación").fill(
+        "El colegio pidió más unidades"
+    )
     confirm_dialog(page, "Guardar cambios")
     expect(page.get_by_role("dialog")).to_have_count(0)
 
 
-@when(parsers.parse("they change the quantity to {quantity} and try to save without a reason"))
+@when(
+    parsers.parse(
+        "they change the quantity to {quantity} and try to save without a reason"
+    )
+)
 def change_no_reason(page: Page, world: dict, quantity: str) -> None:
     change_quantity(page, world, quantity)
     page.get_by_role("button", name="Guardar cambios").click()
@@ -282,7 +343,9 @@ def dialog_asks(page: Page, label: str) -> None:
 
 @when("they confirm without a reason")
 def confirm_no_reason(page: Page) -> None:
-    page.get_by_role("dialog").get_by_role("button").filter(has_text=re.compile("Rechazar|Anular")).last.click()
+    page.get_by_role("dialog").get_by_role("button").filter(
+        has_text=re.compile("Rechazar|Anular")
+    ).last.click()
 
 
 @when(parsers.parse('they reject it with the reason "{reason}"'))
@@ -294,7 +357,9 @@ def reject_with(page: Page, reason: str) -> None:
 
 
 def _quotation_entries(prep: Preparation, quotation: dict, action: str) -> list[dict]:
-    return prep.audit_entries(entity_type="Quotation", action=action, text=quotation["id"])
+    return prep.audit_entries(
+        entity_type="Quotation", action=action, text=quotation["id"]
+    )
 
 
 @then("the activity log records the approval by the Administrador")
@@ -307,10 +372,14 @@ def approval_logged(prep: Preparation, quotation: dict, me: Account) -> None:
 @then("the activity log records the modification with its reason")
 def modification_logged(prep: Preparation, quotation: dict) -> None:
     entries = _quotation_entries(prep, quotation, "UPDATED")
-    assert any("El colegio pidió más unidades" in str(entry) for entry in entries), entries
+    assert any("El colegio pidió más unidades" in str(entry) for entry in entries), (
+        entries
+    )
 
 
-@then(parsers.parse('the activity log records the rejection with the reason "{reason}"'))
+@then(
+    parsers.parse('the activity log records the rejection with the reason "{reason}"')
+)
 def rejection_logged(prep: Preparation, quotation: dict, reason: str) -> None:
     entries = _quotation_entries(prep, quotation, "REJECTED")
     assert any(reason in str(entry) for entry in entries), entries
@@ -318,29 +387,45 @@ def rejection_logged(prep: Preparation, quotation: dict, reason: str) -> None:
 
 @then("the applicant receives an email with the formal quotation attached")
 def approval_email(quotation: dict) -> None:
-    message = wait_for_email(f"Cotización {quotation['number']} aprobada", quotation["requester_email"])
+    message = wait_for_email(
+        f"Cotización {quotation['number']} aprobada", quotation["requester_email"]
+    )
     assert message.get("Attachments", 0) >= 1, message
 
 
 @then("the applicant receives an email about the rejection")
 def rejection_email(quotation: dict) -> None:
-    wait_for_email(f"Su solicitud de cotización {quotation['number']}", quotation["requester_email"])
+    wait_for_email(
+        f"Su solicitud de cotización {quotation['number']}",
+        quotation["requester_email"],
+    )
 
 
 def _refuse_on_quotation(me: Account, quotation: dict, path: str, body: dict) -> None:
     token = api_sign_in(me)
-    api_denied(lambda: call("POST", f"/quotations/{quotation['id']}/{path}/", body, token))
+    api_denied(
+        lambda: call("POST", f"/quotations/{quotation['id']}/{path}/", body, token)
+    )
 
 
-@then(parsers.parse('the system refuses that they approve the quotation, with "{text}"'))
+@then(
+    parsers.parse('the system refuses that they approve the quotation, with "{text}"')
+)
 def refuse_approve(me: Account, quotation: dict) -> None:
-    _refuse_on_quotation(me, quotation, "approve", {"prices": [], "dispatch_date": bogota_date(20)})
+    _refuse_on_quotation(
+        me, quotation, "approve", {"prices": [], "dispatch_date": bogota_date(20)}
+    )
 
 
 @then(parsers.parse('the system refuses that they modify the quotation, with "{text}"'))
 def refuse_modify(me: Account, quotation: dict) -> None:
-    items = [{"product_id": i["product_id"], "quantity": i["quantity"]} for i in quotation["items"]]
-    _refuse_on_quotation(me, quotation, "modify", {"items": items, "reason": "Sin permiso"})
+    items = [
+        {"product_id": i["product_id"], "quantity": i["quantity"]}
+        for i in quotation["items"]
+    ]
+    _refuse_on_quotation(
+        me, quotation, "modify", {"items": items, "reason": "Sin permiso"}
+    )
 
 
 @then(parsers.parse('the system refuses that they reject the quotation, with "{text}"'))
@@ -365,7 +450,10 @@ def generated_order(prep: Preparation, world: dict) -> dict:
     return prep.new_work_order(quotation, prep.new_customer())
 
 
-@given("a second work order generated from an approved quotation", target_fixture="second_order")
+@given(
+    "a second work order generated from an approved quotation",
+    target_fixture="second_order",
+)
 def second_order(prep: Preparation) -> dict:
     quotation = prep.new_quotation([prep.new_product()])
     prep.approve(quotation)
@@ -374,7 +462,9 @@ def second_order(prep: Preparation) -> dict:
 
 @given("the work order was annulled")
 def order_annulled(prep: Preparation, order: dict) -> None:
-    prep("POST", f"/work-orders/{order['id']}/cancel/", {"reason": "Anulación sintética"})
+    prep(
+        "POST", f"/work-orders/{order['id']}/cancel/", {"reason": "Anulación sintética"}
+    )
 
 
 @given("the work order was exported to Odoo")
@@ -384,7 +474,11 @@ def order_exported(prep: Preparation, order: dict) -> None:
 
 @given("the work order was reconciled")
 def order_reconciled(prep: Preparation, order: dict) -> None:
-    prep("POST", f"/work-orders/{order['id']}/reconcile/", {"actual_dispatch_date": bogota_date(0)})
+    prep(
+        "POST",
+        f"/work-orders/{order['id']}/reconcile/",
+        {"actual_dispatch_date": bogota_date(0)},
+    )
 
 
 # --- work orders: generate (US 2.37) ------------------------------------------------------------------
@@ -415,7 +509,11 @@ def approved_offered(page: Page, quotation: dict) -> None:
 @then("the approved quotation is not offered")
 def approved_not_offered(page: Page, quotation: dict) -> None:
     expect(_offered(page, quotation)).to_have_count(0)
-    expect(page.get_by_role("dialog").get_by_text(re.compile("Ninguna cotización aprobada coincide"))).to_be_visible()
+    expect(
+        page.get_by_role("dialog").get_by_text(
+            re.compile("Ninguna cotización aprobada coincide")
+        )
+    ).to_be_visible()
 
 
 @then("the quotation still under review is not offered")
@@ -443,7 +541,9 @@ def disabled_until_customer(page: Page, customer: dict) -> None:
 @then("the agreed delivery date is the dispatch date of the quotation")
 def agreed_default(page: Page, prep: Preparation, quotation: dict) -> None:
     dispatch = prep("GET", f"/quotations/{quotation['id']}/")["estimated_dispatch_date"]
-    expect(page.get_by_role("dialog").get_by_label("Fecha acordada de entrega")).to_have_value(dispatch)
+    expect(
+        page.get_by_role("dialog").get_by_label("Fecha acordada de entrega")
+    ).to_have_value(dispatch)
 
 
 @then("a date before today is not accepted")
@@ -469,19 +569,25 @@ def generate_ui(page: Page, quotation: dict, customer: dict) -> dict:
 @then("the work order lists the products of the quotation with quantity 40")
 def order_items(page: Page, prep: Preparation, quotation: dict) -> None:
     for item in prep("GET", f"/quotations/{quotation['id']}/")["items"]:
-        expect(page.get_by_label(f"Cantidad de {item['description']}")).to_have_value("40")
+        expect(page.get_by_label(f"Cantidad de {item['description']}")).to_have_value(
+            "40"
+        )
 
 
 @then("the work order has a number like OT-YYYYMMDD-NNNNN")
 def order_number(order: dict) -> None:
-    assert re.fullmatch(rf"OT-{bogota_date(0).replace('-', '')}-\d{{5}}", order["number"]), order
+    assert re.fullmatch(
+        rf"OT-{bogota_date(0).replace('-', '')}-\d{{5}}", order["number"]
+    ), order
 
 
 @then(parsers.parse('the work order shows the status "{status}"'))
 def order_status(page: Page, order: dict, status: str) -> None:
     if f"/ordenes-trabajo/{order['id']}" not in page.url:
         page.goto(f"/ordenes-trabajo/{order['id']}")
-    expect(page.get_by_role("heading", level=1).get_by_text(status, exact=True)).to_be_visible()
+    expect(
+        page.get_by_role("heading", level=1).get_by_text(status, exact=True)
+    ).to_be_visible()
 
 
 def _order_entries(prep: Preparation, order: dict, action: str) -> list[dict]:
@@ -501,36 +607,43 @@ def _queue_row(page: Page, order: dict):
     return page.get_by_role("row").filter(has_text=order["number"])
 
 
-def _open_queue(page: Page) -> None:
+def _open_queue(page: Page, order: dict | None = None) -> None:
     if "/exportacion-odoo" not in page.url:
         open_menu(page, "Exportación a Odoo")
     expect(page.get_by_role("tab", name="Pendientes de exportar")).to_be_visible()
+    if order is not None:
+        # The queue grows with every run (oldest first): look the work order up by its number.
+        # The selection is kept while filtering, so several orders can be checked one by one.
+        page.locator("form.filter-bar").get_by_label("Número de O.T.").fill(
+            order["number"]
+        )
+        page.locator("form.filter-bar").get_by_role("button", name="Buscar").click()
+        page.wait_for_load_state("networkidle")
 
 
 @then("the queue lists the work order")
 @then("the export queue lists the work order")
 def queue_lists(page: Page, order: dict) -> None:
-    _open_queue(page)
+    _open_queue(page, order)
     expect(_queue_row(page, order)).to_be_visible()
 
 
 @then("the queue lists the work order exactly once")
 def queue_once(page: Page, order: dict) -> None:
-    _open_queue(page)
+    _open_queue(page, order)
     expect(_queue_row(page, order)).to_have_count(1)
 
 
 @then("the queue does not list the work order")
 def queue_without(page: Page, order: dict) -> None:
-    open_menu(page, "Exportación a Odoo")
-    expect(page.get_by_role("tab", name="Pendientes de exportar")).to_be_visible()
+    _open_queue(page, order)
     expect(page.get_by_role("row").first).to_be_visible()
     expect(_queue_row(page, order)).to_have_count(0)
 
 
 @then("the queue shows the number of the work order and today's date")
 def queue_date(page: Page, order: dict) -> None:
-    _open_queue(page)
+    _open_queue(page, order)
     row = _queue_row(page, order)
     expect(row.get_by_role("link", name=order["number"])).to_be_visible()
     expect(row).to_contain_text(bogota_date(0)[:4])
@@ -538,12 +651,14 @@ def queue_date(page: Page, order: dict) -> None:
 
 @then('"Generar archivo para Odoo" is disabled')
 def export_disabled(page: Page) -> None:
-    expect(page.get_by_role("button", name="Generar archivo para Odoo")).to_be_disabled()
+    expect(
+        page.get_by_role("button", name="Generar archivo para Odoo")
+    ).to_be_disabled()
 
 
 @when("they export the work order to Odoo", target_fixture="download")
 def export_ui(page: Page, order: dict):
-    _open_queue(page)
+    _open_queue(page, order)
     page.get_by_label(f"Seleccionar {order['number']}").check()
     page.get_by_role("button", name="Generar archivo para Odoo").click()
     with page.expect_download() as info:
@@ -554,9 +669,13 @@ def export_ui(page: Page, order: dict):
 @then("they get one .xlsx file whose first row has Odoo's sale order columns")
 def odoo_file(download) -> None:
     assert download.suggested_filename.endswith(".xlsx"), download.suggested_filename
-    content = open(download.path(), "rb").read()
+    content = Path(download.path()).read_bytes()
     with zipfile.ZipFile(io.BytesIO(content)) as book:
-        strings = book.read("xl/sharedStrings.xml").decode() if "xl/sharedStrings.xml" in book.namelist() else ""
+        strings = (
+            book.read("xl/sharedStrings.xml").decode()
+            if "xl/sharedStrings.xml" in book.namelist()
+            else ""
+        )
         sheet = book.read("xl/worksheets/sheet1.xml").decode()
     text = strings + sheet
     assert all(column in text for column in ODOO_COLUMNS), "missing Odoo columns"
@@ -586,14 +705,19 @@ def export_logged(prep: Preparation, order: dict) -> None:
 
 @when("they select both work orders in the queue")
 def select_both(page: Page, order: dict, second_order: dict) -> None:
-    _open_queue(page)
+    _open_queue(page, order)
     page.get_by_label(f"Seleccionar {order['number']}").check()
+    _open_queue(page, second_order)
     page.get_by_label(f"Seleccionar {second_order['number']}").check()
 
 
 @when("the second work order is annulled by someone else meanwhile")
 def annul_meanwhile(prep: Preparation, second_order: dict) -> None:
-    prep("POST", f"/work-orders/{second_order['id']}/cancel/", {"reason": "Anulada mientras tanto"})
+    prep(
+        "POST",
+        f"/work-orders/{second_order['id']}/cancel/",
+        {"reason": "Anulada mientras tanto"},
+    )
 
 
 @when("they try to generate the file for Odoo")
@@ -610,6 +734,7 @@ def error_explains(page: Page) -> None:
 @then("the first work order is still waiting in the queue")
 def first_still_waiting(page: Page, prep: Preparation, order: dict) -> None:
     page.get_by_role("dialog").get_by_role("button", name="Cancelar").click()
+    _open_queue(page, order)
     expect(_queue_row(page, order)).to_be_visible()
     assert prep("GET", f"/work-orders/{order['id']}/")["status"] == "PENDING"
 
@@ -636,7 +761,9 @@ def annul_with(page: Page, reason: str) -> None:
     expect(page.get_by_role("dialog")).to_have_count(0)
 
 
-@then(parsers.parse('the activity log records the annulment with the reason "{reason}"'))
+@then(
+    parsers.parse('the activity log records the annulment with the reason "{reason}"')
+)
 def annul_logged(prep: Preparation, order: dict, reason: str) -> None:
     entries = _order_entries(prep, order, "CANCELLED")
     assert any(reason in str(entry) for entry in entries), entries
@@ -651,7 +778,11 @@ def order_no_option(page: Page, option: str) -> None:
 @then('the work order offers no option to mark it "Registrada en Odoo"')
 def no_manual_registration(page: Page) -> None:
     expect(page.get_by_role("heading", level=1)).to_be_visible()
-    expect(page.get_by_role("button", name=re.compile("Registrada en Odoo|Registrar en Odoo"))).to_have_count(0)
+    expect(
+        page.get_by_role(
+            "button", name=re.compile("Registrada en Odoo|Registrar en Odoo")
+        )
+    ).to_have_count(0)
 
 
 @then(parsers.parse('the work order offers "{first}" and "{second}"'))
@@ -668,13 +799,19 @@ def annul_with_warning(page: Page) -> None:
 
 @then("the dialog warns that it must also be annulled in Odoo")
 def odoo_warning(page: Page) -> None:
-    expect(page.get_by_role("dialog").get_by_text("anúlela también manualmente en Odoo")).to_be_visible()
+    expect(
+        page.get_by_role("dialog").get_by_text("anúlela también manualmente en Odoo")
+    ).to_be_visible()
 
 
 @then("the system refuses to reconcile a pending work order")
 def refuse_reconcile(prep: Preparation, order: dict) -> None:
     with pytest.raises(ApiError) as refused:
-        prep("POST", f"/work-orders/{order['id']}/reconcile/", {"actual_dispatch_date": bogota_date(0)})
+        prep(
+            "POST",
+            f"/work-orders/{order['id']}/reconcile/",
+            {"actual_dispatch_date": bogota_date(0)},
+        )
     assert refused.value.status in (400, 409), refused.value
 
 
@@ -707,3 +844,304 @@ def status_logged(prep: Preparation, order: dict, me: Account) -> None:
     entries = _order_entries(prep, order, "STATUS_CHANGED")
     assert any(me.name in str(entry) for entry in entries), entries
 
+
+# --- portal: PDF and email (US 2.8, 2.9) --------------------------------------------------------------------
+
+
+def _request_in_portal(page: Page, product: dict) -> None:
+    give_contact(page)
+    page.get_by_label("Buscar producto").fill(product["name"])
+    _card(page, product).get_by_label("Cantidad").fill("40")
+    _card(page, product).get_by_role("button", name="Agregar").click()
+    page.get_by_role("button", name="Revisar resumen").click()
+    expect(page.get_by_text("Conserva tu cotización")).to_be_visible()
+
+
+@given("a potential customer requested a quotation for the product")
+@when("a potential customer requests a quotation for that product")
+def request_one(page: Page, product: dict) -> None:
+    _request_in_portal(page, product)
+
+
+@then(parsers.parse('the summary offers "{name}"'))
+def summary_offers(page: Page, name: str) -> None:
+    expect(page.get_by_role("button", name=name)).to_be_visible()
+
+
+@when("they download the PDF of the quotation", target_fixture="download")
+def download_quotation(page: Page):
+    with page.expect_download() as info:
+        page.get_by_role("button", name="Descargar PDF preliminar").click()
+    return info.value
+
+
+def _pdf_text(path) -> str:
+    """The text drawn by a ReportLab PDF: its compressed page streams, decompressed."""
+    data = Path(path).read_bytes()
+    chunks = [data.decode("latin-1")]
+    for match in re.finditer(rb"stream\r?\n(.*?)endstream", data, re.DOTALL):
+        raw = match.group(1).strip()
+        try:
+            if raw.endswith(b"~>"):  # ReportLab writes ASCII85 on top of Flate
+                raw = base64.a85decode(raw[:-2])
+            chunks.append(zlib.decompress(raw).decode("latin-1"))
+        except (ValueError, zlib.error):
+            pass
+    return "\n".join(chunks)
+
+
+@then("the PDF contains the product, the total and the validity")
+def pdf_contents(download, product: dict) -> None:
+    text = _pdf_text(download.path())
+    assert text.startswith("%PDF"), text[:10]
+    for expected in (product["code"], "Total", "hasta el"):
+        assert expected in text, f"{expected!r} is not in the PDF"
+
+
+@then(parsers.parse("a {extension} file is downloaded"))
+def file_type_downloaded(download, extension: str) -> None:
+    assert download.suggested_filename.endswith(extension), download.suggested_filename
+
+
+@when("they ask to receive it by email")
+def ask_email(page: Page) -> None:
+    page.get_by_role("button", name="Recibir por correo").click()
+
+
+@then("the requester receives the quotation by email with the PDF attached")
+def requester_email(page: Page) -> None:
+    number = page.get_by_text(re.compile(r"COT-\d{8}-\d{5}")).first.inner_text()
+    found = re.search(r"COT-\d{8}-\d{5}", number)
+    message = wait_for_email(
+        f"Cotización preliminar {found.group(0)}", "solicitante@example.com"
+    )
+    assert message.get("Attachments", 0) >= 1, message
+
+
+# --- quotation tray (US 2.10) --------------------------------------------------------------------------------
+
+
+@then(
+    "the quotation shows the contact details, the products, the total and the date of the request"
+)
+def quotation_details(page: Page, quotation: dict, world: dict) -> None:
+    for text in (quotation["requester_email"], world["product"]["name"]):
+        expect(page.get_by_text(text).first).to_be_visible()
+    expect(page.get_by_text(re.compile("Total", re.IGNORECASE)).first).to_be_visible()
+    expect(
+        page.get_by_text(
+            re.compile(r"\d{1,2}/\d{2}/\d{4}|\d{1,2} de \w+ de \d{4}")
+        ).first
+    ).to_be_visible()
+
+
+# --- dispatch date (US 2.11, 2.12, 2.13) ---------------------------------------------------------------------
+
+
+def _dispatch(page: Page):
+    return page.locator("#dispatch-date")
+
+
+@then("the summary shows an estimated dispatch date")
+def summary_date(page: Page) -> None:
+    expect(page.get_by_text("Fecha estimada de despacho")).to_be_visible()
+    expect(page.get_by_text("(sujeta a confirmación)", exact=False)).to_be_visible()
+    expect(page.get_by_text("Por confirmar por la empresa")).to_have_count(0)
+
+
+@then("there is no suggested date for the new quantity")
+def no_suggestion_now(page: Page, prep: Preparation, quotation: dict) -> None:
+    assert (
+        prep("GET", f"/quotations/{quotation['id']}/")["suggested_dispatch_date"]
+        is None
+    )
+    expect(page.get_by_text("Usar esta fecha")).to_have_count(0)
+
+
+@then("the dispatch date field shows the suggested date")
+def field_suggested(page: Page, prep: Preparation, quotation: dict) -> None:
+    suggested = prep("GET", f"/quotations/{quotation['id']}/")[
+        "suggested_dispatch_date"
+    ]
+    assert suggested, "no suggested date"
+    expect(_dispatch(page)).to_have_value(suggested)
+
+
+@when("they approve it with a final price for every product and the suggested date")
+def approve_suggested(page: Page, world: dict) -> None:
+    _line(page, world, "Precio final").fill("150000")
+    if page.get_by_role("button", name="Usar esta fecha").count():
+        page.get_by_role("button", name="Usar esta fecha").click()
+    page.get_by_role("button", name="Aprobar", exact=True).click()
+    confirm_dialog(page, "Aprobar y enviar")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
+@then("the final dispatch date is the suggested one")
+def final_suggested(prep: Preparation, quotation: dict) -> None:
+    detail = prep("GET", f"/quotations/{quotation['id']}/")
+    assert detail["status"] == "APPROVED", detail["status"]
+    assert detail["dispatch_date_source"] == "SUGGESTED", detail["dispatch_date_source"]
+
+
+@then('there is no option "Usar esta fecha"')
+def no_use_date(page: Page) -> None:
+    expect(_dispatch(page)).to_be_visible()
+    expect(page.get_by_role("button", name="Usar esta fecha")).to_have_count(0)
+
+
+@then("the dispatch date field is empty")
+def dispatch_empty(page: Page) -> None:
+    expect(_dispatch(page)).to_have_value("")
+
+
+@then("the dispatch date cannot be edited")
+def dispatch_locked(page: Page) -> None:
+    expect(page.get_by_text("Fecha de despacho").first).to_be_visible()
+    expect(_dispatch(page)).to_have_count(0)
+
+
+@when(
+    parsers.parse(
+        "they set the dispatch date in {days:d} days and save the changes with a reason"
+    )
+)
+def set_dispatch(page: Page, days: int) -> None:
+    _dispatch(page).fill(bogota_date(days))
+    page.get_by_role("button", name="Guardar cambios").click()
+    page.get_by_role("dialog").get_by_label("Motivo de la modificación").fill(
+        "El colegio pidió más unidades"
+    )
+    confirm_dialog(page, "Guardar cambios")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
+@when("they try to approve it with prices but without a dispatch date")
+def approve_no_date(page: Page, world: dict) -> None:
+    _line(page, world, "Precio final").fill("150000")
+    _dispatch(page).fill("")
+    page.get_by_role("button", name="Aprobar", exact=True).click()
+    confirm_dialog(page, "Aprobar y enviar")
+
+
+@then("the approval is refused and asks for the dispatch date")
+def refused_no_date(page: Page, prep: Preparation, quotation: dict) -> None:
+    expect(page.get_by_role("dialog").get_by_role("alert")).to_contain_text(
+        re.compile("despacho", re.IGNORECASE)
+    )
+    assert prep("GET", f"/quotations/{quotation['id']}/")["status"] != "APPROVED"
+
+
+@then("the dispatch date field does not accept days before today")
+def min_today(page: Page) -> None:
+    expect(_dispatch(page)).to_have_attribute("min", bogota_date(0))
+
+
+# --- quotation list (US 2.25) ------------------------------------------------------------------------------
+
+
+@when(parsers.parse('they choose "{name}" in the row of "{text}"'))
+def choose_in_row(page: Page, request, name: str, text: str) -> None:
+    page.get_by_role("row").filter(has_text=resolve(text, request)).get_by_role(
+        "link", name=name
+    ).click()
+
+
+@then(parsers.parse("the screen offers the buttons {names}"))
+def offers_buttons(page: Page, names: str) -> None:
+    for name in _names(names):
+        expect(page.get_by_role("button", name=name, exact=True)).to_be_visible()
+
+
+# --- export queue (US 2.31, 2.33) ----------------------------------------------------------------------------
+
+
+@then(parsers.parse('the queue says "{text}"'))
+def queue_says(page: Page, text: str) -> None:
+    expect(page.get_by_text(text, exact=False).first).to_be_visible()
+
+
+@when("they uncheck the second work order")
+def uncheck_second(page: Page, second_order: dict) -> None:
+    page.get_by_label(f"Seleccionar {second_order['number']}").uncheck()
+
+
+# --- work order list (US 2.35) --------------------------------------------------------------------------------
+
+
+@then(parsers.parse('the row of "{text}" offers "{name}"'))
+def row_offers(page: Page, request, text: str, name: str) -> None:
+    row = page.get_by_role("row").filter(has_text=resolve(text, request))
+    expect(row.get_by_role("link", name=name)).to_be_visible()
+    row.get_by_role("link", name=name).click()
+
+
+# --- modify a work order (US 2.38) ----------------------------------------------------------------------------
+
+
+def _order_quantity(page: Page, world: dict):
+    return page.get_by_label(f"Cantidad de {world['product']['name']}")
+
+
+@then(parsers.parse("the work order shows the quantity {quantity} for its product"))
+def order_quantity(page: Page, world: dict, quantity: str) -> None:
+    expect(_order_quantity(page, world)).to_have_value(quantity)
+
+
+@then("the customer, the products, the quantities and the agreed date can be edited")
+def order_editable(page: Page, world: dict) -> None:
+    expect(_order_quantity(page, world)).to_be_editable()
+    expect(page.get_by_label("Fecha acordada de entrega")).to_be_editable()
+    expect(page.get_by_text("Cliente", exact=True).first).to_be_visible()
+    expect(
+        page.get_by_label(re.compile("Agregar producto|Buscar producto")).first
+    ).to_be_visible()
+
+
+@then("the number of the work order is not an editable field")
+def number_fixed(page: Page, order: dict) -> None:
+    expect(page.get_by_role("heading", level=1)).to_contain_text(order["number"])
+    expect(page.locator(f"input[value='{order['number']}']")).to_have_count(0)
+
+
+@then("the system keeps the original number if someone tries to change it")
+def number_kept(prep: Preparation, order: dict) -> None:
+    try:
+        prep("PATCH", f"/work-orders/{order['id']}/", {"number": "OT-20000101-00001"})
+    except ApiError:
+        pass
+    assert prep("GET", f"/work-orders/{order['id']}/")["number"] == order["number"]
+
+
+@then("the only product cannot be removed")
+def cannot_remove_last(page: Page) -> None:
+    expect(page.get_by_role("button", name="Quitar")).to_be_disabled()
+
+
+@then(parsers.parse('with the quantity "{quantity}" the changes cannot be saved'))
+def invalid_quantity(page: Page, world: dict, quantity: str) -> None:
+    _order_quantity(page, world).fill(quantity)
+    expect(page.get_by_role("button", name="Guardar cambios")).to_be_disabled()
+
+
+@when(
+    parsers.parse("they change the quantity of the work order to {quantity} and save")
+)
+def change_order_quantity(page: Page, world: dict, quantity: str) -> None:
+    _order_quantity(page, world).fill(quantity)
+    page.get_by_role("button", name="Guardar cambios").click()
+    expect(page.get_by_text(re.compile("guardad", re.IGNORECASE)).first).to_be_visible()
+
+
+@then(parsers.parse("the work order keeps the quantity {quantity:d}"))
+def order_saved(prep: Preparation, order: dict, quantity: int) -> None:
+    detail = prep("GET", f"/work-orders/{order['id']}/")
+    assert [item["quantity"] for item in detail["items"]] == [quantity], detail["items"]
+
+
+@then("the activity log records the modification of the work order")
+def order_update_logged(prep: Preparation, order: dict) -> None:
+    entries = prep.audit_entries(
+        entity_type="WorkOrder", action="UPDATED", text=order["id"]
+    )
+    assert entries, "no UPDATED entry for the work order"

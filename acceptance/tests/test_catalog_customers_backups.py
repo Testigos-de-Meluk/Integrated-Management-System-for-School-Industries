@@ -8,7 +8,15 @@ from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from conftest import api_denied, confirm_dialog, open_menu
-from support import Account, Preparation, api_sign_in, call, new_nit, unique_id
+from support import (
+    Account,
+    ApiError,
+    Preparation,
+    api_sign_in,
+    call,
+    new_nit,
+    unique_id,
+)
 
 scenarios(
     "US_1.24_backup_now.feature",
@@ -16,23 +24,11 @@ scenarios(
     "US_2.5_deactivate_product.feature",
     "US_2.16_register_customer.feature",
     "US_2.18_deactivate_customer.feature",
+    "US_2.1_consult_catalog.feature",
+    "US_2.2_filter_catalog.feature",
+    "US_2.4_modify_product.feature",
+    "US_2.6_reactivate_product.feature",
 )
-
-
-def _names(text: str) -> list[str]:
-    return [name.strip().strip('"') for name in re.split(r",| and | or ", text) if name.strip()]
-
-
-@then("the form is still open")
-def form_open(page: Page) -> None:
-    expect(page.get_by_role("dialog")).to_be_visible()
-
-
-@then(parsers.parse("the form has the mandatory fields {names}"))
-def mandatory_fields(page: Page, names: str) -> None:
-    dialog = page.get_by_role("dialog")
-    for name in _names(names):
-        expect(dialog.get_by_label(name, exact=True)).to_be_visible()
 
 
 # --- backups --------------------------------------------------------------------------------------
@@ -44,15 +40,23 @@ def run_backup(page: Page) -> str:
     confirm_dialog(page, "Generar respaldo")
     notice = page.get_by_text(re.compile(r"Respaldo generado: IMSI-respaldo-\S+\.enc"))
     expect(notice).to_be_visible(timeout=60_000)
-    return re.search(r"IMSI-respaldo-\S+\.enc", notice.inner_text()).group(0).rstrip(".")
+    return (
+        re.search(r"IMSI-respaldo-\S+\.enc", notice.inner_text()).group(0).rstrip(".")
+    )
 
 
-@then("the new backup is an encrypted file, full or differential, with a verified signature")
+@then(
+    "the new backup is an encrypted file, full or differential, with a verified signature"
+)
 def backup_rules(page: Page, backup_name: str) -> None:
     assert backup_name.endswith(".enc"), backup_name  # AES-256-GCM, never a plain dump
     row = page.get_by_role("row").filter(has_text=backup_name)
-    expect(row.get_by_text(re.compile(r"^(Completo|Diferencial de .+)$"))).to_be_visible()
-    expect(row.get_by_text("Íntegro", exact=True)).to_be_visible()  # SHA-256 checked after writing
+    expect(
+        row.get_by_text(re.compile(r"^(Completo|Diferencial de .+)$"))
+    ).to_be_visible()
+    expect(
+        row.get_by_text("Íntegro", exact=True)
+    ).to_be_visible()  # SHA-256 checked after writing
 
 
 @then("the new backup is listed in the inventory")
@@ -63,7 +67,9 @@ def backup_listed(page: Page, backup_name: str) -> None:
 @then("the activity log records the new backup")
 def backup_logged(prep: Preparation, backup_name: str) -> None:
     entries = prep.audit_entries(action="BACKUP")
-    assert any(backup_name in str(entry) for entry in entries), "no BACKUP entry with the new file"
+    assert any(backup_name in str(entry) for entry in entries), (
+        "no BACKUP entry with the new file"
+    )
 
 
 @then(parsers.parse('the system refuses that they run a backup, with "{text}"'))
@@ -73,13 +79,6 @@ def refuses_backup(me: Account) -> None:
 
 
 # --- catalog ------------------------------------------------------------------------------------------
-
-
-
-@given("a quotation requested with that product", target_fixture="quotation")
-def quotation_with_product(prep: Preparation, product: dict) -> dict:
-    return prep.new_quotation([product])
-
 
 
 @when("they open the form to register a product")
@@ -134,7 +133,9 @@ def catalog_status(page: Page, product: dict, status: str) -> None:
 
 @then(parsers.parse('the product has the option "{option}"'))
 def product_option(page: Page, product: dict, option: str) -> None:
-    expect(_product_row(page, product).get_by_role("button", name=option)).to_be_visible()
+    expect(
+        _product_row(page, product).get_by_role("button", name=option)
+    ).to_be_visible()
 
 
 @when("they deactivate it")
@@ -148,7 +149,9 @@ def deactivate_product(page: Page, product: dict) -> None:
 def no_product_delete(page: Page, product: dict) -> None:
     row = _product_row(page, product)
     expect(row.get_by_role("button")).not_to_have_count(0)
-    expect(row.get_by_role("button", name=re.compile("Eliminar|Borrar"))).to_have_count(0)
+    expect(row.get_by_role("button", name=re.compile("Eliminar|Borrar"))).to_have_count(
+        0
+    )
 
 
 def _portal_search(page: Page, text: str) -> None:
@@ -170,7 +173,9 @@ def portal_finds(page: Page, product: dict) -> None:
 @then("a potential customer cannot find it in the quotation portal")
 def portal_does_not_find(page: Page, product: dict) -> None:
     _portal_search(page, product["name"])
-    expect(page.get_by_text(re.compile("No hay productos|No encontramos|Ningún producto"))).to_be_visible()
+    expect(
+        page.get_by_text(re.compile("No hay productos|No encontramos|Ningún producto"))
+    ).to_be_visible()
     expect(page.get_by_text(product["name"])).to_have_count(0)
 
 
@@ -193,20 +198,25 @@ def no_new_product(page: Page) -> None:
 @then(parsers.parse('the system refuses that they register a product, with "{text}"'))
 def refuses_product(me: Account) -> None:
     token = api_sign_in(me)
-    body = {"code": f"ACP-{unique_id()}", "name": "Producto no permitido", "unit_of_measure": "Unidad"}
+    body = {
+        "code": f"ACP-{unique_id()}",
+        "name": "Producto no permitido",
+        "unit_of_measure": "Unidad",
+    }
     api_denied(lambda: call("POST", "/products/", body, token))
 
 
-@then(parsers.parse('the system refuses that they deactivate the product, with "{text}"'))
+@then(
+    parsers.parse('the system refuses that they deactivate the product, with "{text}"')
+)
 def refuses_deactivate(me: Account, product: dict) -> None:
     token = api_sign_in(me)
-    api_denied(lambda: call("POST", f"/products/{product['id']}/deactivate/", None, token))
+    api_denied(
+        lambda: call("POST", f"/products/{product['id']}/deactivate/", None, token)
+    )
 
 
 # --- customers ----------------------------------------------------------------------------------------
-
-
-
 
 
 @when("they open the form to register a customer")
@@ -246,7 +256,12 @@ def customer_bad_email(page: Page, email: str) -> None:
 @when("they register a customer with the same NIT")
 def same_nit(page: Page, customer: dict) -> None:
     open_customer_form(page)
-    _fill_customer(page, customer["tax_id"], f"Colegio Repetido {unique_id()}", "compras@example.com")
+    _fill_customer(
+        page,
+        customer["tax_id"],
+        f"Colegio Repetido {unique_id()}",
+        "compras@example.com",
+    )
 
 
 @when("they register a new customer", target_fixture="customer")
@@ -261,7 +276,9 @@ def register_customer(page: Page) -> dict:
 @then(parsers.parse('the customers list shows it as "{status}"'))
 def customer_listed(page: Page, customer: dict, status: str) -> None:
     open_menu(page, "Clientes")
-    page.get_by_role("combobox", name="NIT o documento").fill(customer["tax_id"].split("-")[0])
+    page.get_by_role("combobox", name="NIT o documento").fill(
+        customer["tax_id"].split("-")[0]
+    )
     page.get_by_role("button", name="Buscar").click()
     row = page.get_by_role("row").filter(has_text=customer["name"])
     expect(row.get_by_text(status, exact=True)).to_be_visible()
@@ -305,12 +322,16 @@ def profile_status(page: Page, status: str) -> None:
 @then("the profile has no option to delete the customer")
 def no_customer_delete(page: Page) -> None:
     expect(page.get_by_role("button", name="Desactivar cliente")).to_be_visible()
-    expect(page.get_by_role("button", name=re.compile("Eliminar cliente|Borrar"))).to_have_count(0)
+    expect(
+        page.get_by_role("button", name=re.compile("Eliminar cliente|Borrar"))
+    ).to_have_count(0)
 
 
 @then("the activity log records the reactivation of the customer")
 def reactivation_logged(prep: Preparation, customer: dict) -> None:
-    entries = prep.audit_entries(entity_type="Customer", action="STATUS_CHANGED", text=customer["id"])
+    entries = prep.audit_entries(
+        entity_type="Customer", action="STATUS_CHANGED", text=customer["id"]
+    )
     assert len(entries) >= 2, entries  # deactivated, then reactivated
 
 
@@ -328,5 +349,110 @@ def start_work_order(page: Page, quotation: dict, customer: dict) -> None:
 @then("the customer cannot be chosen")
 def cannot_choose(page: Page) -> None:
     dialog = page.get_by_role("dialog")
-    expect(dialog.get_by_text("Inactivo: reactívelo en Clientes para usarlo")).to_be_visible()
+    expect(
+        dialog.get_by_text("Inactivo: reactívelo en Clientes para usarlo")
+    ).to_be_visible()
     expect(dialog.get_by_role("button", name="Elegir")).to_be_disabled()
+
+
+# --- catalog: consult, filter, modify, reactivate (US 2.1, 2.2, 2.4, 2.6) ------------------------------------
+
+
+@then(parsers.parse('the screen offers "{name}"'))
+def screen_offers(page: Page, name: str) -> None:
+    expect(page.get_by_role("button", name=name)).to_be_visible()
+
+
+@then("the product has no option to edit or change its status")
+def no_product_actions(page: Page, product: dict) -> None:
+    row = _product_row(page, product)
+    expect(row).to_be_visible()
+    expect(
+        row.get_by_role("button", name=re.compile("Editar|Desactivar|Activar"))
+    ).to_have_count(0)
+
+
+def _product_dialog(page: Page):
+    return page.get_by_role("dialog", name="Editar producto")
+
+
+@given("they look for the product in the catalog")
+def given_look_for_product(page: Page, product: dict) -> None:
+    look_for_product(page, product)
+
+
+@given("they open the product to edit it")
+def open_edit_product(page: Page, product: dict) -> None:
+    _product_row(page, product).get_by_role("button", name="Editar").click()
+    expect(_product_dialog(page)).to_be_visible()
+
+
+@then("the product form shows its code, description and unit")
+def product_form_data(page: Page, product: dict) -> None:
+    dialog = _product_dialog(page)
+    expect(dialog.get_by_label("Código *")).to_have_value(product["code"])
+    expect(dialog.get_by_label("Descripción o nombre *")).to_have_value(product["name"])
+    expect(dialog.get_by_label("Unidad de medida *")).to_have_value(
+        product["unit_of_measure"]
+    )
+
+
+@then("the code cannot be edited")
+def code_locked(page: Page) -> None:
+    expect(_product_dialog(page).get_by_label("Código *")).to_be_disabled()
+
+
+@then("the description and the unit can be edited")
+def name_unit_editable(page: Page) -> None:
+    dialog = _product_dialog(page)
+    expect(dialog.get_by_label("Descripción o nombre *")).to_be_editable()
+    expect(dialog.get_by_label("Unidad de medida *")).to_be_editable()
+
+
+@then("the system keeps the original code if someone tries to change it")
+def code_kept(prep: Preparation, product: dict) -> None:
+    try:
+        prep("PATCH", f"/products/{product['id']}/", {"code": "OTRO-CODIGO"})
+    except ApiError:
+        pass
+    assert prep("GET", f"/products/{product['id']}/")["code"] == product["code"]
+
+
+@when("they empty the description and save")
+def empty_description(page: Page) -> None:
+    dialog = _product_dialog(page)
+    dialog.get_by_label("Descripción o nombre *").fill("")
+    dialog.get_by_role("button", name="Guardar cambios").click()
+
+
+@when(parsers.parse('they change the description to "{name}" and save'))
+def change_description(page: Page, name: str) -> None:
+    dialog = _product_dialog(page)
+    dialog.get_by_label("Descripción o nombre *").fill(name)
+    dialog.get_by_role("button", name="Guardar cambios").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
+@then(parsers.parse('the system refuses that they edit the product, with "{text}"'))
+def refuses_edit(me: Account, product: dict) -> None:
+    token = api_sign_in(me)
+    api_denied(
+        lambda: call(
+            "PATCH",
+            f"/products/{product['id']}/",
+            {"name": "Cambio no permitido", "unit_of_measure": "Unidad"},
+            token,
+        )
+    )
+
+
+@when("they activate it")
+def activate_product(page: Page, product: dict) -> None:
+    _product_row(page, product).get_by_role("button", name="Activar").click()
+    confirm_dialog(page, "Activar")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
+@given("the product was reactivated")
+def product_reactivated(prep: Preparation, product: dict) -> None:
+    prep("POST", f"/products/{product['id']}/activate/")
