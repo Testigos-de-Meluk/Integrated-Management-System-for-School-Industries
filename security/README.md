@@ -71,6 +71,7 @@ Every exception needs its reason, and covers as little as possible.
 | Where | Finding | Reason |
 |---|---|---|
 | `zap/exceptions.json` | SQL injection (40018), only in the seven filters of `GET /api/audit-log/export/` | False positive: ZAP compares two answers, and that Excel file changes every time because each export is recorded in the log (the reported filter changes from one scan to another). The filters use parameterized queries; `backend/tests/test_sql_injection.py` attacks all seven and fails if a new one is not tested |
+| `.gitleaksignore` (repository root), by fingerprint | gitleaks `generic-api-key` in commit `9506c31`, `backend/tests/authentication/test_api.py` | False positive: a random synthetic TOTP secret written literally in a test, never a real account. The test now generates its keys at run time; the fingerprint covers only that public commit |
 | `# nosec` next to the code | Bandit B310 and B314 in the test tools | Constant addresses of the disposable environments; XML reports written by our own tools. IMSI's own code has none |
 | `npm.sh` (report only) | Newman: 12 high and 1 critical on 2026-11-30, without a fixed version (npm only offers going back to Newman 4) | It is not installed with IMSI. It only runs our own collection, against a disposable system with synthetic data. Review it when Newman publishes a new version |
 
