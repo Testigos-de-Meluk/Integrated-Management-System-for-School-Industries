@@ -12,7 +12,9 @@
 x-backend-prod: &backend-prod
   build:
     context: ./backend
-    target: base
+    # The Dockerfile only installs dependencies in the dev stage (there is
+    # no prod stage yet); prod overrides the command, the image is the same.
+    target: dev
   env_file:
     - .env.prod
   volumes: !override
