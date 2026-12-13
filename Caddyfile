@@ -3,10 +3,17 @@
 # HTTPS with a domain, or an IP certificate when SITE_ADDRESS is an IP)
 # and hides the API documentation in production.
 {
-	acme_ca https://acme-v02.api.letsencrypt.org/directory
+	# A browser sends no server name for an IP address: serve this one then.
+	default_sni {$SITE_ADDRESS}
 }
 
-https://{$SITE_ADDRESS} {
+{$SITE_ADDRESS} {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
 	encode zstd gzip
 
 	@docs path /api/docs /api/docs/* /api/redoc /api/redoc/* /api/schema /api/schema/*
