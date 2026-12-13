@@ -1,0 +1,32 @@
+/** Button looks, shared by `Button` and by links that must look like one (see `buttonClass`). */
+export type Variant = "primary" | "secondary" | "danger" | "ghost" | "link";
+export type Size = "sm" | "md";
+
+const VARIANTS: Record<Variant, string> = {
+  primary:
+    "bg-brand-700 text-white shadow-xs hover:bg-brand-800 active:bg-brand-900 disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none",
+  secondary:
+    "border border-slate-300 bg-white text-slate-800 shadow-xs hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 disabled:bg-slate-50 disabled:text-slate-500",
+  // Destructive: its own red, outlined, so it never looks like the main action.
+  danger:
+    "border border-danger-300 bg-white text-danger-700 shadow-xs hover:border-danger-600 hover:bg-danger-50 active:bg-danger-100 disabled:border-slate-200 disabled:text-slate-500",
+  ghost: "text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:text-slate-500",
+  link: "h-auto! px-0! py-0! text-accent-700 underline-offset-2 hover:underline disabled:text-slate-500 disabled:no-underline",
+};
+
+const SIZES: Record<Size, string> = {
+  sm: "h-8 px-3 text-xs",
+  md: "h-10 px-4 text-sm",
+};
+
+const BASE =
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-(--radius-control) font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-(--duration-fast) ease-(--ease-out) select-none enabled:active:scale-[0.97] disabled:cursor-not-allowed";
+
+/**
+ * The look of a button, for a link that navigates (a row's "Ver ficha" opens another page: it must
+ * stay a link for the keyboard, screen readers and "open in a new tab", but looks like the other
+ * row actions).
+ */
+export function buttonClass(variant: Variant = "secondary", size: Size = "sm"): string {
+  return `${BASE} ${SIZES[size]} ${VARIANTS[variant]}`;
+}

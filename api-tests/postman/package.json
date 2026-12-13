@@ -1,0 +1,8 @@
+{
+  "name": "imsi-api-tests",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "newman": "6.2.2"
+  }
+}

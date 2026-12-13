@@ -1,0 +1,17 @@
+# Acceptance tests (phase 6): Gherkin scenarios (pytest-bdd) in a real browser, on top of the
+# disposable system of docker-compose.e2e.yml. See acceptance/README.md. Always start clean:
+#
+#   docker compose -f docker-compose.e2e.yml -f docker-compose.acceptance.yml --profile acceptance down -v
+#   docker compose -f docker-compose.e2e.yml -f docker-compose.acceptance.yml --profile acceptance build
+#   docker compose -f docker-compose.e2e.yml -f docker-compose.acceptance.yml run --rm acceptance
+services:
+  acceptance:
+    profiles: ["acceptance"]
+    build: ./acceptance
+    network_mode: "service:web" # opens http://localhost:8080, a secure context, like the e2e tests
+    ipc: host
+    init: true
+    volumes:
+      - ./acceptance:/acceptance:ro
+      - ./acceptance/reports:/reports
+      - run-data:/run-data:ro

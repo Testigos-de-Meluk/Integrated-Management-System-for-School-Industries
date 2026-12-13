@@ -1,0 +1,149 @@
+[project]
+name = "imsi-backend"
+version = "0.1.0"
+description = "Backend of the Integrated Management System for School Industries (IMSI)."
+requires-python = ">=3.12"
+
+# --- Ruff (lint + import sorting) -------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings/*.py" = ["F403", "F405"]
+
+# --- Pytest -----------------------------------------------------------------------------------
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+# --ds forces the test settings even when DJANGO_SETTINGS_MODULE is set in the environment
+# (inside Docker, .env sets it to config.settings.dev). A command-line option wins over the env var.
+addopts = "-ra --ds=config.settings.test"
+
+[tool.coverage.run]
+source = ["modules"]
+omit = ["*/migrations/*"]
+branch = true
+
+[tool.coverage.report]
+# Team gate (above the 70 % of NFR-05-02): the build fails below 90 % line + branch coverage.
+fail_under = 90
+skip_covered = true
+show_missing = true
+
+# --- Import Linter: enforces the hexagonal architecture --------------------------------------
+# Run with:  lint-imports
+[tool.importlinter]
+root_packages = ["modules"]
+include_external_packages = true
+
+# 1. Inside every module, dependencies point inwards:
+#    infrastructure -> application -> ports -> domain   (never the other way round)
+[[tool.importlinter.contracts]]
+name = "Hexagonal layers point inwards in every module"
+type = "layers"
+layers = ["infrastructure", "application", "ports", "domain"]
+containers = [
+    "modules.shared_kernel",
+    "modules.authentication",
+    "modules.user_accounts",
+    "modules.products",
+    "modules.customers",
+    "modules.chatbot",
+    "modules.quotations",
+    "modules.work_orders",
+    "modules.accounting_export",
+    "modules.backups",
+    "modules.price_history",
+    "modules.reports",
+]
+
+# 2. Domain, ports and application are framework-free (pure Python).
+[[tool.importlinter.contracts]]
+name = "Domain, ports and application do not depend on frameworks"
+type = "forbidden"
+source_modules = [
+    "modules.shared_kernel.domain",
+    "modules.shared_kernel.ports",
+    "modules.shared_kernel.application",
+    "modules.authentication.domain",
+    "modules.authentication.ports",
+    "modules.authentication.application",
+    "modules.user_accounts.domain",
+    "modules.user_accounts.ports",
+    "modules.user_accounts.application",
+    "modules.products.domain",
+    "modules.products.ports",
+    "modules.products.application",
+    "modules.customers.domain",
+    "modules.customers.ports",
+    "modules.customers.application",
+    "modules.chatbot.domain",
+    "modules.chatbot.ports",
+    "modules.chatbot.application",
+    "modules.quotations.domain",
+    "modules.quotations.ports",
+    "modules.quotations.application",
+    "modules.work_orders.domain",
+    "modules.work_orders.ports",
+    "modules.work_orders.application",
+    "modules.accounting_export.domain",
+    "modules.accounting_export.ports",
+    "modules.accounting_export.application",
+    "modules.backups.domain",
+    "modules.backups.ports",
+    "modules.backups.application",
+    "modules.price_history.domain",
+    "modules.price_history.ports",
+    "modules.price_history.application",
+    "modules.reports.domain",
+    "modules.reports.ports",
+    "modules.reports.application",
+]
+forbidden_modules = ["django", "rest_framework", "celery", "psycopg", "redis"]
+
+# 3. The inner layers of a module never reach into the infrastructure of any module.
+[[tool.importlinter.contracts]]
+name = "Inner layers never import infrastructure"
+type = "forbidden"
+source_modules = ["modules.*.domain", "modules.*.ports", "modules.*.application"]
+forbidden_modules = ["modules.*.infrastructure"]
+
+# 4. REST adapters talk to the inbound ports (DTOs) only, never to a business domain.
+#    (The shared kernel domain is allowed: pagination, errors, roles.)
+[[tool.importlinter.contracts]]
+name = "REST adapters depend on inbound ports, not on domains"
+type = "forbidden"
+# Only direct imports are forbidden: api -> port -> domain is the intended path.
+allow_indirect_imports = true
+source_modules = [
+    "modules.authentication.infrastructure.api",
+    "modules.user_accounts.infrastructure.api",
+    "modules.products.infrastructure.api",
+    "modules.customers.infrastructure.api",
+    "modules.chatbot.infrastructure.api",
+    "modules.quotations.infrastructure.api",
+    "modules.work_orders.infrastructure.api",
+    "modules.accounting_export.infrastructure.api",
+    "modules.backups.infrastructure.api",
+    "modules.price_history.infrastructure.api",
+    "modules.reports.infrastructure.api",
+]
+forbidden_modules = [
+    "modules.authentication.domain",
+    "modules.user_accounts.domain",
+    "modules.products.domain",
+    "modules.customers.domain",
+    "modules.chatbot.domain",
+    "modules.quotations.domain",
+    "modules.work_orders.domain",
+    "modules.accounting_export.domain",
+    "modules.backups.domain",
+    "modules.price_history.domain",
+    "modules.reports.domain",
+]
