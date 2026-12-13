@@ -96,7 +96,7 @@ export function Modal({
                 {title}
               </h2>
               {description && (
-                <p id={descriptionId} className="mt-1 text-sm text-slate-600">
+                <p id={descriptionId} className="mt-1 text-sm leading-normal text-slate-600">
                   {description}
                 </p>
               )}
@@ -107,12 +107,12 @@ export function Modal({
               disabled={!dismissible}
               aria-label="Cerrar"
               title="Cerrar (Esc)"
-              className="-mt-1 -mr-2 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40"
+              className="-mt-1 -mr-2 rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40"
             >
               <Icon name="close" size={20} />
             </button>
           </header>
-          <div className="overflow-y-auto px-6 py-5">{children}</div>
+          <div className="overflow-y-auto px-6 py-6 leading-normal">{children}</div>
         </div>
       )}
     </dialog>

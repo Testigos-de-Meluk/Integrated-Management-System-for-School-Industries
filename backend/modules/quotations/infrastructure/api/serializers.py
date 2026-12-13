@@ -101,6 +101,7 @@ class QuotationSummarySerializer(serializers.Serializer):
     final_total = serializers.CharField(allow_null=True)
     unpriced_items = serializers.IntegerField()
     has_customer = serializers.BooleanField()
+    has_work_order = serializers.BooleanField()
 
 
 QuotationPageSerializer = page_serializer("QuotationPage", QuotationSummarySerializer)

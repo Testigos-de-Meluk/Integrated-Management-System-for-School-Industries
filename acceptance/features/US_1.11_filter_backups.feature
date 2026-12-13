@@ -14,12 +14,12 @@ Feature: US 1.11 Filter the inventory of backups
     Then the list shows "{backup.file_name}"
 
   Scenario: 1.11.2 Filter by size
-    When they filter by "Tamaño mín. (MB)" with "100000"
+    When they filter by "Tamaño mín. (KB)" with "100000"
     And they search
     Then the screen says "Ningún respaldo cumple los filtros aplicados."
 
-  Scenario: 1.11.3 Filter by type
-    When they filter by "Tipo" with "Mensual"
+  Scenario: 1.11.3 Filter by type (retention)
+    When they filter by "Retención" with "Mensual"
     And they search
     Then every row of the list shows "Mensual"
 
@@ -35,6 +35,6 @@ Feature: US 1.11 Filter the inventory of backups
     Then the list does not show "{backup.file_name}"
 
   Scenario: 1.11.6 No match says so
-    When they filter by "Tamaño mín. (MB)" with "100000"
+    When they filter by "Tamaño mín. (KB)" with "100000"
     And they search
     Then the screen says "Ningún respaldo cumple los filtros aplicados."

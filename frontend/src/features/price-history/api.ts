@@ -71,6 +71,14 @@ export function useImports(page: number) {
   });
 }
 
+export function useImport(id: string) {
+  return useQuery({
+    queryKey: [...KEY, "import", id],
+    queryFn: () => api.get<PriceImport>(`/price-history/imports/${id}/`),
+    refetchInterval: (query) => (query.state.data?.status === "PROCESSING" ? 3000 : false),
+  });
+}
+
 export function useSamples(batchId: string | null, status: SampleStatus | "", page: number) {
   return useQuery({
     queryKey: [...KEY, "samples", batchId, status, page],

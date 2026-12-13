@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/shared/ui/Button";
+import { buttonClass } from "@/shared/ui/buttonStyles";
+import { Menu } from "@/shared/ui/Menu";
 import { Alert, Badge, FieldError, Loading, type Tone } from "@/shared/ui/Feedback";
 import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Modal } from "@/shared/ui/Modal";
@@ -25,15 +27,10 @@ const SCALES: { name: string; steps: string[] }[] = [
 ];
 
 const ICONS: { name: IconName; action: string }[] = [
-  { name: "plus", action: "Nuevo" }, { name: "pencil", action: "Editar" }, { name: "eye", action: "Ver" },
-  { name: "save", action: "Guardar" }, { name: "trash", action: "Eliminar" }, { name: "ban", action: "Desactivar / Anular" },
-  { name: "check-circle", action: "Activar / Conciliar" }, { name: "check", action: "Aprobar / Confirmar" },
-  { name: "x-circle", action: "Rechazar / Descartar" }, { name: "search", action: "Buscar" }, { name: "undo", action: "Limpiar / Restaurar" },
-  { name: "download", action: "Descargar" }, { name: "upload", action: "Importar" }, { name: "file-spreadsheet", action: "Exportar a Excel / Odoo" },
-  { name: "file-plus", action: "Generar O.T." }, { name: "user-plus", action: "Crear cuenta / cliente" }, { name: "key", action: "Contraseña" },
-  { name: "unlock", action: "Desbloquear" }, { name: "shield-check", action: "Verificar" }, { name: "database", action: "Respaldar" },
-  { name: "link", action: "Vincular" }, { name: "unlink", action: "Desvincular" }, { name: "mail", action: "Enviar por correo" },
-  { name: "sparkles", action: "Propuesta con IA" }, { name: "history", action: "Historial / lotes" }, { name: "refresh", action: "Cambiar / actualizar" },
+  { name: "plus", action: "Nuevo producto" }, { name: "user-plus", action: "Registrar cliente / Nueva cuenta" },
+  { name: "file-plus", action: "Generar O.T." }, { name: "database", action: "Respaldar ahora" },
+  { name: "upload", action: "Importar chat" }, { name: "file-spreadsheet", action: "Exportar a Excel / Generar archivo para Odoo" },
+  { name: "download", action: "Descargar" }, { name: "close", action: "Cerrar (solo icono)" }, { name: "menu", action: "Menú (solo icono)" },
 ];
 
 /** Synthetic names, for the suggestions example only. */
@@ -99,16 +96,16 @@ export function DesignSystemPage() {
       <Section title="Botones" description="40 px de alto (32 px los pequeños), con icono junto al texto. Uno principal por zona.">
         <div className="flex flex-wrap items-center gap-3">
           <Button icon="plus" shortcut="new">Nuevo producto</Button>
-          <Button variant="secondary" icon="pencil">Editar</Button>
-          <Button variant="danger" icon="ban">Desactivar</Button>
-          <Button variant="ghost" icon="eye">Ver</Button>
+          <Button variant="secondary">Editar</Button>
+          <Button variant="danger">Desactivar</Button>
+          <Button variant="ghost">Ver</Button>
           <Button variant="link" icon="download">Descargar</Button>
           <Button iconEnd="arrow-right">Continuar</Button>
-          <Button loading={loading} icon="save" onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>
+          <Button loading={loading} onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>
             {loading ? "Guardando…" : "Guardar"}
           </Button>
-          <Button size="sm" variant="secondary" icon="chevron-left">Anterior</Button>
-          <Button disabled icon="check">Deshabilitado</Button>
+          <Button size="sm" variant="secondary">Anterior</Button>
+          <Button disabled>Deshabilitado</Button>
         </div>
       </Section>
 
@@ -125,8 +122,8 @@ export function DesignSystemPage() {
           <label className="field-label">Tipo<select className="field"><option>Todos</option></select></label>
           <label className="field-label">Integridad<select className="field"><option>Todas</option></select></label>
           <div className="filter-actions">
-            <Button icon="search" type="submit">Buscar</Button>
-            <Button icon="undo" variant="secondary">Limpiar</Button>
+            <Button type="submit" variant="secondary">Buscar</Button>
+            <Button variant="ghost">Limpiar</Button>
           </div>
         </form>
       </Section>
@@ -158,6 +155,11 @@ export function DesignSystemPage() {
           <Badge tone="success">Conciliada</Badge>
           <Badge tone="neutral">Anulada</Badge>
         </div>
+        <div className="flex flex-wrap gap-2" aria-label="Roles">
+          <Badge tone="strong">Superadministrador</Badge>
+          <Badge tone="accent">Administrador</Badge>
+          <Badge tone="neutral">Operador</Badge>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Alert tone="info" role="none">La cotización preliminar es un rango estimado.</Alert>
           <Alert tone="success" role="none">Respaldo generado: IMSI-respaldo-20261208.enc.</Alert>
@@ -173,7 +175,7 @@ export function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section title="Tabla" description="Encabezado en mayúsculas pequeñas, filas con realce al pasar el cursor.">
+      <Section title="Tabla" description="Encabezado en mayúsculas pequeñas, filas con realce. Acciones como botones; lo riesgoso, en el menú ⋮.">
         <div className="table-wrap">
           <table className="w-full text-left text-sm">
             <thead className="table-head">
@@ -181,7 +183,7 @@ export function DesignSystemPage() {
                 <th scope="col" className="px-4 py-3">Número</th>
                 <th scope="col" className="px-4 py-3">Cliente</th>
                 <th scope="col" className="px-4 py-3">Estado</th>
-                <th scope="col" className="px-4 py-3 text-right">Acción</th>
+                <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
@@ -192,7 +194,10 @@ export function DesignSystemPage() {
                     <td className="px-4 py-3 font-medium">{customer}</td>
                     <td className="px-4 py-3"><Badge tone={tone as Tone}>{label}</Badge></td>
                     <td className="px-4 py-3 text-right">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700"><Icon name="eye" /> Ver</span>
+                      <div className="flex items-center justify-end gap-1">
+                        <a href="#tabla" className={buttonClass()}>Ver</a>
+                        <Menu label={`Más acciones de ${number}`} items={[{ label: "Duplicar", onSelect: () => showToast("Ejemplo") }, "separator", { label: "Anular…", danger: true, onSelect: () => showToast("Ejemplo") }]} />
+                      </div>
                     </td>
                   </tr>
                 ),
@@ -202,10 +207,10 @@ export function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section title="Iconos" description="Siempre el mismo icono para la misma acción, en todas las pantallas.">
+      <Section title="Iconos" description="Solo en la acción principal de cada pantalla y en las descargas; el resto de botones es solo texto.">
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {ICONS.map((icon) => (
-            <li key={icon.name} className="flex items-center gap-3 rounded-(--radius-control) px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+            <li key={icon.name} className="flex items-center gap-3 rounded-(--radius-control) px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
               <Icon name={icon.name} size={18} className="text-slate-700" />
               <span>{icon.action}</span>
               <span className="ml-auto font-mono text-xs text-slate-500">{icon.name}</span>

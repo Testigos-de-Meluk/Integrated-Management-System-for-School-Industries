@@ -3,15 +3,28 @@ import { Link } from "react-router";
 
 import { SystemStatus } from "@/features/system/SystemStatus";
 import { useDashboard, type Task } from "@/features/reports/api";
-import { hasPermission, useSession } from "@/shared/auth/session";
+import { useSession } from "@/shared/auth/session";
 import { formatDateOnly } from "@/shared/format";
 import { Alert, Loading } from "@/shared/ui/Feedback";
+import { entityAfterAction } from "@/shared/auditText";
 
 const dateTime = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
+const time = new Intl.DateTimeFormat("es-CO", { timeStyle: "short", timeZone: "America/Bogota" });
+const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }); // YYYY-MM-DD in Bogotá
+const dayLabel = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" });
 
-function greeting(): string {
-  const hour = Number(new Intl.DateTimeFormat("es-CO", { hour: "numeric", hourCycle: "h23", timeZone: "America/Bogota" }).format(new Date()));
-  return hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
+/** Recent activity grouped by day (Hoy, Ayer, then the date), newest first as it arrives. */
+function byDay<T extends { occurred_at: string }>(items: T[]): [string, T[]][] {
+  const today = dayKey.format(new Date());
+  const yesterday = dayKey.format(new Date(Date.now() - 86_400_000));
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const date = new Date(item.occurred_at);
+    const key = dayKey.format(date);
+    const label = key === today ? "Hoy" : key === yesterday ? "Ayer" : dayLabel.format(date);
+    groups.set(label, [...(groups.get(label) ?? []), item]);
+  }
+  return [...groups.entries()];
 }
 
 const TASK_TEXT: Record<Task["kind"], { label: string; action: string; link: (t: Task) => string; urgent?: boolean }> = {
@@ -27,15 +40,13 @@ const TASK_TEXT: Record<Task["kind"], { label: string; action: string; link: (t:
 export function HomePage() {
   const { user } = useSession();
   const { data, isPending, isError } = useDashboard();
-  const firstName = user?.full_name.split(" ")[0] ?? "";
-  const isAdmin = hasPermission(user, "AUDIT_LOG_VIEW");
+  // The server status is technical: only the Superadministrador sees it.
+  const isSuperadmin = user?.role === "SUPERADMIN";
 
   return (
     <div className="mx-auto max-w-7xl">
       <div className="page-header block">
-        <p className="page-eyebrow"><Link to="/">Inicio</Link></p>
-        <h1 className="page-title">{greeting()}, {firstName}</h1>
-        <p className="page-description">Estas son las tareas que necesitan su atención hoy.</p>
+        <h1 className="page-title">Inicio</h1>
       </div>
 
       {isPending ? (
@@ -44,14 +55,15 @@ export function HomePage() {
         <Alert tone="danger">No fue posible cargar el tablero.</Alert>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* One row of operational cards; the technical state (last backup) goes on its own line. */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Card value={data.pending_quotations} label="Cotizaciones por revisar" to="/cotizaciones" />
             <Card value={data.pending_export} label="O.T. pendientes de exportar a Odoo" to="/exportacion-odoo" />
             <Card value={data.to_reconcile} label="O.T. por conciliar (esperan despacho)" to="/ordenes-trabajo" />
             <Card value={data.overdue} label="O.T. atrasadas" to="/ordenes-trabajo" urgent />
             <Card value={data.pending_price_samples} label="Precios de WhatsApp por revisar" to="/historial-precios" />
-            {data.backup && <BackupCard backup={data.backup} />}
           </div>
+          {data.backup && <BackupLine backup={data.backup} />}
 
           <Steps data={data} />
 
@@ -60,7 +72,7 @@ export function HomePage() {
               <h2 className="section-title">Lo próximo por resolver</h2>
               <p className="mb-3 text-xs text-slate-500">Las tareas más antiguas primero.</p>
               {data.next_tasks.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-500">No hay tareas pendientes. ¡Todo al día!</p>
+                <p className="py-6 text-center text-sm text-slate-500">No hay tareas pendientes.</p>
               ) : (
                 <ul className="divide-y divide-slate-100 text-sm">
                   {data.next_tasks.map((task) => {
@@ -75,7 +87,7 @@ export function HomePage() {
                             {task.detail} · {task.kind === "OVERDUE_WORK_ORDER" ? "entrega acordada" : "desde"} {formatDateOnly(task.since)}
                           </p>
                         </div>
-                        <Link to={text.link(task)} className="text-sm text-accent-700 hover:underline">{text.action} →</Link>
+                        <Link to={text.link(task)} className="text-sm text-accent-700 hover:underline">{text.action}</Link>
                       </li>
                     );
                   })}
@@ -93,7 +105,7 @@ export function HomePage() {
                 <Bar label="Aprobadas" value={data.week.approved} total={data.week.received} />
                 <Bar label="Pendientes" value={data.week.pending} total={data.week.received} />
                 <Bar label="Rechazadas" value={data.week.rejected} total={data.week.received} />
-                <Link to="/informe-semanal" className="mt-4 inline-block rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
+                <Link to="/informe-semanal" className="mt-4 inline-block rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
                   Ver informe
                 </Link>
               </section>
@@ -103,22 +115,30 @@ export function HomePage() {
           {data.activity && (
             <section className="mt-4 card p-4">
               <h2 className="mb-2 section-title">Actividad reciente</h2>
-              <ul className="space-y-1 text-sm">
-                {data.activity.map((item) => (
-                  <li key={item.id}>
-                    <span className="text-xs text-slate-500">{dateTime.format(new Date(item.occurred_at))}</span>{" "}
-                    {item.actor_name}: {item.action_label.toLowerCase()} · {item.entity_label}
-                    {item.reference && <span className="font-mono text-xs"> {item.reference}</span>}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/bitacora" className="mt-2 inline-block text-sm text-accent-700 hover:underline">Consultar bitácora →</Link>
+              {byDay(data.activity).map(([day, items]) => (
+                <div key={day} className="mt-2 first:mt-0">
+                  <h3 className="text-xs font-semibold text-slate-600">{day}</h3>
+                  <ul className="mt-1 space-y-1 text-sm">
+                    {items.map((item) => (
+                      <li key={item.id} className="flex gap-3">
+                        <span className="w-16 shrink-0 text-xs text-slate-500 tabular-nums">{time.format(new Date(item.occurred_at))}</span>
+                        <span>
+                          {item.actor_name}: {item.action_label.toLowerCase()}
+                          {entityAfterAction(item.action_label, item.entity_label) && ` · ${item.entity_label}`}
+                          {item.reference && <span className="font-mono text-xs"> {item.reference}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <Link to="/bitacora" className="mt-2 inline-block text-sm text-accent-700 hover:underline">Ver bitácora</Link>
             </section>
           )}
         </>
       )}
 
-      {isAdmin && (
+      {isSuperadmin && (
         <div className="mt-6 border-t border-slate-200 pt-3 text-xs text-slate-500">
           <SystemStatus />
         </div>
@@ -127,65 +147,119 @@ export function HomePage() {
   );
 }
 
+/**
+ * Few's rule for dashboards: highlight exceptions only. At 0 a card is quiet (grey figure); with
+ * pending work it shows a blue mark; when the work is late (urgent) it turns red.
+ */
 function Card({ value, label, to, urgent = false }: { value: number | null; label: string; to: string; urgent?: boolean }) {
   if (value === null) return null;
+  const state = value === 0 ? "quiet" : urgent ? "late" : "pending";
+  const border = { quiet: "border-slate-200", pending: "border-slate-200 border-l-accent-700", late: "border-danger-300 border-l-danger-700" }[state];
+  const figure = { quiet: "text-slate-500", pending: "text-slate-900", late: "text-danger-700" }[state];
   return (
-    <Link to={to} className={`rounded-lg border bg-white p-4 hover:bg-slate-50 ${urgent && value > 0 ? "border-danger-300" : "border-slate-200"}`}>
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={`mt-1 text-3xl font-semibold ${urgent && value > 0 ? "text-danger-700" : ""}`}>{value}</p>
+    <Link to={to} className={`rounded-lg border border-l-4 bg-white p-4 transition-[background-color,box-shadow] hover:bg-slate-50 hover:shadow-sm ${border}`}>
+      <p className="text-xs text-slate-600">{label}</p>
+      <p className={`mt-1 text-3xl font-semibold tabular-nums ${figure}`}>{value}</p>
+      {state === "quiet" && <p className="text-xs text-slate-500">Al día</p>}
     </Link>
   );
 }
 
-function BackupCard({ backup }: { backup: NonNullable<ReturnType<typeof useDashboard>["data"]>["backup"] }) {
+/** The last backup as one line under the cards: technical state, apart from the day's work. */
+function BackupLine({ backup }: { backup: NonNullable<ReturnType<typeof useDashboard>["data"]>["backup"] }) {
   if (!backup) return null;
   const bad = backup.corrupted > 0 || backup.latest_integrity === "CORRUPTED" || !backup.latest_created_at;
+  const state =
+    backup.corrupted > 0 ? `${backup.corrupted} respaldo(s) corrupto(s)` : backup.latest_integrity === "VALID" ? "Íntegro" : "Sin verificar";
   return (
-    <Link to="/respaldos" className={`rounded-lg border bg-white p-4 hover:bg-slate-50 ${bad ? "border-danger-300" : "border-slate-200"}`}>
-      <p className="text-xs text-slate-500">Último respaldo</p>
-      <p className={`mt-1 text-sm font-medium ${bad ? "text-danger-700" : ""}`}>
-        {backup.latest_created_at ? dateTime.format(new Date(backup.latest_created_at)) : "Todavía no hay respaldos"}
-      </p>
-      <p className="text-xs text-slate-500">
-        {backup.corrupted > 0 ? `${backup.corrupted} respaldo(s) corrupto(s)` : backup.latest_integrity === "VALID" ? "Íntegro" : "Sin verificar"}
-      </p>
-    </Link>
+    <p className="mt-3 text-sm text-slate-600">
+      <Link to="/respaldos" className="inline-flex items-center gap-2 hover:underline">
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${bad ? "bg-danger-600" : "bg-success-600"}`} />
+        <span>Último respaldo:</span>
+        <span className={bad ? "font-medium text-danger-700" : "font-medium text-slate-800"}>
+          {backup.latest_created_at ? dateTime.format(new Date(backup.latest_created_at)) : "Todavía no hay respaldos"}
+        </span>
+        <span>· {state}</span>
+      </Link>
+    </p>
   );
 }
 
+type Step = { label: string; value: number | null; to: string; inflow?: boolean };
+
+/**
+ * The order flow (US 1.26.2) as a pipeline: one step per stage, joined by drawn connectors. Few's
+ * dashboard rule: color only what needs attention. A step at 0 stays grey, a step with work is
+ * blue, and the stage where most work waits (the bottleneck) is amber. The first step counts what
+ * came in (last 7 days), not what waits, so it is never the bottleneck.
+ */
 function Steps({ data }: { data: NonNullable<ReturnType<typeof useDashboard>["data"]> }) {
-  const steps: { label: string; value: number | null; to: string }[] = [
-    { label: "Cliente cotiza (últimos 7 días)", value: data.received_last_7_days, to: "/cotizaciones" },
+  const steps: Step[] = [
+    { label: "Cliente cotiza", value: data.received_last_7_days, to: "/cotizaciones", inflow: true },
     { label: "Revisión y aprobación", value: data.pending_quotations, to: "/cotizaciones" },
     { label: "Generar O.T.", value: data.approved_without_order, to: "/ordenes-trabajo" },
     { label: "Exportar a Odoo", value: data.pending_export, to: "/exportacion-odoo" },
     { label: "Conciliar (despacho)", value: data.to_reconcile, to: "/ordenes-trabajo" },
   ];
-  const visible = steps.filter((s) => s.value !== null);
-  if (visible.length === 0) return null;
+  if (steps.every((s) => s.value === null)) return null;
+  const waiting = steps.filter((s) => !s.inflow && s.value !== null).map((s) => s.value as number);
+  const most = Math.max(0, ...waiting);
   return (
-    <section className="mt-6 card p-4">
-      <h2 className="mb-3 section-title">El proceso, paso a paso</h2>
-      <ol className="grid gap-2 sm:grid-cols-5">
-        {steps.map((step, index) => (
-          <li key={step.label}>
-            {step.value === null ? (
-              // Another role's step: plain text, so the keyboard cannot open it either.
-              <p className="rounded-md border border-dashed border-slate-200 px-3 py-2 text-sm text-slate-500">
-                <span className="mr-1 text-xs">{index + 1}.</span>
-                {step.label}
-              </p>
-            ) : (
-              <Link to={step.to} className="block rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
-                <span className="mr-1 text-xs text-slate-500">{index + 1}.</span>
-                {step.label}
-                <span className="ml-1 font-semibold">· {step.value}</span>
-              </Link>
-            )}
-          </li>
-        ))}
+    <section className="mt-6 card p-4" aria-labelledby="flow-title">
+      <h2 id="flow-title" className="mb-4 section-title">Flujo de pedidos</h2>
+      <ol className="flex flex-col gap-2 lg:flex-row lg:items-stretch lg:gap-0">
+        {steps.map((step, index) => {
+          const tone =
+            step.value === null ? "none" : !step.inflow && step.value > 0 && step.value === most ? "bottleneck" : step.value > 0 ? "busy" : "idle";
+          return (
+            <li key={step.label} className="flex flex-1 items-stretch lg:min-w-0">
+              <FlowStep step={step} number={index + 1} tone={tone} />
+              {index < steps.length - 1 && <Connector />}
+            </li>
+          );
+        })}
       </ol>
+      <p className="mt-3 text-xs text-slate-600">
+        Paso 1: solicitudes recibidas en los últimos 7 días. Pasos 2 a 5: todo lo que está pendiente hoy en
+        esa etapa, sin importar cuándo llegó{most > 0 && "; en ámbar, donde más se acumula"}.
+      </p>
     </section>
+  );
+}
+
+const FLOW_TONES = {
+  none: "border-dashed border-slate-200 text-slate-500",
+  idle: "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+  busy: "border-accent-200 bg-accent-50 text-accent-900 hover:border-accent-300",
+  bottleneck: "border-warning-200 bg-warning-50 text-warning-900 hover:border-warning-600",
+} as const;
+
+function FlowStep({ step, number, tone }: { step: Step; number: number; tone: keyof typeof FLOW_TONES }) {
+  const body = (
+    <>
+      <span className="text-xs">Paso {number}</span>
+      <span className="font-medium">{step.label}</span>
+      {step.value !== null && <span className="mt-1 text-2xl font-semibold tabular-nums">{step.value}</span>}
+    </>
+  );
+  const box = `flex w-full flex-col rounded-(--radius-control) border px-3 py-2 transition-colors duration-(--duration-fast) ${FLOW_TONES[tone]}`;
+  // Another role's step: plain text, so the keyboard cannot open it either.
+  if (step.value === null) return <p className={box}>{body}</p>;
+  return (
+    <Link to={step.to} className={box} aria-label={`Paso ${number}, ${step.label}: ${step.value}`}>
+      {body}
+    </Link>
+  );
+}
+
+/** Drawn arrow between two steps: down on narrow screens, right on wide ones. Decorative. */
+function Connector() {
+  return (
+    <span aria-hidden="true" className="flex shrink-0 items-center justify-center py-1 text-slate-400 lg:w-8 lg:py-0">
+      <svg viewBox="0 0 32 16" className="h-4 w-8 rotate-90 lg:rotate-0" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M2 8h26M22 3l6 5-6 5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
   );
 }
 
@@ -194,7 +268,7 @@ function Bar({ label, value, total }: { label: string; value: number; total: num
   return (
     <div className="mt-2 text-xs">
       <div className="flex justify-between"><span>{label}</span><span>{value}</span></div>
-      <div className="mt-1 h-1.5 rounded bg-slate-100"><div className="h-1.5 rounded bg-slate-700" style={{ width: `${percent}%` }} /></div>
+      <div className="mt-1 h-2 rounded bg-slate-100"><div className="h-2 rounded bg-slate-700" style={{ width: `${percent}%` }} /></div>
     </div>
   );
 }

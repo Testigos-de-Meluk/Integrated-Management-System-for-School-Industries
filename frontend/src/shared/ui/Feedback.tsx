@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 
 import { Icon, Spinner, type IconName } from "./Icon";
 
-export type Tone = "neutral" | "brand" | "accent" | "info" | "success" | "warning" | "danger";
+export type Tone = "neutral" | "strong" | "brand" | "accent" | "info" | "success" | "warning" | "danger";
 
-const ALERT_STYLES: Record<Exclude<Tone, "brand" | "accent">, { box: string; icon: IconName; iconColor: string }> = {
+const ALERT_STYLES: Record<Exclude<Tone, "brand" | "accent" | "strong">, { box: string; icon: IconName; iconColor: string }> = {
   neutral: { box: "border-slate-200 bg-slate-50 text-slate-800", icon: "info", iconColor: "text-slate-500" },
   info: { box: "border-info-200 bg-info-50 text-info-900", icon: "info", iconColor: "text-info-700" },
   success: {
@@ -37,7 +37,7 @@ export function Alert({
   className = "",
   role,
 }: {
-  tone?: Exclude<Tone, "brand" | "accent">;
+  tone?: Exclude<Tone, "brand" | "accent" | "strong">;
   title?: string;
   children?: ReactNode;
   action?: ReactNode;
@@ -49,7 +49,7 @@ export function Alert({
   return (
     <div
       role={ariaRole === "none" ? undefined : ariaRole}
-      className={`flex items-start gap-3 rounded-lg border p-3 text-sm animate-enter ${style.box} ${className}`}
+      className={`flex items-start gap-3 rounded-lg border p-3 text-sm leading-normal animate-enter ${style.box} ${className}`}
     >
       <Icon name={style.icon} size={18} className={`mt-px ${style.iconColor}`} />
       <div className="min-w-0 flex-1 space-y-1">
@@ -81,9 +81,11 @@ export function FieldError({
 }
 
 const BADGE_STYLES: Record<Tone, string> = {
-  // Finished or without effect (Anulada, Rechazada, Inactivo): white, hollow dot, so it never looks
-  // like an "in progress" status.
-  neutral: "bg-white text-slate-600 ring-slate-300",
+  // Finished or without effect (Anulada, Rechazada, Inactivo): light grey with a grey dot, so it
+  // reads as "closed" and never like an "in progress" status (slate-700 on slate-100 is 9:1).
+  neutral: "bg-slate-100 text-slate-700 ring-slate-300",
+  // The highest of a ranked set (Superadministrador): filled, so it differs from the light ones.
+  strong: "bg-slate-800 text-white ring-slate-800",
   brand: "bg-brand-50 text-brand-700 ring-brand-600/20",
   accent: "bg-accent-50 text-accent-800 ring-accent-600/20",
   info: "bg-info-100 text-info-800 ring-info-600/40",
@@ -93,7 +95,8 @@ const BADGE_STYLES: Record<Tone, string> = {
 };
 
 const DOT_STYLES: Record<Tone, string> = {
-  neutral: "border-[1.5px] border-slate-400 bg-transparent",
+  neutral: "bg-slate-500",
+  strong: "bg-white",
   brand: "bg-brand-600",
   accent: "bg-accent-600",
   info: "bg-info-600",
@@ -114,7 +117,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${BADGE_STYLES[tone]} ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${BADGE_STYLES[tone]} ${className}`}
     >
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT_STYLES[tone]}`} />
       {children}

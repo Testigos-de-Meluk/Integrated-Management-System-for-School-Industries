@@ -44,6 +44,7 @@ export type CustomerFilters = {
   name?: string;
   commercial_contact?: string;
   status?: CustomerStatus | "";
+  customer_type?: CustomerType | "";
 };
 
 export type CustomerFields = {

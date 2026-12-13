@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { ROLE_LABELS, useSession, type Role } from "@/shared/auth/session";
 import { Button } from "@/shared/ui/Button";
+import { Menu } from "@/shared/ui/Menu";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 
 import {
@@ -20,6 +20,9 @@ import { Badge, Loading } from "@/shared/ui/Feedback";
 import { useRememberedState } from "@/shared/rememberedState";
 import { listSuggestions } from "@/shared/api/suggestions";
 import { SuggestInput } from "@/shared/ui/SuggestInput";
+
+// Three clearly different looks: filled dark, light blue, grey.
+const ROLE_TONES = { SUPERADMIN: "strong", ADMIN: "accent", OPERATOR: "neutral" } as const;
 
 const PAGE_SIZE = 20;
 const EMPTY: UserFilters = { name: "", email: "", job_title: "", role: "", status: "" };
@@ -57,11 +60,7 @@ export function UsersPage() {
     <div className="mx-auto max-w-7xl">
       <div className="page-header">
         <div>
-          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Cuentas y permisos</p>
           <h1 className="page-title">Cuentas y permisos</h1>
-          <p className="page-description">
-            Tres perfiles fijos. Las cuentas no se eliminan: se desactivan.
-          </p>
         </div>
         <Button shortcut="new" icon="user-plus"
           onClick={() => {
@@ -115,8 +114,8 @@ export function UsersPage() {
         </select>
         </label>
         <div className="filter-actions">
-          <Button icon="search" type="submit">Buscar</Button>
-          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+          <Button type="submit" variant="secondary">Buscar</Button>
+          <Button variant="ghost" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
@@ -131,7 +130,7 @@ export function UsersPage() {
               <th scope="col" className="px-4 py-3">Rol</th>
               <th scope="col" className="px-4 py-3">Estado</th>
               <th scope="col" className="px-4 py-3">Último acceso</th>
-              <th scope="col" className="px-4 py-3 text-right">Acciones</th>
+              <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
@@ -155,7 +154,10 @@ export function UsersPage() {
                       <p className="text-xs text-slate-500">{account.email}</p>
                     </td>
                     <td className="px-4 py-3">{account.job_title}</td>
-                    <td className="px-4 py-3">{ROLE_LABELS[account.role]}</td>
+                    <td className="px-4 py-3">
+                      {/* Privilege at a glance, with the existing tones (no new colors). */}
+                      <Badge tone={ROLE_TONES[account.role]}>{ROLE_LABELS[account.role]}</Badge>
+                    </td>
                     <td className="space-y-1 px-4 py-3">
                       <Badge tone={account.status === "ACTIVE" ? "success" : "neutral"} className="mr-1">
                         {STATUS_LABELS[account.status]}
@@ -168,29 +170,30 @@ export function UsersPage() {
                         : "Sin ingresos registrados"}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="flex justify-end gap-3">
-                        <Button icon="pencil" variant="link" onClick={() => { setEditing(account); setFormOpen(true); }}>
+                      {/* One visible action per row; the rest, and the risky ones, in the row menu. */}
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="sm" variant="secondary" onClick={() => { setEditing(account); setFormOpen(true); }}>
                           Editar
                         </Button>
-                        <Button icon="key" variant="link" onClick={() => setPasswordFor(account)}>
-                          Contraseña
-                        </Button>
-                        {account.is_locked && (
-                          <Button variant="link" icon="unlock" onClick={() => setPending({ user: account, action: "unlock" })}>
-                            Desbloquear
-                          </Button>
-                        )}
-                        {account.status === "ACTIVE" ? (
-                          <Button variant="link" icon="ban" disabled={isMe}
-                            title={isMe ? "No puede desactivar su propia cuenta" : undefined}
-                            onClick={() => setPending({ user: account, action: "deactivate" })}>
-                            Desactivar
-                          </Button>
-                        ) : (
-                          <Button variant="link" icon="check-circle" onClick={() => setPending({ user: account, action: "activate" })}>
-                            Reactivar
-                          </Button>
-                        )}
+                        <Menu
+                          label={`Más acciones de ${account.email}`}
+                          items={[
+                            { label: "Cambiar contraseña", onSelect: () => setPasswordFor(account) },
+                            ...(account.is_locked
+                              ? [{ label: "Desbloquear", onSelect: () => setPending({ user: account, action: "unlock" }) }]
+                              : []),
+                            "separator" as const,
+                            account.status === "ACTIVE"
+                              ? {
+                                  label: "Desactivar…",
+                                  danger: true,
+                                  disabled: isMe,
+                                  hint: isMe ? "No puede desactivar su propia cuenta" : undefined,
+                                  onSelect: () => setPending({ user: account, action: "deactivate" }),
+                                }
+                              : { label: "Reactivar…", onSelect: () => setPending({ user: account, action: "activate" }) },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -207,13 +210,15 @@ export function UsersPage() {
             Mostrando {(data.page - 1) * data.page_size + 1}–
             {Math.min(data.page * data.page_size, data.count)} de {data.count} cuentas
           </span>
-          <div className="flex items-center gap-2">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
-            <span>Página {data.page} de {data.total_pages}</span>
-            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
-              Siguiente
-            </Button>
-          </div>
+          {data.total_pages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <span>Página {data.page} de {data.total_pages}</span>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+                Siguiente
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

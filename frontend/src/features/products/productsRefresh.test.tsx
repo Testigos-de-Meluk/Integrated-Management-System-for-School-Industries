@@ -66,7 +66,7 @@ describe("ProductsPage: a saved product is never hidden by the filters", () => {
     await user.click(within(form).getByRole("button", { name: "Registrar producto" }));
 
     expect(await screen.findByText("Mesa bipersonal")).toBeInTheDocument();
-    expect(screen.getByText(/La lista muestra solo ese producto/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver todo el catálogo" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Código" })).toHaveValue("MES-002");
   });
 });

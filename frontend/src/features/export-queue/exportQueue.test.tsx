@@ -125,7 +125,7 @@ describe("ExportQueuePage: export work orders to Odoo (5c, 5d)", () => {
     expect(screen.getByText("Anulada después de exportar: anúlela también en Odoo")).toBeInTheDocument();
     expect(screen.getByText("Registrada en Odoo")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Descargar de nuevo" }));
+    await user.click(screen.getByRole("button", { name: /^Descargar de nuevo/ }));
     expect(screen.getByRole("dialog")).toHaveTextContent("duplicará los pedidos de venta");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Descargar" }));
     await vi.waitFor(() => expect(downloads).toBe(1));

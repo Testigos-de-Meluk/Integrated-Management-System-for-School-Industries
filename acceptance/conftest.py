@@ -88,8 +88,7 @@ def ui_sign_in(page: Page, account: Account) -> None:
         code.fill(account.next_code())
         page.get_by_role("button", name="Vincular autenticador").click()
     else:
-        code.fill(account.next_code())
-        page.get_by_role("button", name="Verificar y entrar").click()
+        code.fill(account.next_code())  # the sixth digit sends it by itself
     expect(page.get_by_role("button", name="Cerrar sesión")).to_be_visible()
 
 
@@ -460,3 +459,34 @@ def product_with_dispatches(prep: Preparation, world: dict) -> dict:
         )
     world["product"] = product
     return product
+
+
+# --- row actions: a visible button, or an item of the row menu (⋮) -------------------------------------
+
+_ACTION_ALIASES = {"Contraseña": "Cambiar contraseña"}
+
+
+def _menu_item(page: Page, name: str):
+    wanted = _ACTION_ALIASES.get(name, name)
+    return page.get_by_role("menuitem", name=re.compile(rf"^{re.escape(wanted)}…?$"))
+
+
+def row_action(page: Page, row, name: str) -> None:
+    """Runs a row action wherever the screen put it: a visible button or the row menu (⋮)."""
+    button = row.get_by_role("button", name=name, exact=True)
+    if button.count():
+        button.click()
+        return
+    row.get_by_role("button", name=re.compile("^Más acciones de ")).click()
+    _menu_item(page, name).click()
+
+
+def expect_row_offers(page: Page, row, name: str) -> None:
+    """The row offers the action, as a visible button or in its menu (then closed again)."""
+    expect(row).to_be_visible()
+    if row.get_by_role("button", name=name, exact=True).count():
+        expect(row.get_by_role("button", name=name, exact=True)).to_be_enabled()
+        return
+    row.get_by_role("button", name=re.compile("^Más acciones de ")).click()
+    expect(_menu_item(page, name)).to_be_enabled()
+    page.keyboard.press("Escape")

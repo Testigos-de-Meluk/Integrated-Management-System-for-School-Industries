@@ -3,22 +3,23 @@ import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { Button } from "@/shared/ui/Button";
+import { buttonClass } from "@/shared/ui/buttonStyles";
 
 import {
   STATUS_LABELS,
   TYPE_LABELS,
   useCustomers,
   type CustomerFilters,
-  type CustomerStatus, type Customer } from "./api";
+  type CustomerStatus,
+  type CustomerType, type Customer } from "./api";
 import { CustomerFormModal } from "./CustomerFormModal";
 import { Badge, Loading } from "@/shared/ui/Feedback";
-import { Icon } from "@/shared/ui/Icon";
 import { useRememberedState } from "@/shared/rememberedState";
 import { listSuggestions } from "@/shared/api/suggestions";
 import { SuggestInput } from "@/shared/ui/SuggestInput";
 
 const PAGE_SIZE = 20;
-const EMPTY: CustomerFilters = { tax_id: "", name: "", commercial_contact: "", status: "" };
+const EMPTY: CustomerFilters = { tax_id: "", name: "", commercial_contact: "", status: "", customer_type: "" };
 const inputClass =
   "field";
 
@@ -46,12 +47,7 @@ export function CustomersPage() {
     <div className="mx-auto max-w-7xl">
       <div className="page-header">
         <div>
-          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Clientes</p>
           <h1 className="page-title">Clientes</h1>
-          <p className="page-description">
-            Busque por NIT o documento para abrir la ficha 360. Los clientes no se eliminan: se
-            desactivan.
-          </p>
         </div>
         <Button shortcut="new" icon="user-plus" onClick={() => setFormOpen(true)}>Registrar cliente</Button>
       </div>
@@ -79,6 +75,15 @@ export function CustomersPage() {
             onValueChange={(value) => setDraft({ ...draft, commercial_contact: value })} />
         </label>
         <label className="field-label">
+          Tipo
+          <select className={inputClass} value={draft.customer_type ?? ""}
+            onChange={(e) => setDraft({ ...draft, customer_type: e.target.value as CustomerType | "" })}>
+            <option value="">Todos los tipos</option>
+            <option value="LEGAL_ENTITY">{TYPE_LABELS.LEGAL_ENTITY}</option>
+            <option value="NATURAL_PERSON">{TYPE_LABELS.NATURAL_PERSON}</option>
+          </select>
+        </label>
+        <label className="field-label">
           Estado
           <select className={inputClass} value={draft.status}
           onChange={(e) => setDraft({ ...draft, status: e.target.value as CustomerStatus | "" })}>
@@ -88,8 +93,8 @@ export function CustomersPage() {
         </select>
         </label>
         <div className="filter-actions">
-          <Button icon="search" type="submit">Buscar</Button>
-          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+          <Button type="submit" variant="secondary">Buscar</Button>
+          <Button variant="ghost" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
@@ -102,9 +107,9 @@ export function CustomersPage() {
               <th scope="col" className="px-4 py-3">NIT / documento</th>
               <th scope="col" className="px-4 py-3">Nombre o razón social</th>
               <th scope="col" className="px-4 py-3">Tipo</th>
-              <th scope="col" className="px-4 py-3">Contacto comercial</th>
+              <th scope="col" className="px-4 py-3">Teléfono principal</th>
               <th scope="col" className="px-4 py-3">Estado</th>
-              <th scope="col" className="px-4 py-3 text-right">Acción</th>
+              <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
@@ -119,10 +124,16 @@ export function CustomersPage() {
             ) : (
               data.results.map((customer) => (
                 <tr key={customer.id} className="table-row">
-                  <td className="px-4 py-3 font-mono text-xs">{customer.tax_id}</td>
-                  <td className="px-4 py-3 font-medium">{customer.name}</td>
+                  <td className="px-4 py-3 font-mono text-xs tabular-nums">{customer.tax_id}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{customer.name}</p>
+                    {/* The commercial contact, when there is one (companies), under the name. */}
+                    {customer.commercial_contact && (
+                      <p className="text-xs text-slate-600">Contacto: {customer.commercial_contact}</p>
+                    )}
+                  </td>
                   <td className="px-4 py-3">{TYPE_LABELS[customer.customer_type]}</td>
-                  <td className="px-4 py-3 text-slate-600">{customer.commercial_contact || "—"}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-slate-700 tabular-nums">{customer.primary_phone}</td>
                   <td className="px-4 py-3">
                     <Badge tone={customer.is_active ? "success" : "neutral"}>
                       {STATUS_LABELS[customer.status]}
@@ -130,8 +141,7 @@ export function CustomersPage() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link to={`/clientes/${encodeURIComponent(customer.tax_id)}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
-                      <Icon name="eye" />
+                      className={buttonClass()}>
                       Ver ficha
                     </Link>
                   </td>
@@ -148,13 +158,15 @@ export function CustomersPage() {
             Mostrando {(data.page - 1) * data.page_size + 1}–
             {Math.min(data.page * data.page_size, data.count)} de {data.count} clientes
           </span>
-          <div className="flex items-center gap-2">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
-            <span>Página {data.page} de {data.total_pages}</span>
-            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
-              Siguiente
-            </Button>
-          </div>
+          {data.total_pages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <span>Página {data.page} de {data.total_pages}</span>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+                Siguiente
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

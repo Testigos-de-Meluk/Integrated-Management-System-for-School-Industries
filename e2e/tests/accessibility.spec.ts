@@ -64,7 +64,7 @@ test("the public pages and every step of the login have no serious accessibility
   await card.getByRole("button", { name: "Agregar" }).click();
   await expect(page.getByText(`1 × ${product.name}`)).toBeVisible();
   await now("quote: products");
-  await page.getByRole("button", { name: "Revisar resumen" }).click();
+  await page.getByRole("button", { name: "Generar cotización" }).click();
   await expect(page.getByRole("heading", { name: "Tu cotización preliminar está lista" })).toBeVisible();
   await now("quote: summary");
 

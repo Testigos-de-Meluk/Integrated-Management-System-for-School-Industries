@@ -31,7 +31,7 @@ export function CodeInput({
         className="field py-3! text-center font-mono text-2xl! tracking-[0.5em]"
       />
       <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">
-        Seis dígitos de su aplicación autenticadora. Nunca llega por correo ni por mensaje de texto.
+        Abra su aplicación autenticadora. El código nunca llega por correo ni por mensaje de texto.
       </p>
     </div>
   );

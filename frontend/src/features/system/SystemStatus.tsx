@@ -15,16 +15,21 @@ export function SystemStatus() {
     return <p className="text-danger-700">No fue posible conectar con el servidor.</p>;
   }
 
+  const ok = data.status === "ok";
+  // The server first, with a status dot; its parts below, smaller (they explain the first line).
   return (
-    <ul className="space-y-2">
-      <li className="font-medium">
-        Servidor: {data.status === "ok" ? "operativo" : "con fallas"}
-      </li>
-      {Object.entries(data.checks).map(([name, state]) => (
-        <li key={name} className={state === "ok" ? "text-success-700" : "text-danger-700"}>
-          {LABELS[name] ?? name}: {state === "ok" ? "disponible" : "no disponible"}
-        </li>
-      ))}
-    </ul>
+    <div>
+      <p className={`flex items-center gap-2 font-medium ${ok ? "text-success-800" : "text-danger-700"}`}>
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${ok ? "bg-success-600" : "bg-danger-600"}`} />
+        Servidor: {ok ? "operativo" : "con fallas"}
+      </p>
+      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 pl-4 text-xs text-slate-600">
+        {Object.entries(data.checks).map(([name, state]) => (
+          <li key={name} className={state === "ok" ? "" : "font-medium text-danger-700"}>
+            {LABELS[name] ?? name}: {state === "ok" ? "disponible" : "no disponible"}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

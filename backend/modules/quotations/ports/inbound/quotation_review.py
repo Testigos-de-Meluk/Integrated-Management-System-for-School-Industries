@@ -113,6 +113,7 @@ class QuotationSummaryView:
     final_total: str | None
     unpriced_items: int
     has_customer: bool
+    has_work_order: bool = False  # an approved quotation with an active O.T.
 
 
 @dataclass(frozen=True, slots=True)

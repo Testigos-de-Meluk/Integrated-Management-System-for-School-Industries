@@ -80,6 +80,7 @@ def _to_domain(model: QuotationModel) -> Quotation:
         rejected_at=model.rejected_at,
         approved_by_id=model.approved_by_id,
         approved_by_name=model.approved_by_name,
+        has_active_work_order=model.has_active_work_order,
     )
 
 

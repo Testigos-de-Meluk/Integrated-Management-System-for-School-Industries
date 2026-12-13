@@ -6,7 +6,7 @@
  * spacing.
  *
  * Color tokens. The tones come from the original Workshop 2 mockups (red #c52d36, steel blue
- * #305c84, green #24725d, amber #8a621a); the other shades are lighter or darker steps of them. Use these names, never a raw palette (red-, green-…), so a color means one thing:
+ * #305c84, brightened in December 2026 to #1f6fbf so links stand out from black text at 3.5:1; green #24725d, amber #8a621a); the other shades are lighter or darker steps of them. Use these names, never a raw palette (red-, green-…), so a color means one thing:
  *
  *   brand    Industrias Escolares (red): the main action of each area (primary button), the
  *            company name and its icon. Used sparingly so it keeps its strength.
@@ -20,6 +20,38 @@
  * Text on white: slate-900 (main), slate-700 / slate-600 (secondary), slate-500 at least (hints).
  * slate-400 and lighter fail WCAG AA contrast for text: only for disabled or decorative elements.
  */
+/* Sizes. Not inline: they stay CSS variables, so they can also be tried live in the browser. */
+@theme {
+  /*
+   * Font sizes (IBM Carbon productive type scale, base 14 px; docs/design-system/README.md):
+   * change one here and every text of that size changes (1rem = 16 px). The second line of each
+   * pair is the line height. 12 px is the minimum and only for secondary data, never for text to
+   * read (ISO 9241-303 legibility, see the guide).
+   */
+  --text-xs: 0.75rem; /* 12 px / 16 px: hints, badges, table headers, codes */
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem; /* 14 px / 20 px: body, tables, forms, buttons (the base) */
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-base: 1rem; /* 16 px / 24 px: section titles */
+  --text-base--line-height: calc(1.5 / 1);
+  --text-lg: 1.25rem; /* 20 px / 28 px: subtitles, dialog titles, brand name */
+  --text-lg--line-height: calc(1.75 / 1.25);
+  --text-xl: initial; /* not in the scale: use text-lg (20 px) or text-2xl (24 px) */
+  --text-2xl: 1.5rem; /* 24 px / 32 px: page titles */
+  --text-2xl--line-height: calc(2 / 1.5);
+  --text-3xl: 1.75rem; /* 28 px / 36 px: figures of the home cards */
+  --text-3xl--line-height: calc(2.25 / 1.75);
+
+  /*
+   * Spacing: the unit every margin, padding, gap, width and height multiplies (p-4 = 4 × 4 px =
+   * 16 px). Changing it makes the WHOLE system tighter or looser, control heights included.
+   * Allowed steps (8 px grid with 4 px half steps, Material Design and IBM Carbon): 0.5 (2 px,
+   * hairlines only), 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24 (4 to 96 px). Element sizes (panel
+   * widths, max widths) are not spacing.
+   */
+  --spacing: 0.25rem; /* 4 px */
+}
+
 @theme inline {
   --color-brand-50: #fbeced;
   --color-brand-100: #f8e5e6;
@@ -32,14 +64,14 @@
   --color-brand-800: #a5252d;
   --color-brand-900: #861d24;
 
-  --color-accent-50: #eef3f8;
-  --color-accent-100: #e1eaf3;
-  --color-accent-200: #d5e1eb;
-  --color-accent-300: #8ea8bf;
-  --color-accent-600: #3c6c97;
-  --color-accent-700: #305c84;
-  --color-accent-800: #264a6b;
-  --color-accent-900: #1c3750;
+  --color-accent-50: #f0f6fc;
+  --color-accent-100: #e1edf9;
+  --color-accent-200: #c9dcf2;
+  --color-accent-300: #8db8e6;
+  --color-accent-600: #2a78c8;
+  --color-accent-700: #1f6fbf;
+  --color-accent-800: #195a9c;
+  --color-accent-900: #13447a;
 
   --color-danger-50: var(--color-red-50);
   --color-danger-100: var(--color-red-100);
@@ -66,13 +98,13 @@
   --color-warning-800: #8a621a;
   --color-warning-900: var(--color-amber-900);
 
-  --color-info-50: #eef3f8;
-  --color-info-100: #e1eaf3;
-  --color-info-200: #d5e1eb;
-  --color-info-600: #3c6c97;
-  --color-info-700: #305c84;
-  --color-info-800: #264a6b;
-  --color-info-900: #1c3750;
+  --color-info-50: #f0f6fc;
+  --color-info-100: #e1edf9;
+  --color-info-200: #c9dcf2;
+  --color-info-600: #2a78c8;
+  --color-info-700: #1f6fbf;
+  --color-info-800: #195a9c;
+  --color-info-900: #13447a;
 
   /* Typography: the system font of each computer (nothing is downloaded; the CSP allows no fonts). */
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -178,7 +210,7 @@
   }
 
   kbd {
-    @apply inline-flex min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1.5 font-sans text-[11px] leading-5 font-medium text-slate-700 shadow-[0_1px_0_var(--color-slate-300)];
+    @apply inline-flex min-w-6 items-center justify-center rounded border border-slate-300 bg-white px-2 font-sans text-xs leading-5 font-medium text-slate-700 shadow-[0_1px_0_var(--color-slate-300)];
   }
 
   /*
@@ -271,7 +303,7 @@
   @apply text-2xl leading-tight font-semibold tracking-tight text-slate-900;
 }
 @utility page-description {
-  @apply mt-1 max-w-3xl text-sm text-slate-600;
+  @apply mt-1 max-w-3xl text-sm leading-normal text-slate-600; /* 1.5: text to read (WCAG 1.4.8) */
 }
 
 /* Cards and sections. */
@@ -279,7 +311,7 @@
   @apply rounded-(--radius-card) border border-slate-200 bg-white shadow-xs;
 }
 @utility card-body {
-  @apply p-5;
+  @apply p-6;
 }
 @utility section-title {
   @apply text-base leading-snug font-semibold text-slate-900;
@@ -306,21 +338,29 @@
 }
 /* A label that wraps its control: the text on top, the control below, always the same gap. */
 @utility field-label {
-  @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700;
+  @apply flex min-w-0 flex-col gap-2 text-sm font-medium text-slate-700;
 }
 /*
  * Filters of a list: one card; the fields share the width (at least 10 rem each) and wrap to a new
  * row when they do not fit; the buttons keep their size, so they never leave the card.
  */
+/*
+ * A grid of equal columns (at least 12rem each), so no filter stretches across a whole row; the
+ * buttons take the last column of their row, on the right.
+ */
 @utility filter-bar {
-  @apply card mb-4 flex flex-wrap items-end gap-4 p-4;
-  & > :where(:not(.filter-actions)) {
-    flex: 1 1 11rem;
-    min-width: 10rem;
+  @apply card mb-4 grid items-end gap-4 p-4;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+/* A free-text filter (search across several fields) takes two columns where there is room. */
+@utility filter-wide {
+  @media (min-width: 40rem) {
+    grid-column: span 2;
   }
 }
 @utility filter-actions {
-  @apply ml-auto flex flex-none items-end gap-2;
+  @apply flex items-end justify-end gap-2;
+  grid-column-end: -1;
 }
 
 /* Tables. */

@@ -1,3 +1,4 @@
+import { BackButton } from "@/shared/ui/BackButton";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
@@ -16,7 +17,6 @@ import { CustomerFormModal } from "./CustomerFormModal";
 import { HistorySection } from "./HistorySection";
 import { NotesSection } from "./NotesSection";
 import { Alert, Badge, Loading } from "@/shared/ui/Feedback";
-import { Icon } from "@/shared/ui/Icon";
 
 
 /** Unified 360° profile, identified by NIT / document number (FR-02-08, US 2.19 … US 2.24). */
@@ -34,8 +34,7 @@ export function CustomerProfilePage() {
     return (
       <Alert tone="danger" className="mx-auto max-w-2xl">
         <p>{error instanceof ApiError ? error.message : "No fue posible cargar el cliente."}</p>
-        <Link to="/clientes" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline">
-          <Icon name="arrow-left" />
+        <Link to="/clientes" className="mt-3 inline-flex items-center gap-2 text-sm font-medium underline">
           Volver a clientes
         </Link>
       </Alert>
@@ -46,6 +45,7 @@ export function CustomerProfilePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <BackButton to="/clientes" label="Volver a clientes" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="page-eyebrow">
@@ -62,11 +62,11 @@ export function CustomerProfilePage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card p-5 lg:col-span-2">
+        <section className="card p-6 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="section-title">Datos generales y de contacto</h2>
             {customer.is_active && (
-              <Button icon="pencil" variant="secondary" onClick={() => setEditing(true)}>Editar datos</Button>
+              <Button variant="secondary" onClick={() => setEditing(true)}>Editar datos</Button>
             )}
           </div>
           <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -79,14 +79,14 @@ export function CustomerProfilePage() {
           </dl>
         </section>
 
-        <section className="card p-5">
+        <section className="card p-6">
           <h2 className="mb-2 section-title">Estado del cliente</h2>
           <p className="mb-4 text-sm text-slate-600">
             {customer.is_active
               ? "Activo: disponible para cotizaciones y órdenes de trabajo."
               : "Inactivo: no se puede asociar a nuevas cotizaciones ni órdenes. Su ficha e historial siguen disponibles en solo lectura."}
           </p>
-          <Button variant={customer.is_active ? "danger" : "primary"} icon={customer.is_active ? "ban" : "check-circle"} onClick={() => setConfirmStatus(true)}>
+          <Button variant={customer.is_active ? "danger" : "primary"} onClick={() => setConfirmStatus(true)}>
             {customer.is_active ? "Desactivar cliente" : "Reactivar cliente"}
           </Button>
         </section>

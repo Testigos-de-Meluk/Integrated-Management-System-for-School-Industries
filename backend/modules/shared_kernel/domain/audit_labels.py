@@ -21,8 +21,8 @@ ACTION_LABELS: dict[str, str] = {
     "LOGIN_FAILED": "Inicio de sesión fallido",
     "ACCOUNT_LOCKED": "Bloqueo de cuenta",
     "LOGOUT": "Cierre de sesión",
-    "BACKUP": "Respaldo",
-    "RESTORED": "Restauración",
+    "BACKUP": "Creación de respaldo",
+    "RESTORED": "Restauración del sistema",
 }
 
 ENTITY_LABELS: dict[str, str] = {
@@ -65,6 +65,41 @@ _REFERENCE_KEYS = (
     "full_name",
     "product",
 )
+
+
+# Internal processes record a technical label (``session-control``); people read these names. The
+# actor type ("Sistema") is shown apart, so it is not repeated here.
+SYSTEM_ACTOR_LABELS: dict[str, str] = {
+    "session-control": "Control de sesiones",
+    "respaldo programado": "Respaldo programado",
+    "rotación de respaldos": "Rotación de respaldos",
+    "restauración de respaldos": "Restauración de respaldos",
+    "reset_password": "Comando de recuperación de acceso",
+}
+
+# Why a session was closed (``reason`` recorded in the values of a LOGOUT entry).
+SESSION_CLOSE_REASONS: dict[str, str] = {
+    "LOGOUT": "Cierre de sesión por la persona",
+    "INACTIVITY": "Cerrada tras 15 minutos de inactividad",
+    "NEW_LOGIN": (
+        "Sesión anterior cerrada al iniciar sesión en otro equipo (una sola sesión por cuenta)"
+    ),
+    "ACCOUNT_DEACTIVATED": "La cuenta fue desactivada",
+    "PASSWORD_CHANGED": "La contraseña fue cambiada",
+    "TOKEN_REUSE": "Se reutilizó un token antiguo (posible robo): sesión cerrada por seguridad",
+    "SYSTEM_RESTORED": "El sistema se restauró desde un respaldo",
+}
+
+
+def system_actor_label(label: str) -> str:
+    """A readable name for an internal process; unknown labels are shown capitalized."""
+    return SYSTEM_ACTOR_LABELS.get(label, label[:1].upper() + label[1:])
+
+
+def session_close_reason(values: Mapping[str, Any] | None) -> str:
+    """Why a session was closed, from the values of its LOGOUT entry, or ``""``."""
+    code = str((values or {}).get("reason") or "")
+    return SESSION_CLOSE_REASONS.get(code, "")
 
 
 def action_label(action: str) -> str:

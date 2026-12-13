@@ -44,7 +44,7 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
   };
 
   return (
-    <section className="card p-5">
+    <section className="card p-6">
       <h2 className="section-title">Notas privadas</h2>
       <p className="mb-4 text-xs text-slate-500">
         Solo para el equipo interno: nunca se incluyen en PDF ni en correos al cliente.
@@ -55,7 +55,7 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
           El cliente está inactivo: su ficha es de solo lectura.
         </p>
       ) : (
-        <div className="mb-5 space-y-2">
+        <div className="mb-6 space-y-2">
           <label htmlFor="new-note" className="block text-sm font-medium text-slate-700">
             Agregar nota
           </label>
@@ -71,7 +71,7 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
           {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500">{text.length}/{MAX_LENGTH}</span>
-            <Button icon="message-plus" onClick={add} disabled={addNote.isPending}>
+            <Button onClick={add} disabled={addNote.isPending}>
               {addNote.isPending ? "Guardando…" : "Agregar nota"}
             </Button>
           </div>
@@ -102,9 +102,9 @@ export function NotesSection({ customerId, readOnly }: { customerId: string; rea
 
       {data && data.total_pages > 1 && (
         <div className="mt-4 flex items-center justify-end gap-2 text-sm">
-          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {data.page} de {data.total_pages}</span>
-          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>
@@ -169,11 +169,11 @@ function NoteItem({
         {!readOnly && !editing && (
           <span className="flex gap-3">
             {note.can_edit && (
-              <Button icon="pencil" variant="link" onClick={() => { setText(note.content); setEditing(true); }}>
+              <Button variant="link" onClick={() => { setText(note.content); setEditing(true); }}>
                 Editar
               </Button>
             )}
-            <Button icon="trash" variant="link" onClick={onDelete}>Eliminar</Button>
+            <Button variant="link" onClick={onDelete}>Eliminar</Button>
           </span>
         )}
       </div>
@@ -190,7 +190,7 @@ function NoteItem({
           {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setEditing(false)}>Cancelar</Button>
-            <Button icon="save" onClick={save} disabled={editNote.isPending}>Guardar</Button>
+            <Button onClick={save} disabled={editNote.isPending}>Guardar</Button>
           </div>
         </div>
       ) : (

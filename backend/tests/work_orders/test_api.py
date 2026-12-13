@@ -134,6 +134,23 @@ def test_annulling_makes_the_quotation_available_again(admin, operator, catalog,
     assert again["quotation_id"] == quotation_id
 
 
+def test_the_quotations_tray_says_whether_an_approved_quotation_has_its_work_order(
+    admin, operator, catalog, customer
+):
+    quotation_id = approved_quotation(admin, catalog)
+
+    def has_work_order() -> bool:
+        tray = admin.get("/api/quotations/", {"status": "APPROVED"}).json()["results"]
+        return next(q for q in tray if q["id"] == quotation_id)["has_work_order"]
+
+    assert has_work_order() is False
+    body = {"quotation_id": quotation_id, "customer_id": customer["id"]}
+    order = operator.post(BASE, body, "json").json()
+    assert has_work_order() is True
+    operator.post(f"{BASE}{order['id']}/cancel/", {"reason": "Pedido duplicado"}, "json")
+    assert has_work_order() is False
+
+
 def test_the_numbers_keep_working_after_ten_million(admin, operator, catalog, customer):
     """50,000 quotations a day (NFR-07-01) reach it in 200 days: 8 digits did not fit before."""
     approved_quotation(admin, catalog)

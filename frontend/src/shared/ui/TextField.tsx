@@ -28,7 +28,7 @@ export const TextField = forwardRef<HTMLInputElement, Props>(function TextField(
   const describedBy = error ? errorId : hint ? hintId : undefined;
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-slate-700">
+      <label htmlFor={inputId} className="mb-2 block text-sm font-medium text-slate-700">
         {label}
       </label>
       <div className="relative">
@@ -38,7 +38,7 @@ export const TextField = forwardRef<HTMLInputElement, Props>(function TextField(
           type={isPassword && revealed ? "text" : type}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
-          className={`field ${isPassword ? "pr-11" : ""}`}
+          className={`field ${isPassword ? "pr-10" : ""}`}
           {...props}
         />
         {isPassword && (
@@ -49,7 +49,7 @@ export const TextField = forwardRef<HTMLInputElement, Props>(function TextField(
             aria-pressed={revealed}
             aria-controls={inputId}
             title={revealed ? "Ocultar contraseña" : "Mostrar contraseña"}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-(--radius-control) text-slate-500 transition-colors duration-(--duration-fast) hover:text-slate-900"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-(--radius-control) text-slate-500 transition-colors duration-(--duration-fast) hover:text-slate-900"
           >
             <Icon name={revealed ? "eye-off" : "eye"} size={18} />
           </button>

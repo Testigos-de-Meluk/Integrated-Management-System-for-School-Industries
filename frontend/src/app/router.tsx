@@ -5,7 +5,7 @@ import { RequireAuth, RequirePermission } from "@/app/guards";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { BackupsPage } from "@/features/backups/BackupsPage";
-import { PriceHistoryPage } from "@/features/price-history/PriceHistoryPage";
+import { PriceHistoryPage, PriceImportPage } from "@/features/price-history/PriceHistoryPage";
 import { WeeklyReportPage } from "@/features/reports/WeeklyReportPage";
 import { ExportQueuePage } from "@/features/export-queue/ExportQueuePage";
 import { CustomerProfilePage } from "@/features/customers/CustomerProfilePage";
@@ -101,6 +101,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="PRICE_HISTORY_IMPORT">
             <PriceHistoryPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "/historial-precios/:importId",
+        element: (
+          <RequirePermission permission="PRICE_HISTORY_IMPORT">
+            <PriceImportPage />
           </RequirePermission>
         ),
       },

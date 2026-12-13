@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { itemsText } from "@/features/work-orders/format";
 import { ApiError } from "@/shared/api/http";
-import { formatDateOnly } from "@/shared/format";
+import { formatDateShort } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 
@@ -18,7 +18,6 @@ import {
 } from "./api";
 import { Loading } from "@/shared/ui/Feedback";
 import { useRememberedState } from "@/shared/rememberedState";
-import { Icon } from "@/shared/ui/Icon";
 import { listSuggestions } from "@/shared/api/suggestions";
 import { SuggestInput } from "@/shared/ui/SuggestInput";
 
@@ -41,26 +40,21 @@ type Tab = "queue" | "batches";
  */
 export function ExportQueuePage() {
   const [tab, setTab] = useRememberedState<Tab>("exportQueue.tab", "queue");
+  // How many wait, next to the tab name (the same unfiltered query as the queue's first page).
+  const pending = useExportQueue(EMPTY, 1, PAGE_SIZE).data?.count;
 
   return (
     <div className="mx-auto max-w-7xl">
       <div className="page-header block">
-        <p className="page-eyebrow"><Link to="/">Inicio</Link> / Exportación a Odoo</p>
         <h1 className="page-title">Exportación a Odoo</h1>
-        <p className="page-description">
-          Seleccione las órdenes de trabajo que quiere incluir en el archivo para Odoo; al generarlo quedarán como
-          «Registrada en Odoo» y ya no se podrán editar.
-        </p>
       </div>
-      <div role="tablist" aria-label="Exportación a Odoo" className="mb-5 flex gap-6 border-b border-slate-200">
+      <div role="tablist" aria-label="Exportación a Odoo" className="mb-6 flex gap-6 border-b border-slate-200">
         <button type="button" role="tab" id="tab-queue" aria-controls="panel-export" aria-selected={tab === "queue"}
           className="tab" onClick={() => setTab("queue")}>
-          <Icon name="inbox" />
-          Pendientes de exportar
+          Pendientes de exportar{pending !== undefined && ` (${pending})`}
         </button>
         <button type="button" role="tab" id="tab-batches" aria-controls="panel-export" aria-selected={tab === "batches"}
           className="tab" onClick={() => setTab("batches")}>
-          <Icon name="history" />
           Lotes exportados
         </button>
       </div>
@@ -132,6 +126,17 @@ function QueueTab({ onExported }: { onExported: () => void }) {
     }
   };
 
+
+  // Nothing waits and nothing is filtered: a calm empty state instead of filters and a selection bar.
+  if (!filtered && data && data.count === 0 && selected.size === 0 && !notice) {
+    return (
+      <div className="card p-10 text-center">
+        <p className="font-medium text-slate-800">No hay órdenes de trabajo pendientes de exportar.</p>
+        <p className="mt-1 text-sm text-slate-600">Las O.T. nuevas aparecerán aquí al generarse.</p>
+        <Button variant="secondary" className="mt-4" onClick={onExported}>Ver lotes exportados</Button>
+      </div>
+    );
+  }
   return (
     <div>
       {notice && (
@@ -142,7 +147,7 @@ function QueueTab({ onExported }: { onExported: () => void }) {
           }`}
         >
           <span>{notice.text}</span>
-          <Button icon="history" variant="secondary" onClick={onExported}>Ver lotes exportados</Button>
+          <Button variant="secondary" onClick={onExported}>Ver lotes exportados</Button>
         </div>
       )}
 
@@ -173,8 +178,8 @@ function QueueTab({ onExported }: { onExported: () => void }) {
             onValueChange={(value) => setDraft({ ...draft, number: value })} />
         </label>
         <div className="filter-actions">
-          <Button icon="search" type="submit">Buscar</Button>
-          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+          <Button type="submit" variant="secondary">Buscar</Button>
+          <Button variant="ghost" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
@@ -188,7 +193,7 @@ function QueueTab({ onExported }: { onExported: () => void }) {
         </span>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (
-            <Button icon="close" variant="secondary" onClick={() => setSelected(new Map())}>Quitar selección</Button>
+            <Button variant="secondary" onClick={() => setSelected(new Map())}>Quitar selección</Button>
           )}
           <Button icon="file-spreadsheet" disabled={selected.size === 0} onClick={() => setConfirming(true)}>
             Generar archivo para Odoo
@@ -260,7 +265,7 @@ function QueueTab({ onExported }: { onExported: () => void }) {
                     <p className="text-xs text-slate-500">{entry.customer_tax_id}</p>
                   </td>
                   <td className="px-4 py-3 text-slate-700">{itemsText(entry.items)}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{formatDateOnly(entry.agreed_delivery_date)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{formatDateShort(entry.agreed_delivery_date)}</td>
                 </tr>
               ))
             )}
@@ -274,13 +279,15 @@ function QueueTab({ onExported }: { onExported: () => void }) {
             Mostrando {(data.page - 1) * data.page_size + 1}–
             {Math.min(data.page * data.page_size, data.count)} de {data.count} órdenes pendientes
           </span>
-          <div className="flex items-center gap-2">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
-            <span>Página {data.page} de {data.total_pages}</span>
-            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
-              Siguiente
-            </Button>
-          </div>
+          {data.total_pages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <span>Página {data.page} de {data.total_pages}</span>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+                Siguiente
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

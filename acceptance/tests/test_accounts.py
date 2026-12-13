@@ -12,9 +12,11 @@ from conftest import (
     _account_row,
     _user_id,
     confirm_dialog,
+    expect_row_offers,
     fill_credentials,
     open_menu,
     resolve,
+    row_action,
     ui_sign_in,
 )
 from support import (
@@ -151,16 +153,12 @@ def screen_offers(page: Page, name: str) -> None:
 @then(parsers.parse('the row of the account offers "{first}" and "{second}"'))
 def row_offers_two(page: Page, account: Account, first: str, second: str) -> None:
     for name in (first, second):
-        expect(
-            _account_row(page, account).get_by_role("button", name=name, exact=True)
-        ).to_be_visible()
+        expect_row_offers(page, _account_row(page, account), name)
 
 
 @then(parsers.re(r'the row of the account offers "(?P<name>[^"]+)"$'))
 def row_offers(page: Page, account: Account, name: str) -> None:
-    expect(
-        _account_row(page, account).get_by_role("button", name=name, exact=True)
-    ).to_be_visible()
+    expect_row_offers(page, _account_row(page, account), name)
 
 
 # --- US 1.17 register -----------------------------------------------------------------------------------
@@ -346,7 +344,7 @@ def email_kept(prep: Preparation, account: Account) -> None:
 
 @given("they open the password of the account")
 def open_password(page: Page, account: Account) -> None:
-    _account_row(page, account).get_by_role("button", name="Contraseña").click()
+    row_action(page, _account_row(page, account), "Contraseña")
     expect(_dialog(page)).to_be_visible()
 
 
@@ -389,14 +387,14 @@ def account_elsewhere(browser: Browser, base_url: str, account: Account) -> Page
 
 @when("they deactivate the account")
 def deactivate_account(page: Page, account: Account) -> None:
-    _account_row(page, account).get_by_role("button", name="Desactivar").click()
+    row_action(page, _account_row(page, account), "Desactivar")
     confirm_dialog(page, "Desactivar")
     expect(_dialog(page)).to_have_count(0)
 
 
 @when("they reactivate the account")
 def reactivate_account(page: Page, account: Account) -> None:
-    _account_row(page, account).get_by_role("button", name="Reactivar").click()
+    row_action(page, _account_row(page, account), "Reactivar")
     confirm_dialog(page, "Reactivar")
     expect(_dialog(page)).to_have_count(0)
 

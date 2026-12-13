@@ -57,6 +57,7 @@ class CustomerFilters:
     name: str | None = None
     commercial_contact: str | None = None
     status: str | None = None
+    customer_type: str | None = None  # NATURAL_PERSON or LEGAL_ENTITY
 
 
 @dataclass(frozen=True, slots=True)

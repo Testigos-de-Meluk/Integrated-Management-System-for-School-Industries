@@ -1,13 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
-import { formatDateOnly } from "@/shared/format";
+import { formatDateOnly, formatDateShort } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
+import { buttonClass } from "@/shared/ui/buttonStyles";
 import { Modal } from "@/shared/ui/Modal";
 import { NonBusinessDayWarning } from "@/shared/calendar/businessDays";
 
-import { itemsText, todayIso } from "./format";
+import { daysLate, itemsText, todayIso } from "./format";
+import { hasPermission, useSession } from "@/shared/auth/session";
 
 import {
   useAvailableQuotations,
@@ -46,7 +48,8 @@ export function WorkOrdersPage() {
   const [draft, setDraft] = useRememberedState<WorkOrderFilters>("workOrders.draft", EMPTY);
   const [filters, setFilters] = useRememberedState<WorkOrderFilters>("workOrders.filters", EMPTY);
   const [page, setPage] = useRememberedState("workOrders.page", 1);
-  const [generating, setGenerating] = useState(false);
+  // "Generar nueva O.T." of an annulled order comes here with the dialog already open.
+  const [generating, setGenerating] = useState(Boolean((useLocation().state as { generate?: boolean } | null)?.generate));
   const { data, isPending, isError, error, isFetching } = useWorkOrders(filters, page, PAGE_SIZE);
 
   const search = (event: FormEvent) => {
@@ -61,11 +64,7 @@ export function WorkOrdersPage() {
     <div className="mx-auto max-w-7xl">
       <div className="page-header">
         <div>
-          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Órdenes de trabajo</p>
           <h1 className="page-title">Órdenes de trabajo</h1>
-          <p className="page-description">
-            Se generan a partir de cotizaciones aprobadas. Solo las órdenes Pendientes se pueden editar.
-          </p>
         </div>
         <Button shortcut="new" icon="file-plus" onClick={() => setGenerating(true)}>Generar O.T.</Button>
       </div>
@@ -119,8 +118,8 @@ export function WorkOrdersPage() {
           </select>
         </label>
         <div className="filter-actions">
-          <Button icon="search" type="submit">Buscar</Button>
-          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+          <Button type="submit" variant="secondary">Buscar</Button>
+          <Button variant="ghost" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
@@ -135,7 +134,7 @@ export function WorkOrdersPage() {
               <th scope="col" className="px-4 py-3">Productos</th>
               <th scope="col" className="px-4 py-3">Entrega acordada</th>
               <th scope="col" className="px-4 py-3">Estado</th>
-              <th scope="col" className="px-4 py-3 text-right">Acción</th>
+              <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
@@ -164,13 +163,15 @@ export function WorkOrdersPage() {
             Mostrando {(data.page - 1) * data.page_size + 1}–
             {Math.min(data.page * data.page_size, data.count)} de {data.count} órdenes
           </span>
-          <div className="flex items-center gap-2">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
-            <span>Página {data.page} de {data.total_pages}</span>
-            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
-              Siguiente
-            </Button>
-          </div>
+          {data.total_pages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <span>Página {data.page} de {data.total_pages}</span>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+                Siguiente
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -180,26 +181,39 @@ export function WorkOrdersPage() {
 }
 
 function Row({ order }: { order: WorkOrderSummary }) {
+  const { user } = useSession();
+  const late = daysLate(order, todayIso());
   return (
     <tr className="table-row align-top">
       <td className="px-4 py-3">
-        <p className="font-mono text-xs">{order.number}</p>
-        <p className="font-mono text-xs text-slate-500">{order.quotation_number}</p>
+        <p className="font-mono text-xs font-semibold text-slate-900">{order.number}</p>
+        {/* The source quotation opens for whoever may review quotations (not the Operador). */}
+        {hasPermission(user, "QUOTATION_MANAGE") ? (
+          <Link to={`/cotizaciones/${order.quotation_id}`} className="font-mono text-xs text-accent-700 hover:underline">
+            {order.quotation_number}
+          </Link>
+        ) : (
+          <p className="font-mono text-xs text-slate-500">{order.quotation_number}</p>
+        )}
       </td>
       <td className="px-4 py-3">
         <p className="font-medium">{order.customer_name}</p>
         <p className="text-xs text-slate-500">{order.customer_tax_id}</p>
       </td>
       <td className="px-4 py-3 text-slate-700">{itemsText(order.items)}</td>
-      <td className="px-4 py-3 whitespace-nowrap">{formatDateOnly(order.agreed_delivery_date)}</td>
+      <td className="px-4 py-3 whitespace-nowrap">
+        {formatDateShort(order.agreed_delivery_date)}
+        {late > 0 && (
+          <p className="text-xs font-medium text-danger-700">Atrasada {late} {late === 1 ? "día" : "días"}</p>
+        )}
+      </td>
       <td className="px-4 py-3">
         <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>
           {WORK_ORDER_STATUS_LABELS[order.status]}
         </Badge>
       </td>
       <td className="px-4 py-3 text-right">
-        <Link to={`/ordenes-trabajo/${order.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
-          <Icon name={order.status === "PENDING" ? "pencil" : "eye"} />
+        <Link to={`/ordenes-trabajo/${order.id}`} className={buttonClass()}>
           {order.status === "PENDING" ? "Ver o editar" : "Ver"}
         </Link>
       </td>
@@ -256,7 +270,7 @@ function GenerateDialog({ open, onClose }: { open: boolean; onClose: () => void 
               {data.results.map((quotation) => (
                 <li key={quotation.id}>
                   <button type="button" onClick={() => setSelected(quotation)}
-                    className="group flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-accent-50/60">
+                    className="group flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-accent-50/60">
                     <span className="min-w-0 flex-1">
                     <span className="font-mono text-xs">{quotation.number}</span>
                     <span className="block font-medium">
@@ -272,9 +286,9 @@ function GenerateDialog({ open, onClose }: { open: boolean; onClose: () => void 
           )}
           {data && data.total_pages > 1 && (
             <div className="flex items-center justify-end gap-2 text-xs text-slate-600">
-              <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
               <span>Página {data.page} de {data.total_pages}</span>
-              <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
                 Siguiente
               </Button>
             </div>
@@ -334,7 +348,7 @@ function ConfirmGeneration({
         <p className="font-mono text-xs">{quotation.number}</p>
         <p className="font-medium">{quotation.requester_name}</p>
         {quotation.requester_institution && <p className="text-xs text-slate-500">{quotation.requester_institution}</p>}
-        <ul className="mt-2 list-disc pl-5 text-slate-700">
+        <ul className="mt-2 list-disc pl-6 text-slate-700">
           {quotation.items.map((item) => (
             <li key={item.product_id}>
               {item.description} × {item.quantity} {item.unit_of_measure.toLowerCase()}
@@ -375,9 +389,10 @@ function ConfirmGeneration({
       </label>
 
       {error && <Alert tone="danger">{error}</Alert>}
-      <div className="flex justify-between gap-2">
-        <Button icon="arrow-left" variant="secondary" onClick={onBack}>Volver</Button>
-        <Button icon="file-plus"
+      {/* Both buttons on the right, as in every dialog. */}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onBack}>Volver</Button>
+        <Button
           loading={generate.isPending}
           disabled={!agreed || (needsCustomer && !customer) || inactiveCustomer}
           onClick={submit}

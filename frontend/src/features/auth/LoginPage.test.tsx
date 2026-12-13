@@ -60,15 +60,13 @@ describe("LoginPage (FR-01-01 … FR-01-03)", () => {
     await user.click(screen.getByRole("button", { name: "Verificar y entrar" }));
     expect(screen.getByText("El código debe contener 6 dígitos.")).toBeInTheDocument();
 
-    await user.type(code, "999");
-    await user.click(screen.getByRole("button", { name: "Verificar y entrar" }));
+    await user.type(code, "999"); // the sixth digit sends the code by itself
     expect(
       await screen.findByText("Código incorrecto. Espere el siguiente código de su aplicación e intente de nuevo."),
     ).toBeInTheDocument();
     expect(code).toHaveValue("");
 
     await user.type(code, "123456");
-    await user.click(screen.getByRole("button", { name: "Verificar y entrar" }));
     expect(await screen.findByTestId("location")).toHaveTextContent("/");
     expect(getAccessToken()).toBe("signed-in");
   });
@@ -86,7 +84,6 @@ describe("LoginPage (FR-01-01 … FR-01-03)", () => {
     const { user } = renderPage(<LoginPage />, { route: "/login", path: "/login" });
     await typeCredentials(user);
     await user.type(await screen.findByLabelText("Código de verificación"), "123456");
-    await user.click(screen.getByRole("button", { name: "Verificar y entrar" }));
     expect(await screen.findByText("Cuenta bloqueada temporalmente por 15 minutos.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continuar" })).toBeInTheDocument();
   });

@@ -28,7 +28,7 @@ test("from the public quotation to the reconciled work order, with three people"
     await card.getByLabel("Cantidad").fill("40");
     await card.getByRole("button", { name: "Agregar" }).click();
     await expect(page.getByText(`40 × ${product.name}`)).toBeVisible();
-    await page.getByRole("button", { name: "Revisar resumen" }).click();
+    await page.getByRole("button", { name: "Generar cotización" }).click();
 
     await expect(page.getByRole("heading", { name: "Tu cotización preliminar está lista" })).toBeVisible();
     quotation = /COT-\d{8}-\d{5}/.exec(await page.locator("body").innerText())![0];

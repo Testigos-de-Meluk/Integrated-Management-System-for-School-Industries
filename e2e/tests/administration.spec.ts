@@ -7,7 +7,8 @@ const DENIED = "No tiene permisos para realizar esta acción.";
 test("the Operador sees only what their role allows", async ({ page }) => {
   await signIn(page, await newAccount("OPERATOR"));
   const menu = page.getByRole("navigation").getByRole("link");
-  await expect(menu).toHaveText(["Inicio", "Catálogo", "Clientes", "Órdenes de trabajo", "Exportación a Odoo"]);
+  // Grouped menu: Operación (Inicio, O.T., Odoo), then Datos maestros (Catálogo, Clientes).
+  await expect(menu).toHaveText(["Inicio", "Órdenes de trabajo", "Exportación a Odoo", "Catálogo", "Clientes"]);
   await expect(page.getByText("Actividad reciente")).toHaveCount(0);
 
   // Writing the address does not skip the permission.
@@ -82,7 +83,7 @@ test("the Administrador creates an account, a product and a customer, and the lo
 
   await test.step("Activity log", async () => {
     await openMenu(page, "Bitácora");
-    await page.getByLabel("Usuario").selectOption({ label: administrator.name });
+    await page.locator("form.filter-bar").getByLabel(/^Actor/).selectOption({ label: administrator.name });
     await page.getByRole("button", { name: "Buscar" }).click();
     const table = page.getByRole("table");
     await expect(table).toContainText(`NVO-${id}`);
@@ -102,7 +103,9 @@ test("a backup is generated and its integrity verified", async ({ page }) => {
   const file = /IMSI-respaldo-\S+\.enc/.exec(await notice.innerText())![0];
   const row = page.getByRole("row").filter({ has: page.getByText(file, { exact: true }) });
   await expect(row).toContainText("Íntegro");
-  await row.getByRole("button", { name: "Verificar" }).click();
+  // Verifying and restoring live in the row menu (⋮), apart from the safe download.
+  await row.getByRole("button", { name: /^Más acciones/ }).click();
+  await page.getByRole("menuitem", { name: "Verificar integridad ahora" }).click();
   await expect(page.getByText(`${file}: verificación exitosa, el respaldo está íntegro.`)).toBeVisible();
 
   const download = page.waitForEvent("download");

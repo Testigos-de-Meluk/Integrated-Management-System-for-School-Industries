@@ -27,3 +27,25 @@ export function formatDateOnly(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   return new Intl.DateTimeFormat("es-CO", { dateStyle: "long" }).format(new Date(year, month - 1, day));
 }
+
+/**
+ * A file size for people: bytes, KB, MB or GB, whichever reads best ("6 KB", not "0,006 MB").
+ * Binary units (1 KB = 1024 bytes), the same the backups API uses for `size_mb`.
+ */
+export function formatFileSize(megabytes: number): string {
+  const bytes = megabytes * 1024 * 1024;
+  const number = (value: number, digits: number) => value.toLocaleString("es-CO", { maximumFractionDigits: digits });
+  if (bytes < 1024) return `${number(bytes, 0)} B`;
+  if (bytes < 1024 ** 2) return `${number(bytes / 1024, 0)} KB`;
+  if (bytes < 1024 ** 3) return `${number(bytes / 1024 ** 2, 1)} MB`;
+  return `${number(bytes / 1024 ** 3, 2)} GB`;
+}
+
+/** "2026-12-07" → "7 dic 2026": the short form for tables, where dates are scanned in a column. */
+export function formatDateShort(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric" })
+    .format(new Date(year, month - 1, day))
+    .replace(/\./g, "")
+    .replace(/ de /g, " ");
+}

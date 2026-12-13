@@ -14,8 +14,8 @@ Feature: US 1.10 Consult the inventory of backups
   Scenario: 1.10.2 Each backup shows date and time, size, type and integrity
     Given the Administrador is signed in
     When they open the menu "Respaldos"
-    Then the list has the columns "Fecha y hora", "Tamaño", "Tipo" and "Integridad (SHA-256)"
-    And the row of "{backup.file_name}" shows "MB"
+    Then the list has the columns "Fecha y origen", "Respaldo", "Tamaño" and "Integridad"
+    And the row of "{backup.file_name}" shows "KB"
 
   Scenario: 1.10.3 Verifying compares the SHA-256 signature and shows the result
     Given the Administrador is signed in

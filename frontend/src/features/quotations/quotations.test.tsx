@@ -151,26 +151,27 @@ describe("QuotationReviewPage (4b)", () => {
     expect(sent.customer).toEqual({ customer_id: "c1" });
   });
 
-  it("finds a customer by tax id and refuses to link an inactive one", async () => {
+  it("suggests customers while typing and refuses to link an inactive one", async () => {
     signIn("ADMIN");
     reviewApi(detailOf());
     server.use(
-      http.get("/api/customers/by-tax-id/:taxId/", ({ params }) =>
-        params.taxId === "800111222"
-          ? HttpResponse.json({ id: "c2", tax_id: "800111222-1", name: "Cliente Inactivo", is_active: false })
-          : HttpResponse.json({ detail: "No existe un cliente con ese NIT.", errors: {} }, { status: 404 }),
-      ),
+      http.get("/api/customers/", ({ request }) => {
+        const taxId = new URL(request.url).searchParams.get("tax_id") ?? "";
+        const rows = "800111222".includes(taxId)
+          ? [{ id: "c2", tax_id: "800111222-1", name: "Cliente Inactivo", is_active: false }]
+          : [];
+        return HttpResponse.json({ count: rows.length, page: 1, page_size: 8, total_pages: 1, results: rows });
+      }),
     );
     const { user } = renderReview();
     const taxId = await screen.findByLabelText("NIT o documento del cliente");
     await user.type(taxId, "123");
-    await user.click(screen.getByRole("button", { name: "Buscar" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("No existe un cliente con ese NIT.");
+    expect(await screen.findByText("No hay clientes que coincidan.")).toBeInTheDocument();
     await user.clear(taxId);
-    await user.type(taxId, "800111222");
-    await user.click(screen.getByRole("button", { name: "Buscar" }));
-    expect(await screen.findByText(/Inactivo: no se puede vincular/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Vincular" })).toBeDisabled();
+    await user.type(taxId, "8001");
+    const option = await screen.findByRole("button", { name: /Cliente Inactivo/ });
+    expect(option).toHaveTextContent("Inactivo: no se puede vincular");
+    expect(option).toBeDisabled();
   });
 
   it("an approved quotation is read-only", async () => {
@@ -197,7 +198,7 @@ describe("QuotationsPage (tray)", () => {
               id: "q1", number: "COT-20261201-00001", issued_at: "2026-12-01T15:00:00Z", status: "PENDING_REVIEW",
               requester_name: "Ana Prueba", requester_email: "ana.prueba@example.com", requester_phone: "3000000000",
               requester_institution: "Colegio Prueba", products: ["Silla escolar"], total_min: null, total_max: null,
-              final_total: null, unpriced_items: 1, has_customer: false,
+              final_total: null, unpriced_items: 1, has_customer: false, has_work_order: false,
             },
           ]),
         );

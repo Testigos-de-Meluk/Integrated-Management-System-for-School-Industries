@@ -21,7 +21,7 @@ def _sample(page: Page, text: str):
 @given(parsers.parse('they open the import "{name}"'))
 def open_import(page: Page, name: str) -> None:
     page.get_by_role("row").filter(has_text=name).get_by_role(
-        "button", name="Revisar"
+        "link", name="Revisar"
     ).click()
     expect(page.get_by_label("Mostrar")).to_be_visible()
 

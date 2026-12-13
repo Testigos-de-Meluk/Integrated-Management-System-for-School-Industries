@@ -17,13 +17,13 @@ const dateTime = new Intl.DateTimeFormat("es-CO", {
  * The guided restore of one backup (FR-01-09, US 1.13, US 1.14): isolated test → result →
  * confirmation (type RESTAURAR, optional backup of the current state) → restore in the background.
  */
-export function RestorePanel({ process, onClose }: { process: RestoreProcess; onClose: () => void }) {
+/** The steps of one restoration, shown inside the "Restauración de respaldo" dialog of Respaldos. */
+export function RestorePanel({ process }: { process: RestoreProcess }) {
   const confirm = useConfirmRestore();
   const cancel = useCancelRestore();
   const [word, setWord] = useState("");
   const [safetyBackup, setSafetyBackup] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const finished = !["VERIFYING", "VERIFIED", "CONFIRMED"].includes(process.status);
 
   const run = async (action: () => Promise<unknown>) => {
     setError(null);
@@ -35,20 +35,12 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
   };
 
   return (
-    <section className="mb-6 rounded-lg border border-slate-300 bg-white p-5 text-sm shadow-sm">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="section-title">Restauración de respaldo</h2>
-          <p className="font-mono text-xs text-slate-600">{process.backup_file_name}</p>
-          <p className="text-xs text-slate-500">
-            Iniciada por {process.requested_by_name} el {dateTime.format(new Date(process.started_at))}
-          </p>
-        </div>
-        {finished && (
-          <Button icon="close" variant="secondary" onClick={onClose}>
-            Cerrar
-          </Button>
-        )}
+    <section aria-label="Restauración de respaldo" className="text-sm">
+      <div className="mb-3">
+        <p className="font-mono text-xs text-slate-600">{process.backup_file_name}</p>
+        <p className="text-xs text-slate-500">
+          Iniciada por {process.requested_by_name} el {dateTime.format(new Date(process.started_at))}
+        </p>
       </div>
 
       {process.status === "VERIFYING" && (
@@ -136,7 +128,7 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
             <p>El estado anterior quedó guardado en {process.safety_backup_file_name}.</p>
           )}
           <p>Todas las sesiones se cerraron: inicie sesión de nuevo.</p>
-          <Button icon="log-in" className="mt-2" onClick={() => window.location.assign("/login")}>
+          <Button className="mt-2" onClick={() => window.location.assign("/login")}>
             Ir a iniciar sesión
           </Button>
         </Alert>
@@ -166,7 +158,6 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
           {process.can_cancel && (
             <Button
               variant="secondary"
-              icon="x-circle"
               disabled={cancel.isPending}
               onClick={() => run(() => cancel.mutateAsync(process.id))}
             >
@@ -174,8 +165,10 @@ export function RestorePanel({ process, onClose }: { process: RestoreProcess; on
             </Button>
           )}
           {process.can_confirm && (
-            <Button icon="undo"
+            <Button
+              // Outlined while it cannot be used; solid red once RESTAURAR is typed: it is destructive.
               variant="danger"
+              className={word.trim() === CONFIRMATION_WORD ? "border-danger-700! bg-danger-700! text-white! hover:bg-danger-800!" : ""}
               disabled={word.trim() !== CONFIRMATION_WORD || confirm.isPending}
               onClick={() =>
                 run(() =>

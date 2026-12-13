@@ -94,7 +94,7 @@ function PasswordForm({ user, onClose }: { user: UserAccount; onClose: () => voi
         <Button variant="secondary" onClick={onClose}>
           Cancelar
         </Button>
-        <Button icon="key" type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           {isSubmitting ? "Guardando…" : "Cambiar contraseña"}
         </Button>
       </div>

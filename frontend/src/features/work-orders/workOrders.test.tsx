@@ -30,7 +30,9 @@ const quotation: AvailableQuotation = {
 };
 
 const holidays = http.get("/api/calendar/holidays/", () => HttpResponse.json({ year: 2099, holidays: [] }));
-const customerLookup = http.get("/api/customers/by-tax-id/:taxId/", () => HttpResponse.json(customer));
+const customerLookup = http.get("/api/customers/", () =>
+  HttpResponse.json({ count: 1, page: 1, page_size: 8, total_pages: 1, results: [customer] }),
+);
 
 describe("WorkOrdersPage: generate an O.T. from an approved quotation (US 2.37)", () => {
   it("chooses the quotation and the customer, generates the O.T. and opens it", async () => {
@@ -56,8 +58,8 @@ describe("WorkOrdersPage: generate an O.T. from an approved quotation (US 2.37)"
     expect(generate).toBeDisabled(); // the quotation has no customer yet
 
     await user.type(within(dialog).getByLabelText("NIT o documento del cliente"), "900123456");
-    await user.click(within(dialog).getByRole("button", { name: "Buscar" }));
-    await user.click(await within(dialog).findByRole("button", { name: "Elegir" }));
+    // Suggestions while typing: choose the customer from the list.
+    await user.click(await within(dialog).findByRole("button", { name: new RegExp(customer.name) }));
     await user.click(generate);
 
     expect(await screen.findByTestId("location")).toHaveTextContent("/ordenes-trabajo/w1");

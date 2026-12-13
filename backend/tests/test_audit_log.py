@@ -104,3 +104,21 @@ def test_only_administrators_can_see_it(logged_in_client):
         assert operator.get(path).status_code == 403
     superadmin = logged_in_client(RoleType.SUPERADMIN, email="super@empresa.com")
     assert superadmin.get(LOG).status_code == 200
+
+
+def test_system_actors_and_closed_sessions_read_like_people_write():
+    """The screen and the home page show "Control de sesiones", not "Sistema · session-control",
+    and say why a session was closed (one session per account, inactivity…)."""
+    from modules.shared_kernel.domain.audit_labels import (
+        action_label,
+        session_close_reason,
+        system_actor_label,
+    )
+
+    assert system_actor_label("session-control") == "Control de sesiones"
+    assert system_actor_label("respaldo programado") == "Respaldo programado"
+    assert system_actor_label("otro proceso") == "Otro proceso"
+    assert session_close_reason({"reason": "NEW_LOGIN"}).startswith("Sesión anterior cerrada")
+    assert session_close_reason({"reason": "DESCONOCIDO"}) == ""
+    assert session_close_reason(None) == ""
+    assert action_label("BACKUP") == "Creación de respaldo"

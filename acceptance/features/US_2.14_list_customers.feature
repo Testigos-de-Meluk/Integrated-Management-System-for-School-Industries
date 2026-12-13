@@ -12,7 +12,7 @@ Feature: US 2.14 Consult the paginated list of customers
     Then the list says how many results there are and is paginated
 
   Scenario: 2.14.2 Each customer shows name, NIT or document, commercial contact and status
-    Then the list has the columns "NIT / documento", "Nombre o razón social", "Contacto comercial" and "Estado"
+    Then the list has the columns "NIT / documento", "Nombre o razón social", "Teléfono principal" and "Estado"
 
   Scenario: 2.14.3 Each row leads to the customer's profile
     When they filter by "NIT o documento" with "{customer.tax_id}"

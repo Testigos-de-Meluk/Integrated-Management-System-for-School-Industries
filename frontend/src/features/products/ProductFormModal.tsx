@@ -114,7 +114,7 @@ function ProductForm({
       />
       <TextField label="Descripción o nombre *" error={errors.name?.message} {...register("name")} />
       <div>
-        <label htmlFor={unitId} className="mb-1.5 block text-sm font-medium text-slate-700">
+        <label htmlFor={unitId} className="mb-2 block text-sm font-medium text-slate-700">
           Unidad de medida *
         </label>
         <Controller
@@ -154,7 +154,7 @@ function ProductForm({
         <Button variant="secondary" onClick={onClose}>
           Cancelar
         </Button>
-        <Button icon="save" type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           {isSubmitting ? "Guardando…" : isEdit ? "Guardar cambios" : "Registrar producto"}
         </Button>
       </div>

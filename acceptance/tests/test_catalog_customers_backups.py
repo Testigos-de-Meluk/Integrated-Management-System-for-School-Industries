@@ -7,7 +7,13 @@ import re
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from conftest import api_denied, confirm_dialog, open_menu
+from conftest import (
+    api_denied,
+    confirm_dialog,
+    expect_row_offers,
+    open_menu,
+    row_action,
+)
 from support import (
     Account,
     ApiError,
@@ -51,9 +57,7 @@ def run_backup(page: Page) -> str:
 def backup_rules(page: Page, backup_name: str) -> None:
     assert backup_name.endswith(".enc"), backup_name  # AES-256-GCM, never a plain dump
     row = page.get_by_role("row").filter(has_text=backup_name)
-    expect(
-        row.get_by_text(re.compile(r"^(Completo|Diferencial de .+)$"))
-    ).to_be_visible()
+    expect(row.get_by_text(re.compile(r"^(Completo|Diferencial)$"))).to_be_visible()
     expect(
         row.get_by_text("Íntegro", exact=True)
     ).to_be_visible()  # SHA-256 checked after writing
@@ -133,14 +137,12 @@ def catalog_status(page: Page, product: dict, status: str) -> None:
 
 @then(parsers.parse('the product has the option "{option}"'))
 def product_option(page: Page, product: dict, option: str) -> None:
-    expect(
-        _product_row(page, product).get_by_role("button", name=option)
-    ).to_be_visible()
+    expect_row_offers(page, _product_row(page, product), option)
 
 
 @when("they deactivate it")
 def deactivate_product(page: Page, product: dict) -> None:
-    _product_row(page, product).get_by_role("button", name="Desactivar").click()
+    row_action(page, _product_row(page, product), "Desactivar")
     confirm_dialog(page, "Desactivar")
     expect(page.get_by_role("dialog")).to_have_count(0)
 
@@ -342,8 +344,8 @@ def start_work_order(page: Page, quotation: dict, customer: dict) -> None:
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Buscar cotización").fill(quotation["number"])
     dialog.get_by_role("button", name=re.compile(quotation["number"])).click()
+    # The customer is suggested while typing (no "Buscar" button).
     dialog.get_by_label("NIT o documento del cliente").fill(customer["tax_id"])
-    dialog.get_by_role("button", name="Buscar").click()
 
 
 @then("the customer cannot be chosen")
@@ -352,7 +354,9 @@ def cannot_choose(page: Page) -> None:
     expect(
         dialog.get_by_text("Inactivo: reactívelo en Clientes para usarlo")
     ).to_be_visible()
-    expect(dialog.get_by_role("button", name="Elegir")).to_be_disabled()
+    expect(
+        dialog.get_by_role("button", name=re.compile("Inactivo: reactívelo"))
+    ).to_be_disabled()
 
 
 # --- catalog: consult, filter, modify, reactivate (US 2.1, 2.2, 2.4, 2.6) ------------------------------------
@@ -448,7 +452,7 @@ def refuses_edit(me: Account, product: dict) -> None:
 
 @when("they activate it")
 def activate_product(page: Page, product: dict) -> None:
-    _product_row(page, product).get_by_role("button", name="Activar").click()
+    row_action(page, _product_row(page, product), "Activar")
     confirm_dialog(page, "Activar")
     expect(page.get_by_role("dialog")).to_have_count(0)
 

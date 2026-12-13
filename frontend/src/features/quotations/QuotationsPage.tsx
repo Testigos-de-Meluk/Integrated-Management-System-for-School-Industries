@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ApiError } from "@/shared/api/http";
 import { formatCOP, formatRange } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
+import { buttonClass } from "@/shared/ui/buttonStyles";
 
 import {
   QUOTATION_STATUS_LABELS,
@@ -14,7 +15,6 @@ import {
   type QuotationSummary,
 } from "./api";
 import { Badge, Loading } from "@/shared/ui/Feedback";
-import { Icon } from "@/shared/ui/Icon";
 import { useRememberedState } from "@/shared/rememberedState";
 import { listSuggestions } from "@/shared/api/suggestions";
 import { SuggestInput } from "@/shared/ui/SuggestInput";
@@ -58,12 +58,7 @@ export function QuotationsPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <div className="page-header block">
-        <p className="page-eyebrow"><Link to="/">Inicio</Link> / Cotizaciones</p>
         <h1 className="page-title">Cotizaciones</h1>
-        <p className="page-description">
-          Solicitudes recibidas en el asistente virtual. Ábralas para modificarlas, aprobarlas con
-          los precios finales o rechazarlas.
-        </p>
       </div>
 
       <form
@@ -80,7 +75,7 @@ export function QuotationsPage() {
           <input type="date" className={inputClass} value={draft.issued_to}
             onChange={(e) => set("issued_to")(e.target.value)} />
         </label>
-        <label className="field-label">
+        <label className="field-label filter-wide">
           Solicitante
           <SuggestInput source="quotations.contact" placeholder="Nombre, correo, teléfono, institución o NIT" value={draft.contact}
             suggest={listSuggestions<QuotationSummary>("/quotations/", "contact", (r) => [r.requester_name, r.requester_institution, r.requester_email])}
@@ -94,12 +89,12 @@ export function QuotationsPage() {
         </label>
         <label className="field-label">
           Monto desde (COP)
-          <input inputMode="numeric" placeholder="0" className={inputClass} value={draft.total_min}
+          <input inputMode="numeric" placeholder="Mínimo" className={inputClass} value={draft.total_min}
             onChange={(e) => set("total_min")(e.target.value.replace(/\D/g, ""))} />
         </label>
         <label className="field-label">
           Monto hasta (COP)
-          <input inputMode="numeric" placeholder="Sin límite" className={inputClass}
+          <input inputMode="numeric" placeholder="Máximo" className={inputClass}
             value={draft.total_max} onChange={(e) => set("total_max")(e.target.value.replace(/\D/g, ""))} />
         </label>
         <label className="field-label">
@@ -113,8 +108,8 @@ export function QuotationsPage() {
           </select>
         </label>
         <div className="filter-actions">
-          <Button icon="search" type="submit">Buscar</Button>
-          <Button icon="undo" variant="secondary" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
+          <Button type="submit" variant="secondary">Buscar</Button>
+          <Button variant="ghost" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>
             Limpiar
           </Button>
         </div>
@@ -130,7 +125,7 @@ export function QuotationsPage() {
               <th scope="col" className="px-4 py-3">Productos</th>
               <th scope="col" className="px-4 py-3 text-right">Monto</th>
               <th scope="col" className="px-4 py-3">Estado</th>
-              <th scope="col" className="px-4 py-3 text-right">Acción</th>
+              <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
@@ -159,13 +154,15 @@ export function QuotationsPage() {
             Mostrando {(data.page - 1) * data.page_size + 1}–
             {Math.min(data.page * data.page_size, data.count)} de {data.count} cotizaciones
           </span>
-          <div className="flex items-center gap-2">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
-            <span>Página {data.page} de {data.total_pages}</span>
-            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
-              Siguiente
-            </Button>
-          </div>
+          {data.total_pages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <span>Página {data.page} de {data.total_pages}</span>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+                Siguiente
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -177,7 +174,8 @@ function Row({ quotation }: { quotation: QuotationSummary }) {
   const editable = quotation.status === "PENDING_REVIEW" || quotation.status === "MODIFIED";
   return (
     <tr className="table-row align-top">
-      <td className="px-4 py-3 font-mono text-xs">{quotation.number}</td>
+      {/* The number is the anchor of the row. */}
+      <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900">{quotation.number}</td>
       <td className="px-4 py-3 whitespace-nowrap">{dateTime.format(new Date(quotation.issued_at))}</td>
       <td className="px-4 py-3">
         <p className="font-medium">{quotation.requester_name}</p>
@@ -186,9 +184,9 @@ function Row({ quotation }: { quotation: QuotationSummary }) {
           <p className="text-xs text-slate-500">{quotation.requester_institution}</p>
         )}
       </td>
-      <td className="px-4 py-3 text-slate-700">
+      <td className="px-4 py-3 text-slate-700" title={products.length > 2 ? products.join(", ") : undefined}>
         {products.slice(0, 2).join(", ")}
-        {products.length > 2 && <span className="text-slate-500"> y {products.length - 2} más</span>}
+        {products.length > 2 && <span className="text-slate-500"> +{products.length - 2} más</span>}
       </td>
       <td className="px-4 py-3 text-right whitespace-nowrap">
         {quotation.final_total !== null ? (
@@ -206,10 +204,15 @@ function Row({ quotation }: { quotation: QuotationSummary }) {
         <Badge tone={QUOTATION_STATUS_TONES[quotation.status]}>
           {QUOTATION_STATUS_LABELS[quotation.status]}
         </Badge>
+        {/* What comes next for an approved quotation: its work order (generated on that screen). */}
+        {quotation.status === "APPROVED" && (
+          <p className={`mt-1 text-xs ${quotation.has_work_order ? "text-slate-600" : "font-medium text-warning-800"}`}>
+            {quotation.has_work_order ? "Con O.T." : "Sin O.T."}
+          </p>
+        )}
       </td>
       <td className="px-4 py-3 text-right">
-        <Link to={`/cotizaciones/${quotation.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
-          <Icon name={editable ? "pencil" : "eye"} />
+        <Link to={`/cotizaciones/${quotation.id}`} className={buttonClass()}>
           {editable ? "Revisar" : "Ver"}
         </Link>
       </td>

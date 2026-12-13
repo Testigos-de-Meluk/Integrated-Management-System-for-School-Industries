@@ -119,7 +119,8 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         error={errors.tax_id?.message}
         {...register("tax_id")}
       />
-      <ContactInputs register={register} errors={errors} nameLabel={labels.name} />
+      {/* A person is their own contact: the commercial contact is asked only for a company. */}
+      <ContactInputs register={register} errors={errors} nameLabel={labels.name} showContact={type === "LEGAL_ENTITY"} />
       <Footer error={generalError} submitting={isSubmitting} label="Registrar cliente" onCancel={onDone} />
     </form>
   );
@@ -177,7 +178,8 @@ function EditForm({ customer, onDone }: { customer: Customer; onDone: () => void
           hint="No se puede modificar."
         />
       </div>
-      <ContactInputs register={register} errors={errors} nameLabel={labels.name} />
+      <ContactInputs register={register} errors={errors} nameLabel={labels.name}
+        showContact={customer.customer_type === "LEGAL_ENTITY" || Boolean(customer.commercial_contact)} />
       <p className="text-xs text-slate-500">
         Los cambios aplican a la ficha y a las operaciones nuevas; los registros anteriores conservan
         los datos con los que se crearon.
@@ -195,7 +197,9 @@ function ContactInputs({
   register,
   errors,
   nameLabel,
+  showContact,
 }: {
+  showContact: boolean;
   // Both forms share these fields; typed loosely so each form can pass its own register.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   register: (name: keyof EditValues) => any;
@@ -219,12 +223,12 @@ function ContactInputs({
         />
         <TextField label="Correo electrónico *" type="email" error={errors.email?.message} {...register("email")} />
       </div>
-      <TextField
+      {showContact && <TextField
         label="Contacto comercial (opcional)"
         hint="Por ejemplo: Laura Méndez · 310 456 7890"
         error={errors.commercial_contact?.message}
         {...register("commercial_contact")}
-      />
+      />}
     </>
   );
 }
@@ -251,7 +255,7 @@ function Footer({
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" icon="save" loading={submitting}>
+        <Button type="submit" loading={submitting}>
           {submitting ? "Guardando…" : label}
         </Button>
       </div>

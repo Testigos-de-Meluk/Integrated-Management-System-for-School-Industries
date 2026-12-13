@@ -80,6 +80,8 @@ class DjangoCustomerRepository(CustomerRepository):
             )
         if filters.status:
             queryset = queryset.filter(status=filters.status)
+        if filters.customer_type:
+            queryset = queryset.filter(customer_type=filters.customer_type)
 
         total = queryset.count()
         start = page_request.offset

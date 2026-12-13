@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dateFormat, formatCOP, formatDateOnly, formatRange } from "./format";
+import { dateFormat, formatCOP, formatDateOnly, formatRange, formatFileSize } from "./format";
 
 describe("display formats", () => {
   it("formats whole Colombian pesos with dots", () => {
@@ -24,5 +24,15 @@ describe("display formats", () => {
   it("shows timestamps in Bogotá time", () => {
     // 03:00 UTC on 1 December is still 30 November in Bogotá (UTC-5).
     expect(dateFormat.format(new Date("2026-12-01T03:00:00Z"))).toBe("30 de noviembre de 2026");
+  });
+});
+
+describe("formatFileSize", () => {
+  it("uses the unit that reads best", () => {
+    expect(formatFileSize(0.006)).toBe("6 KB");
+    expect(formatFileSize(0.032)).toBe("33 KB"); // 0.032 MiB = 32.8 KiB
+    expect(formatFileSize(0.0004)).toBe("419 B");
+    expect(formatFileSize(12.345)).toBe("12,3 MB");
+    expect(formatFileSize(2048)).toBe("2 GB");
   });
 });

@@ -168,6 +168,9 @@ class Quotation(AuditedEntity):
     approved_by_id: UUID | None = None
     approved_by_name: str = ""  # snapshot, like the author of a commercial note
     rejected_at: datetime | None = None  # weekly report: response time of rejections
+    # Read-only copy kept by the work orders module (ApprovedQuotations.set_active_work_order); the
+    # quotation never writes it. Shown in the tray: an approved quotation "Sin O.T." or "Con O.T.".
+    has_active_work_order: bool = False
     id: UUID = field(default_factory=uuid4)
 
     # --- Creation method, used by ``QuotationCreator`` ----------------------------------------

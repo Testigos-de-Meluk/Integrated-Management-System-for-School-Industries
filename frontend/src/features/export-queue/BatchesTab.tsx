@@ -30,7 +30,7 @@ export function BatchesTab() {
     <div>
       <details className="mb-4 card p-4 text-sm text-slate-700">
         <summary className="cursor-pointer font-medium">Cómo importar el archivo en Odoo</summary>
-        <ol className="mt-3 list-decimal space-y-1 pl-5">
+        <ol className="mt-3 list-decimal space-y-1 pl-6">
           <li>
             En Odoo, los clientes deben existir con el <strong>mismo nombre</strong> que en IMSI y los productos con la{" "}
             <strong>referencia interna igual al código</strong> de IMSI.
@@ -67,35 +67,41 @@ export function BatchesTab() {
                     {dateTime.format(new Date(batch.created_at))}
                     <p className="text-xs text-slate-500">{batch.created_by_name}</p>
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs">{batch.file_name}</td>
+                  <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{batch.file_name}</td>
                   <td className="px-4 py-3">
                     <ul className="space-y-1">
                       {batch.work_orders.map((order) => (
-                        <li key={order.work_order_id} className="flex flex-wrap items-center gap-2">
-                          <Link
-                            to={`/ordenes-trabajo/${order.work_order_id}`}
-                            className="font-mono text-xs text-accent-700 hover:underline"
-                          >
-                            {order.number}
-                          </Link>
-                          <span className="text-slate-600">{order.customer_name}</span>
-                          {order.cancelled_after_export ? (
-                            <Badge tone="danger" className="whitespace-normal">
-                              Anulada después de exportar: anúlela también en Odoo
-                            </Badge>
-                          ) : (
-                            <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>
-                              {WORK_ORDER_STATUS_LABELS[order.status]}
-                            </Badge>
-                          )}
+                        <li key={order.work_order_id}>
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <Link
+                              to={`/ordenes-trabajo/${order.work_order_id}`}
+                              className="font-mono text-xs text-accent-700 hover:underline"
+                            >
+                              {order.number}
+                            </Link>
+                            <span className="text-slate-600">{order.customer_name}</span>
+                          </div>
+                          {/* The status always on its own line, so every O.T. lines up the same way. */}
+                          <div className="mt-1">
+                            {order.cancelled_after_export ? (
+                              <Badge tone="danger" className="whitespace-normal">
+                                Anulada después de exportar: anúlela también en Odoo
+                              </Badge>
+                            ) : (
+                              <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>
+                                {WORK_ORDER_STATUS_LABELS[order.status]}
+                              </Badge>
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Button icon="download" variant="secondary" onClick={() => setAgain(batch)}>
-                      Descargar de nuevo
-                    </Button>
+                    {/* Icon only in rows, as in Respaldos: the download arrow is universal. */}
+                    <Button icon="download" variant="ghost" size="sm" className="w-8 px-0!"
+                      aria-label={`Descargar de nuevo ${batch.file_name}`} title="Descargar de nuevo"
+                      onClick={() => setAgain(batch)} />
                   </td>
                 </tr>
               ))
@@ -106,9 +112,9 @@ export function BatchesTab() {
 
       {data && data.total_pages > 1 && (
         <div className="mt-4 flex items-center justify-end gap-2 text-sm text-slate-600">
-          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {data.page} de {data.total_pages}</span>
-          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button shortcut="next-page" variant="secondary" disabled={page >= data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>

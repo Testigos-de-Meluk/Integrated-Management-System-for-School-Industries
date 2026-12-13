@@ -36,7 +36,7 @@ export function HistorySection({ customerId }: { customerId: string }) {
   const linkTo = (id: string) => (type === "QUOTATION" ? `/cotizaciones/${id}` : `/ordenes-trabajo/${id}`);
 
   return (
-    <section className="card p-5">
+    <section className="card p-6">
       <h2 className="mb-3 section-title">Historial de cotizaciones y órdenes de trabajo</h2>
       <div role="tablist" aria-label="Tipo de documento" className="mb-4 flex gap-6 border-b border-slate-200">
         {TABS.map((t) => (
@@ -82,9 +82,9 @@ export function HistorySection({ customerId }: { customerId: string }) {
           </table>
           {history.data.total_pages > 1 && (
             <div className="mt-3 flex items-center justify-end gap-2 text-sm text-slate-600">
-              <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
               <span>Página {history.data.page} de {history.data.total_pages}</span>
-              <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= history.data.total_pages} onClick={() => setPage(page + 1)}>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= history.data.total_pages} onClick={() => setPage(page + 1)}>
                 Siguiente
               </Button>
             </div>

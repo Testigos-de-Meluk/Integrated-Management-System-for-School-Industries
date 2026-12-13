@@ -53,14 +53,30 @@ describe("HomePage: what is pending today, per role", () => {
     renderPage(<HomePage />);
     expect(await screen.findByText("Cotizaciones por revisar")).toBeInTheDocument();
     expect(screen.getByText("Precios de WhatsApp por revisar")).toBeInTheDocument();
-    expect(screen.getByText("Último respaldo")).toBeInTheDocument();
-    expect(screen.getByText("Íntegro")).toBeInTheDocument();
-    expect(screen.getByText("El proceso, paso a paso")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Revisar →" })).toHaveAttribute("href", "/cotizaciones/q1");
-    expect(screen.getByRole("link", { name: "Ver O.T. →" })).toHaveAttribute("href", "/ordenes-trabajo/w1");
+    expect(screen.getByText("Último respaldo:")).toBeInTheDocument();
+    expect(screen.getByText("· Íntegro")).toBeInTheDocument();
+    expect(screen.getByText("Flujo de pedidos")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Revisar" })).toHaveAttribute("href", "/cotizaciones/q1");
+    expect(screen.getByRole("link", { name: "Ver O.T." })).toHaveAttribute("href", "/ordenes-trabajo/w1");
     expect(screen.getByText("solicitud")).toBeInTheDocument(); // singular: "1 solicitud"
     expect(screen.getByText("Actividad reciente")).toBeInTheDocument();
     expect(await screen.findByText(/Ana Prueba: aprobó · Cotización/)).toBeInTheDocument();
+  });
+
+  it("only the Superadministrador sees the server status; the flow marks where work piles up", async () => {
+    signIn("ADMIN");
+    dashboard(adminDashboard);
+    const { unmount } = renderPage(<HomePage />);
+    expect(await screen.findByText("Flujo de pedidos")).toBeInTheDocument();
+    expect(screen.queryByText(/Servidor:/)).not.toBeInTheDocument();
+    // to_reconcile (4) is the stage where most work waits: it is the bottleneck, in amber.
+    expect(screen.getByRole("link", { name: "Paso 5, Conciliar (despacho): 4" }).className).toContain("bg-warning-50");
+    expect(screen.getByRole("link", { name: "Paso 1, Cliente cotiza: 5" }).className).toContain("bg-accent-50");
+    unmount();
+
+    signIn("SUPERADMIN");
+    renderPage(<HomePage />);
+    expect(await screen.findByText(/Servidor: operativo/)).toBeInTheDocument();
   });
 
   it("the Operador sees only the work order sections", async () => {
@@ -69,10 +85,10 @@ describe("HomePage: what is pending today, per role", () => {
     renderPage(<HomePage />);
     expect(await screen.findByText("O.T. pendientes de exportar a Odoo")).toBeInTheDocument();
     expect(screen.queryByText("Cotizaciones por revisar")).not.toBeInTheDocument();
-    expect(screen.queryByText("Último respaldo")).not.toBeInTheDocument();
+    expect(screen.queryByText("Último respaldo:")).not.toBeInTheDocument();
     expect(screen.queryByText("Reporte de la semana")).not.toBeInTheDocument();
     expect(screen.queryByText("Actividad reciente")).not.toBeInTheDocument();
-    expect(screen.getByText("No hay tareas pendientes. ¡Todo al día!")).toBeInTheDocument();
+    expect(screen.getByText("No hay tareas pendientes.")).toBeInTheDocument();
     // Regression: the steps of other roles were links that the keyboard could still open.
     expect(screen.getByText("Revisión y aprobación")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Revisión y aprobación/ })).not.toBeInTheDocument();
@@ -83,7 +99,7 @@ describe("HomePage: what is pending today, per role", () => {
     signIn("ADMIN");
     dashboard({ ...adminDashboard, backup: { ...adminDashboard.backup, corrupted: 2 } });
     const { unmount } = renderPage(<HomePage />);
-    expect(await screen.findByText("2 respaldo(s) corrupto(s)")).toBeInTheDocument();
+    expect(await screen.findByText("· 2 respaldo(s) corrupto(s)")).toBeInTheDocument();
     unmount();
 
     server.use(http.get("/api/reports/dashboard/", () => HttpResponse.json({ detail: "x", errors: {} }, { status: 500 })));

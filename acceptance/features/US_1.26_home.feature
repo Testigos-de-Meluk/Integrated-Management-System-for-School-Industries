@@ -8,7 +8,7 @@ Feature: US 1.26 Home screen with what is pending today
 
   Scenario: 1.26.2 The home shows the process in 5 steps
     Given the Administrador is signed in
-    Then the home shows "El proceso, paso a paso" with 5 steps
+    Then the home shows "Flujo de pedidos" with 5 steps
 
   Scenario: 1.26.3 The home shows the oldest pending tasks with a button
     Given a product of the catalog

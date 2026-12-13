@@ -15,6 +15,8 @@ import {
 } from "./api";
 import { Alert, Badge, Loading } from "@/shared/ui/Feedback";
 import { useRememberedState } from "@/shared/rememberedState";
+import { entityAfterAction } from "@/shared/auditText";
+import { Modal } from "@/shared/ui/Modal";
 
 const dateTime = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium",
@@ -77,11 +79,7 @@ export function AuditLogPage() {
     <div className="mx-auto max-w-7xl">
       <div className="page-header">
         <div>
-          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Bitácora</p>
           <h1 className="page-title">Bitácora de actividad</h1>
-          <p className="page-description">
-            Quién hizo qué, cuándo y con qué resultado. Solo lectura: nadie puede modificar ni eliminar sus registros.
-          </p>
         </div>
         <Button icon="file-spreadsheet" variant="secondary" disabled={exporting || entries.data?.count === 0} onClick={runExport}>
           {exporting ? "Exportando…" : "Exportar a Excel"}
@@ -99,7 +97,7 @@ export function AuditLogPage() {
           <input type="date" className={inputClass} value={draft.occurred_to} onChange={(e) => set("occurred_to")(e.target.value)} />
         </label>
         <label className="field-label">
-          Usuario
+          Actor
           <select className={inputClass} value={draft.user_id} onChange={(e) => set("user_id")(e.target.value)}>
             <option value="">Todos</option>
             {options.data?.users.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -127,14 +125,14 @@ export function AuditLogPage() {
             <option value="FAILURE">Fallo</option>
           </select>
         </label>
-        <label className="field-label">
+        <label className="field-label filter-wide">
           Buscar
           <input placeholder="COT-…, OT-…, archivo, correo, motivo" className={inputClass} value={draft.text}
             onChange={(e) => set("text")(e.target.value)} />
         </label>
         <div className="filter-actions">
-          <Button icon="search" type="submit">Buscar</Button>
-          <Button icon="undo" variant="secondary" onClick={() => { const fresh = initial(); setDraft(fresh); setFilters(fresh); setPage(1); setSelected(null); }}>
+          <Button type="submit" variant="secondary">Buscar</Button>
+          <Button variant="ghost" onClick={() => { const fresh = initial(); setDraft(fresh); setFilters(fresh); setPage(1); setSelected(null); }}>
             Limpiar
           </Button>
         </div>
@@ -151,6 +149,7 @@ export function AuditLogPage() {
               <th scope="col" className="px-4 py-3">Acción y entidad</th>
               <th scope="col" className="px-4 py-3">Motivo</th>
               <th scope="col" className="px-4 py-3">Resultado</th>
+              <th scope="col" className="px-4 py-3"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className={entries.isFetching && !entries.isPending ? "opacity-60" : ""}>
@@ -169,12 +168,19 @@ export function AuditLogPage() {
                   <td className="px-4 py-3">
                     <p className="font-medium">{entry.action_label}</p>
                     <p className="text-xs text-slate-500">
-                      {entry.entity_label}{entry.reference && ` · ${entry.reference}`}
+                      {[entityAfterAction(entry.action_label, entry.entity_label), entry.reference].filter(Boolean).join(" · ")}
                     </p>
                   </td>
                   <td className="max-w-xs px-4 py-3 text-slate-700">{entry.reason || <span className="text-slate-500">—</span>}</td>
                   <td className="px-4 py-3">
                     <Badge tone={entry.result === "FAILURE" ? "danger" : "success"}>{entry.result_label}</Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {/* The whole row opens the detail too; the button says so and works with the keyboard. */}
+                    <Button size="sm" variant="secondary"
+                      onClick={(e) => { e.stopPropagation(); setSelected(entry.id); }}>
+                      Ver detalle
+                    </Button>
                   </td>
                 </tr>
               ))
@@ -185,14 +191,16 @@ export function AuditLogPage() {
 
       {entries.data && entries.data.count > 0 && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
-          <span>{entries.data.count} registros. Seleccione uno para ver el detalle.</span>
-          <div className="flex items-center gap-2">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
-            <span>Página {entries.data.page} de {entries.data.total_pages}</span>
-            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= entries.data.total_pages} onClick={() => setPage(page + 1)}>
-              Siguiente
-            </Button>
-          </div>
+          <span>{entries.data.count} registros</span>
+          {entries.data.total_pages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+              <span>Página {entries.data.page} de {entries.data.total_pages}</span>
+              <Button shortcut="next-page" variant="secondary" disabled={page >= entries.data.total_pages} onClick={() => setPage(page + 1)}>
+                Siguiente
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -215,18 +223,20 @@ function ActorCell({ entry }: { entry: AuditEntry }) {
 
 function EntryDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const detail = useAuditDetail(id);
-  if (detail.isPending) return <Panel onClose={onClose}>Cargando el detalle…</Panel>;
-  if (detail.isError || !detail.data) return <Panel onClose={onClose}>No fue posible cargar el detalle.</Panel>;
+  if (detail.isPending) return <Panel title="Detalle de la actividad" onClose={onClose}>Cargando el detalle…</Panel>;
+  if (detail.isError || !detail.data) {
+    return <Panel title="Detalle de la actividad" onClose={onClose}>No fue posible cargar el detalle.</Panel>;
+  }
   const { entry, source_ip, actor_label, old_values, new_values } = detail.data;
   const link = entry.entity_id && entry.entity_id !== "-" ? entityLink(entry, new_values ?? old_values) : null;
   const keys = Array.from(new Set([...Object.keys(old_values ?? {}), ...Object.keys(new_values ?? {})]));
 
   return (
-    <Panel onClose={onClose}>
-      <h2 className="section-title">
-        {entry.action_label} · {entry.entity_label}{entry.reference && ` ${entry.reference}`}
-      </h2>
-      <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+    <Panel
+      title={[entry.action_label, entityAfterAction(entry.action_label, entry.entity_label), entry.reference].filter(Boolean).join(" · ")}
+      onClose={onClose}
+    >
+      <dl className=" grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Fecha y hora">{dateTime.format(new Date(entry.occurred_at))} (Bogotá)</Field>
         <Field label="Actor">{entry.user_id ? `${entry.actor_name} · ${entry.actor_type_label}` : entry.actor_name}</Field>
         <Field label="Etiqueta registrada">{actor_label || "—"}</Field>
@@ -263,7 +273,7 @@ function EntryDetail({ id, onClose }: { id: string; onClose: () => void }) {
       )}
       {link && (
         <p className="mt-4 text-sm">
-          <Link to={link} className="text-accent-700 hover:underline">Abrir el registro relacionado →</Link>
+          <Link to={link} className="text-accent-700 hover:underline">Abrir el registro relacionado</Link>
         </p>
       )}
     </Panel>
@@ -276,14 +286,12 @@ function format(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-function Panel({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+/** The detail of an entry, in a dialog: the table behind keeps its scroll and the row stays marked. */
+function Panel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <section className="mb-4 card p-5 shadow-md">
-      <div className="float-right">
-        <Button icon="close" variant="secondary" onClick={onClose}>Cerrar</Button>
-      </div>
+    <Modal open title={title} size="xl" onClose={onClose}>
       {children}
-    </section>
+    </Modal>
   );
 }
 
@@ -299,7 +307,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function Row({ error = false, children }: { error?: boolean; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={5} className={`px-4 py-10 text-center ${error ? "text-danger-700" : "text-slate-500"}`}>{children}</td>
+      <td colSpan={6} className={`px-4 py-10 text-center ${error ? "text-danger-700" : "text-slate-500"}`}>{children}</td>
     </tr>
   );
 }

@@ -11,7 +11,15 @@ import { Button } from "@/shared/ui/Button";
 import { TextField } from "@/shared/ui/TextField";
 
 import { authApi, type Enrollment } from "./api";
+import { SUPPORT_EMAIL } from "@/shared/support";
+
 import { CodeInput } from "./CodeInput";
+
+// The workshop photo is not in the repository until the company authorizes it (the repository is
+// public): when the file is missing the panel shows only the company name.
+const workshopPhoto = Object.values(
+  import.meta.glob<string>("../../assets/login-workshop.jpg", { eager: true, import: "default" }),
+)[0];
 import { Alert } from "@/shared/ui/Feedback";
 
 type Step =
@@ -58,21 +66,17 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-[38%] flex-col justify-between bg-linear-to-br from-brand-800 to-brand-900 p-10 text-white lg:flex">
-        <div>
-          <p className="text-xl font-bold text-white">Industrias Escolares</p>
-          <p className="text-xs tracking-wide text-brand-100 uppercase">Sistema de gestión</p>
+      <aside className="sticky top-0 hidden h-screen w-[38%] flex-col bg-brand-800 text-white lg:flex">
+        {/* Decorative (empty alt). The name goes below, on a plain color: text over a photo has no safe contrast. */}
+        {workshopPhoto ? (
+          <img src={workshopPhoto} alt="" className="min-h-0 w-full flex-1 object-cover object-[62%_50%]" />
+        ) : (
+          <div className="flex-1" />
+        )}
+        <div className="px-10 py-6">
+          <p className="text-lg font-bold text-white">Industrias Escolares</p>
+          <p className="text-sm text-brand-100">Sistema de gestión</p>
         </div>
-        <div>
-          <p className="text-4xl leading-tight font-semibold">Cada pedido, en buenas manos.</p>
-          <p className="mt-4 text-brand-100">
-            De la cotización al despacho, con información clara y decisiones trazables.
-          </p>
-        </div>
-        <ol className="space-y-1 text-sm text-brand-100">
-          <li>01 · Correo y contraseña</li>
-          <li>02 · Código de su autenticador</li>
-        </ol>
       </aside>
 
       <main className="flex flex-1 items-center justify-center p-6">
@@ -120,14 +124,19 @@ export function LoginPage() {
             />
           )}
 
-          <p className="mt-6 text-center text-sm">
-            <Link to="/cotizar" className="text-accent-700 hover:underline">
-              ¿Necesita una cotización? Solicítela aquí, sin crear una cuenta
-            </Link>
-          </p>
-          <p className="mt-4 text-center text-xs text-slate-500">
-            Equipo compartido: cierre sesión al terminar. ¿Necesita ayuda? Contacte al administrador
-            del sistema.
+          {step.kind === "credentials" && (
+            <p className="mt-6 text-center text-sm">
+              <Link to="/cotizar" className="text-accent-700 hover:underline">
+                ¿Necesita una cotización? Solicítela aquí, sin crear una cuenta
+              </Link>
+            </p>
+          )}
+          <p className="mt-4 text-center text-xs text-slate-600">
+            {step.kind === "credentials" ? "¿Problemas para entrar?" : "¿Problemas con su autenticador?"} Contacte al
+            administrador del sistema:{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent-700 underline">
+              {SUPPORT_EMAIL}
+            </a>
           </p>
         </div>
       </main>
@@ -163,9 +172,7 @@ function CredentialsStep({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      <StepHeader label="Acceso · Paso 1 de 2" title="Bienvenido de nuevo">
-        Ingrese sus credenciales para continuar con la verificación.
-      </StepHeader>
+      <StepHeader label="Paso 1 de 2" title="Iniciar sesión" />
       <TextField
         label="Correo electrónico"
         type="email"
@@ -181,13 +188,9 @@ function CredentialsStep({
         error={errors.password?.message}
         {...register("password")}
       />
-      <Button iconEnd="arrow-right" type="submit" disabled={isSubmitting} className="w-full">
+      <Button type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? "Verificando…" : "Continuar"}
       </Button>
-      <p className="rounded-md bg-slate-100 p-3 text-xs text-slate-600">
-        Una sola sesión por usuario: un nuevo inicio cierra la sesión anterior. Cierre tras 15
-        minutos de inactividad y bloqueo temporal después de 3 intentos fallidos.
-      </p>
     </form>
   );
 }
@@ -208,16 +211,15 @@ function VerifyStep({
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (code.length !== 6) {
+  const verify = async (value: string) => {
+    if (value.length !== 6) {
       onError("El código debe contener 6 dígitos.");
       return;
     }
     setSubmitting(true);
     onError(null);
     try {
-      onSuccess(await authApi.verifyCode(preAuthToken, code));
+      onSuccess(await authApi.verifyCode(preAuthToken, value));
     } catch (error) {
       setCode("");
       if (error instanceof ApiError && ["ACCOUNT_LOCKED", "PRE_AUTH_EXPIRED"].includes(error.code ?? "")) {
@@ -230,21 +232,29 @@ function VerifyStep({
     }
   };
 
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void verify(code);
+  };
+
   return (
     <form onSubmit={submit} className="space-y-4">
-      <StepHeader label="Acceso · Paso 2 de 2" title="Verifica que eres tú">
-        Abre tu aplicación autenticadora e ingresa el código de seis dígitos de Industrias
-        Escolares.
-      </StepHeader>
-      <CodeInput value={code} onChange={setCode} />
-      <div className="flex gap-2">
-        <Button icon="log-in" type="submit" disabled={submitting} className="flex-1">
-          {submitting ? "Verificando…" : "Verificar y entrar"}
-        </Button>
-        <Button icon="arrow-left" variant="secondary" onClick={() => onRestart(null)}>
-          Volver al acceso
-        </Button>
-      </div>
+      {/* Back is a quiet link: it must not compete with the main button nor be hit by mistake. */}
+      <button type="button" onClick={() => onRestart(null)} className="text-sm text-accent-700 hover:underline">
+        ← Volver al acceso
+      </button>
+      <StepHeader label="Paso 2 de 2" title="Código de verificación" />
+      <CodeInput
+        value={code}
+        onChange={(value) => {
+          setCode(value);
+          // The sixth digit sends it: no need to reach for the button.
+          if (value.length === 6 && !submitting) void verify(value);
+        }}
+      />
+      <Button type="submit" disabled={submitting} className="w-full">
+        {submitting ? "Verificando…" : "Verificar y entrar"}
+      </Button>
     </form>
   );
 }
@@ -308,14 +318,12 @@ function EnrollStep({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <StepHeader label="Primer acceso · Configurar autenticador" title="Vincula tu autenticador">
-        Solo necesitas realizar esta configuración en tu primer ingreso.
-      </StepHeader>
+      <StepHeader label="Paso 2 de 2 · Solo en el primer ingreso" title="Vincule su autenticador" />
 
       <ol className="space-y-1 text-sm text-slate-700">
-        <li>1. Abre tu aplicación autenticadora y elige «Agregar cuenta».</li>
-        <li>2. Escanea el código QR o escribe la clave.</li>
-        <li>3. Ingresa los seis dígitos que muestra la aplicación.</li>
+        <li>1. Abra su aplicación autenticadora y elija «Agregar cuenta».</li>
+        <li>2. Escanee el código QR o escriba la clave.</li>
+        <li>3. Ingrese los seis dígitos que muestra la aplicación.</li>
       </ol>
 
       <div className="flex flex-col items-center gap-3 card p-4 sm:flex-row">
@@ -343,19 +351,19 @@ function EnrollStep({
           <Notice tone="error">
             El tiempo de vinculación ha expirado. Por favor, genere un nuevo código
           </Notice>
-          <Button icon="refresh" onClick={renew} className="w-full">
+          <Button onClick={renew} className="w-full">
             Generar un nuevo código
           </Button>
         </>
       ) : (
         <>
           <CodeInput value={code} onChange={setCode} />
-          <Button icon="shield-check" type="submit" disabled={submitting} className="w-full">
+          <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? "Vinculando…" : "Vincular autenticador"}
           </Button>
         </>
       )}
-      <Button icon="arrow-left" variant="secondary" onClick={() => onRestart(null)} className="w-full">
+      <Button variant="secondary" onClick={() => onRestart(null)} className="w-full">
         Volver al acceso
       </Button>
     </form>
@@ -376,12 +384,12 @@ function useSecondsUntil(isoDate: string): number {
   return seconds;
 }
 
-function StepHeader({ label, title, children }: { label: string; title: string; children: ReactNode }) {
+function StepHeader({ label, title, children }: { label: string; title: string; children?: ReactNode }) {
   return (
     <header className="mb-2">
       <p className="text-xs font-medium tracking-wide text-accent-700 uppercase">{label}</p>
       <h1 className="mt-1 text-2xl font-semibold text-slate-900">{title}</h1>
-      <p className="mt-1 text-sm text-slate-600">{children}</p>
+      {children && <p className="mt-1 text-sm text-slate-600">{children}</p>}
     </header>
   );
 }

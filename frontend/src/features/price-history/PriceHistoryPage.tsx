@@ -1,15 +1,18 @@
+import { BackButton } from "@/shared/ui/BackButton";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { ProductPicker } from "@/features/products/ProductPicker";
 import { ApiError } from "@/shared/api/http";
-import { formatCOP, formatDateOnly } from "@/shared/format";
+import { formatCOP, formatDateShort } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
+import { buttonClass } from "@/shared/ui/buttonStyles";
 
 import {
   IMPORT_STATUS_LABELS,
   IMPORT_STATUS_TONES,
   SAMPLE_STATUS_LABELS,
+  useImport,
   useImports,
   useReviewSample,
   useSamples,
@@ -37,23 +40,17 @@ const message = (err: unknown, fallback: string) => (err instanceof ApiError ? e
  */
 export function PriceHistoryPage() {
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string | null>(null);
   const imports = useImports(page);
   const batches = imports.data?.results ?? [];
-  const current = batches.find((b) => b.id === selected) ?? null;
 
   return (
     <div className="mx-auto max-w-7xl">
       <div className="page-header block">
-        <p className="page-eyebrow"><Link to="/">Inicio</Link> / Historial de precios</p>
         <h1 className="page-title">Historial de precios de WhatsApp</h1>
-        <p className="page-description">
-          Suba un chat exportado de WhatsApp para aprovechar los precios que ya se dieron. Solo se usan para estimar
-          el rango de precios de productos que todavía no tienen cotizaciones aprobadas; no cambian el catálogo.
-        </p>
+        <p className="page-description">Los precios confirmados ayudan a estimar productos sin cotizaciones aprobadas. No cambian el catálogo.</p>
       </div>
 
-      <UploadForm onUploaded={(batch) => setSelected(batch.id)} />
+      <UploadForm onUploaded={() => undefined} />
 
       <h2 className="mt-8 mb-2 section-title">Importaciones</h2>
       <div className="table-wrap">
@@ -76,14 +73,17 @@ export function PriceHistoryPage() {
               <Row cols={5}>Todavía no se ha importado ningún chat.</Row>
             ) : (
               batches.map((batch) => (
-                <tr key={batch.id} className={`border-t border-slate-100 align-top ${batch.id === selected ? "bg-slate-50" : ""}`}>
+                <tr key={batch.id} className={`border-t border-slate-100 align-top`}>
                   <td className="px-4 py-3 whitespace-nowrap">
                     {dateTime.format(new Date(batch.uploaded_at))}
                     <p className="text-xs text-slate-500">{batch.uploaded_by_name}</p>
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-mono text-xs">{batch.file_name}</p>
-                    <p className="text-xs text-slate-500">{batch.fragments} fragmentos con precio</p>
+                    {/* A fragment is a price message with its context; one may hold several prices (samples). */}
+                    <p className="text-xs text-slate-500">
+                      {batch.fragments} {batch.fragments === 1 ? "fragmento analizado" : "fragmentos analizados"}
+                    </p>
                   </td>
                   <td className="px-4 py-3">
                     <Badge tone={IMPORT_STATUS_TONES[batch.status]}>
@@ -92,13 +92,33 @@ export function PriceHistoryPage() {
                     {batch.failure_detail && <p className="mt-1 text-xs text-danger-700">{batch.failure_detail}</p>}
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600">
-                    {batch.pending} pendientes · {batch.confirmed} confirmadas · {batch.discarded} descartadas
+                    {batch.status === "FAILED" || batch.pending + batch.confirmed + batch.discarded === 0 ? (
+                      "—"
+                    ) : (
+                      <>
+                        {/* What still needs work stands out; zeros fade. */}
+                        <span className={batch.pending > 0 ? "font-semibold text-warning-800" : "text-slate-500"}>
+                          {batch.pending} {batch.pending === 1 ? "pendiente" : "pendientes"}
+                        </span>
+                        {" · "}
+                        <span className={batch.confirmed > 0 ? "" : "text-slate-500"}>
+                          {batch.confirmed} {batch.confirmed === 1 ? "confirmada" : "confirmadas"}
+                        </span>
+                        {" · "}
+                        <span className={batch.discarded > 0 ? "" : "text-slate-500"}>
+                          {batch.discarded} {batch.discarded === 1 ? "descartada" : "descartadas"}
+                        </span>
+                      </>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Button icon="eye" variant="secondary" disabled={batch.pending + batch.confirmed + batch.discarded === 0}
-                      onClick={() => setSelected(batch.id)}>
-                      Revisar
-                    </Button>
+                    {/* A failed import has nothing to review: it is uploaded again. */}
+                    {batch.status !== "FAILED" && batch.pending + batch.confirmed + batch.discarded > 0 && (
+                      // The review is a page of its own (Historial de precios / archivo), like quotations.
+                      <Link to={`/historial-precios/${batch.id}`} className={buttonClass()}>
+                        {batch.pending > 0 ? "Revisar" : "Ver"}
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))
@@ -108,15 +128,15 @@ export function PriceHistoryPage() {
       </div>
       {imports.data && imports.data.total_pages > 1 && (
         <div className="mt-3 flex items-center justify-end gap-2 text-sm text-slate-600">
-          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {imports.data.page} de {imports.data.total_pages}</span>
-          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= imports.data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button shortcut="next-page" variant="secondary" disabled={page >= imports.data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>
       )}
 
-      {current && <Review batch={current} />}
+
     </div>
   );
 }
@@ -138,7 +158,7 @@ function UploadForm({ onUploaded }: { onUploaded: (batch: PriceImport) => void }
         tone: "ok",
         text:
           batch.fragments > 0
-            ? `Se leyó el chat: ${batch.fragments} fragmentos con precio. La IA los está procesando…`
+            ? `Se leyó el chat: ${batch.fragments} ${batch.fragments === 1 ? "fragmento" : "fragmentos"} con precio. La IA ${batch.fragments === 1 ? "lo" : "los"} está procesando…`
             : "Se leyó el chat, pero no se encontraron mensajes con precios.",
       });
       setFile(null);
@@ -154,11 +174,28 @@ function UploadForm({ onUploaded }: { onUploaded: (batch: PriceImport) => void }
   return (
     <form onSubmit={submit} className="card p-4 text-sm">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="field-label">
-          Chat exportado (.txt, .md o .zip, máximo 5 MB)
-          <input type="file" accept=".txt,.md,.zip" className="mt-1 block text-sm"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
+        <div className="min-w-72 flex-1">
+          <span id="chat-file-label" className="mb-2 block text-sm font-medium text-slate-700">
+            Chat exportado (.txt, .md o .zip, máximo 5 MB)
+          </span>
+          {/* Our own file picker: drop the file here or click to choose it. The real input stays
+              (visually hidden) for the keyboard and screen readers. */}
+          <label
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const dropped = e.dataTransfer.files?.[0];
+              if (dropped) setFile(dropped);
+            }}
+            className="flex cursor-pointer items-center gap-3 rounded-(--radius-control) border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 transition-colors hover:border-accent-600 focus-within:border-accent-600 focus-within:ring-2 focus-within:ring-accent-600"
+          >
+            <input type="file" accept=".txt,.md,.zip" className="sr-only" aria-labelledby="chat-file-label"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <span className={file ? "font-medium text-slate-900" : "text-slate-600"}>
+              {file ? file.name : "Arrastre el archivo aquí o haga clic para elegirlo"}
+            </span>
+          </label>
+        </div>
         {askOrder && (
           <label className="field-label">
             Las fechas del chat están como
@@ -186,6 +223,28 @@ function UploadForm({ onUploaded }: { onUploaded: (batch: PriceImport) => void }
   );
 }
 
+/** One import's samples to review, on its own page with the width a work table needs. */
+export function PriceImportPage() {
+  const { importId = "" } = useParams();
+  const batch = useImport(importId);
+  return (
+    <div className="mx-auto max-w-7xl">
+      <BackButton to="/historial-precios" label="Volver al historial de precios" />
+      <div className="page-header block">
+        <p className="page-eyebrow"><Link to="/historial-precios">Historial de precios</Link> / {batch.data?.file_name ?? "…"}</p>
+        <h1 className="page-title">Revisión de {batch.data?.file_name ?? "la importación"}</h1>
+      </div>
+      {batch.isPending ? (
+        <Loading>Cargando la importación…</Loading>
+      ) : batch.isError || !batch.data ? (
+        <Alert tone="danger">No fue posible cargar la importación.</Alert>
+      ) : (
+        <Review batch={batch.data} />
+      )}
+    </div>
+  );
+}
+
 function Review({ batch }: { batch: PriceImport }) {
   const [status, setStatus] = useState<SampleStatus | "">("PENDING_REVIEW");
   const [page, setPage] = useState(1);
@@ -193,11 +252,10 @@ function Review({ batch }: { batch: PriceImport }) {
   const rows = samples.data?.results ?? [];
 
   return (
-    <section className="mt-8">
+    <section>
       <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="section-title">Revisión de {batch.file_name}</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-600">
             Asocie cada precio a un producto del catálogo, corrija cantidad o precio si hace falta (IVA incluido) y
             confírmelo, o descártelo.
           </p>
@@ -237,9 +295,9 @@ function Review({ batch }: { batch: PriceImport }) {
       </div>
       {samples.data && samples.data.total_pages > 1 && (
         <div className="mt-3 flex items-center justify-end gap-2 text-sm text-slate-600">
-          <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+          <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {samples.data.page} de {samples.data.total_pages}</span>
-          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= samples.data.total_pages} onClick={() => setPage(page + 1)}>
+          <Button shortcut="next-page" variant="secondary" disabled={page >= samples.data.total_pages} onClick={() => setPage(page + 1)}>
             Siguiente
           </Button>
         </div>
@@ -273,7 +331,7 @@ function SampleRow({ sample }: { sample: PriceSample }) {
 
   return (
     <tr className="table-row align-top">
-      <td className="px-4 py-3 whitespace-nowrap">{formatDateOnly(sample.observed_on)}</td>
+      <td className="px-4 py-3 whitespace-nowrap">{formatDateShort(sample.observed_on)}</td>
       <td className="max-w-xs px-4 py-3 text-slate-700">{sample.extracted_product_text}</td>
       <td className="w-72 px-4 py-3">
         {product ? (
@@ -301,10 +359,13 @@ function SampleRow({ sample }: { sample: PriceSample }) {
           sample.quantity
         )}
       </td>
+      {/* Thousands separators while typing ("415.000"): 650000 and 65000 are told apart at a glance. */}
       <td className="w-40 px-4 py-3">
         {pending ? (
-          <input type="number" min="1" aria-label={`Precio unitario de ${sample.extracted_product_text}`}
-            className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} />
+          <input inputMode="numeric" aria-label={`Precio unitario de ${sample.extracted_product_text}`}
+            className={`${inputClass} text-right tabular-nums`}
+            value={price ? Number(price).toLocaleString("es-CO") : ""}
+            onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} />
         ) : (
           formatCOP(sample.unit_price)
         )}
@@ -312,8 +373,8 @@ function SampleRow({ sample }: { sample: PriceSample }) {
       <td className="px-4 py-3">
         {pending ? (
           <div className="flex justify-end gap-2">
-            <Button icon="x-circle" variant="secondary" disabled={review.isPending} onClick={() => act("discard")}>Descartar</Button>
-            <Button icon="check" disabled={review.isPending || !product} title={product ? undefined : "Elija primero el producto"}
+            <Button variant="secondary" disabled={review.isPending} onClick={() => act("discard")}>Descartar</Button>
+            <Button disabled={review.isPending || !product} title={product ? undefined : "Elija primero el producto"}
               onClick={() => act("confirm")}>
               Confirmar
             </Button>

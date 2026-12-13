@@ -1,17 +1,13 @@
 import { useState } from "react";
 
 import { CustomerFormModal } from "@/features/customers/CustomerFormModal";
-import type { Customer } from "@/features/customers/api";
-import { api, ApiError } from "@/shared/api/http";
+import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { Button } from "@/shared/ui/Button";
-
-const inputClass =
-  "field";
 
 export type ChosenCustomer = { id: string; tax_id: string; name: string };
 
 /**
- * Finds a registered customer by NIT / document (any common format) or registers a new one.
+ * Finds a registered customer while typing (NIT, document or name) or registers a new one.
  * Only active customers can be chosen for a work order.
  */
 export function CustomerLookup({
@@ -21,20 +17,7 @@ export function CustomerLookup({
   chosen: ChosenCustomer | null;
   onChoose: (customer: ChosenCustomer | null) => void;
 }) {
-  const [taxId, setTaxId] = useState("");
-  const [found, setFound] = useState<Customer | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
-
-  const search = async () => {
-    setMessage(null);
-    setFound(null);
-    try {
-      setFound(await api.get<Customer>(`/customers/by-tax-id/${encodeURIComponent(taxId.trim())}/`));
-    } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : "No fue posible buscar el cliente.");
-    }
-  };
 
   if (chosen) {
     return (
@@ -43,7 +26,7 @@ export function CustomerLookup({
           <p className="font-medium">{chosen.name}</p>
           <p className="text-xs text-slate-500">{chosen.tax_id}</p>
         </div>
-        <Button icon="refresh" variant="link" onClick={() => onChoose(null)}>
+        <Button variant="link" onClick={() => onChoose(null)}>
           Cambiar cliente
         </Button>
       </div>
@@ -52,53 +35,13 @@ export function CustomerLookup({
 
   return (
     <div className="space-y-2 text-sm">
-      <div className="flex gap-2">
-        <input
-          aria-label="NIT o documento del cliente"
-          placeholder="NIT o documento del cliente"
-          className={inputClass}
-          value={taxId}
-          onChange={(e) => setTaxId(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && taxId.trim()) {
-              e.preventDefault();
-              void search();
-            }
-          }}
-        />
-        <Button icon="search" variant="secondary" disabled={!taxId.trim()} onClick={search}>
-          Buscar
-        </Button>
-      </div>
-      {found && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 p-3">
-          <div>
-            <p className="font-medium">{found.name}</p>
-            <p className="text-xs text-slate-500">
-              {found.tax_id}
-              {!found.is_active && " · Inactivo: reactívelo en Clientes para usarlo"}
-            </p>
-          </div>
-          <Button
-            icon="check"
-            disabled={!found.is_active}
-            onClick={() => onChoose({ id: found.id, tax_id: found.tax_id, name: found.name })}
-          >
-            Elegir
-          </Button>
-        </div>
-      )}
-      {message && (
-        <p role="alert" className="text-danger-700">
-          {message}
-        </p>
-      )}
+      <CustomerPicker onPick={(c) => onChoose({ id: c.id, tax_id: c.tax_id, name: c.name })} />
       <p className="text-xs text-slate-500">
         ¿No está registrado?{" "}
         <button type="button" className="text-accent-700 hover:underline" onClick={() => setRegistering(true)}>
           Registrar cliente
         </button>{" "}
-        y luego búsquelo por su NIT o documento.
+        y luego búsquelo aquí.
       </p>
       <CustomerFormModal open={registering} customer={null} onClose={() => setRegistering(false)} />
     </div>

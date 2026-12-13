@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { formatCOP, formatDateOnly } from "@/shared/format";
@@ -43,18 +42,16 @@ export function WeeklyReportPage() {
     <div className="mx-auto max-w-5xl">
       <div className="page-header">
         <div>
-          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Informe semanal</p>
           <h1 className="page-title">Informe semanal</h1>
           {data && (
             <p className="page-description">
-              Semana del {formatDateOnly(data.first_day)} al {formatDateOnly(data.last_day)}. Se envía por correo a los
-              administradores cada lunes a las 7:00 a. m.
+              Semana del {formatDateOnly(data.first_day)} al {formatDateOnly(data.last_day)}
             </p>
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" icon="chevron-left" shortcut="prev-page" onClick={() => setWeek(monday(week, -1))}>Semana anterior</Button>
-          <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={week >= thisWeek} onClick={() => setWeek(monday(week, 1))}>Semana siguiente</Button>
+          <Button variant="secondary" shortcut="prev-page" onClick={() => setWeek(monday(week, -1))}>Semana anterior</Button>
+          <Button shortcut="next-page" variant="secondary" disabled={week >= thisWeek} onClick={() => setWeek(monday(week, 1))}>Semana siguiente</Button>
           <Button icon="download" loading={downloading} onClick={download}>Descargar PDF</Button>
         </div>
       </div>
@@ -123,7 +120,7 @@ function Section({ title, wide = false, children }: { title: string; wide?: bool
 
 function Metric({ label, value, urgent = false }: { label: string; value: ReactNode; urgent?: boolean }) {
   return (
-    <div className="flex justify-between border-t border-slate-100 py-1.5 text-sm first:border-t-0">
+    <div className="flex justify-between border-t border-slate-100 py-2 text-sm first:border-t-0">
       <span className="text-slate-600">{label}</span>
       <span className={`font-medium ${urgent ? "text-danger-700" : ""}`}>{value}</span>
     </div>

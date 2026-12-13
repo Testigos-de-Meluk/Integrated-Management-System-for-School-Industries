@@ -103,7 +103,7 @@ test("a quotation can be requested using only the keyboard", async ({ page }) =>
   await expect(page.getByRole("listitem").filter({ hasText: "E2E-" })).toHaveCount(1);
   await typeIn(page, card.getByLabel("Cantidad"), "40");
   await press(page, card.getByRole("button", { name: "Agregar" }));
-  await press(page, page.getByRole("button", { name: "Revisar resumen" }));
+  await press(page, page.getByRole("button", { name: "Generar cotización" }));
   await expect(page.getByRole("heading", { name: "Tu cotización preliminar está lista" })).toBeVisible();
 });
 

@@ -1,5 +1,8 @@
+import { BackButton } from "@/shared/ui/BackButton";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
+
+import { hasPermission, useSession } from "@/shared/auth/session";
 
 import { ProductPicker } from "@/features/products/ProductPicker";
 import { ApiError } from "@/shared/api/http";
@@ -22,7 +25,6 @@ import {
 import { CustomerLookup, type ChosenCustomer } from "./CustomerLookup";
 import { todayIso } from "./format";
 import { Alert, Badge, Loading } from "@/shared/ui/Feedback";
-import { Icon } from "@/shared/ui/Icon";
 
 const inputClass =
   "field";
@@ -55,8 +57,7 @@ export function WorkOrderDetailPage() {
         <p className="text-danger-700">
           {error instanceof ApiError ? error.message : "No fue posible cargar la orden de trabajo."}
         </p>
-        <Link to="/ordenes-trabajo" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
-          <Icon name="arrow-left" />
+        <Link to="/ordenes-trabajo" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-accent-700 hover:underline">
           Volver a órdenes de trabajo
         </Link>
       </div>
@@ -84,12 +85,14 @@ function Detail({
   notice: string | null;
   onSaved: (message: string) => void;
 }) {
+  const { user } = useSession();
   const [cancelling, setCancelling] = useState(false);
   const [reconciling, setReconciling] = useState(false);
   const cancel = useCancelWorkOrder(order.id);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      <BackButton to="/ordenes-trabajo" label="Volver a órdenes de trabajo" />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="page-eyebrow">
@@ -104,13 +107,20 @@ function Detail({
           <p className="page-description">
             Generada el {dateTime.format(new Date(order.created_at))}
             {order.created_by_name && ` por ${order.created_by_name}`} desde la cotización{" "}
-            <span className="font-mono">{order.quotation_number}</span>.
+            {hasPermission(user, "QUOTATION_MANAGE") ? (
+              <Link to={`/cotizaciones/${order.quotation_id}`} className="font-mono text-accent-700 hover:underline">
+                {order.quotation_number}
+              </Link>
+            ) : (
+              <span className="font-mono">{order.quotation_number}</span>
+            )}
+            .
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {order.can_reconcile && <Button icon="check-circle" onClick={() => setReconciling(true)}>Marcar como Conciliada</Button>}
+          {order.can_reconcile && <Button onClick={() => setReconciling(true)}>Marcar como Conciliada</Button>}
           {order.can_cancel && (
-            <Button icon="ban" variant="danger" onClick={() => setCancelling(true)}>Anular</Button>
+            <Button variant="danger" onClick={() => setCancelling(true)}>Anular</Button>
           )}
         </div>
       </div>
@@ -128,7 +138,11 @@ function Detail({
       )}
       {order.status === "CANCELLED" && (
         <Notice tone="muted">
-          Anulada. Motivo: {order.cancellation_reason}. La cotización puede generar una nueva orden de trabajo.
+          Anulada. Motivo: {order.cancellation_reason}. La cotización puede generar una nueva orden de trabajo.{" "}
+          {/* Straight to the dialog, without looking for the quotation again. */}
+          <Link to="/ordenes-trabajo" state={{ generate: true }} className="font-medium text-accent-700 hover:underline">
+            Generar nueva O.T.
+          </Link>
         </Notice>
       )}
 
@@ -169,11 +183,11 @@ function Detail({
 function ReadOnly({ order }: { order: WorkOrderDetail }) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <section className="card p-5 lg:col-span-2">
+      <section className="card p-6 lg:col-span-2">
         <h2 className="mb-3 section-title">Productos</h2>
         <ItemsTable items={order.items} />
       </section>
-      <section className="space-y-3 card p-5 text-sm">
+      <section className="space-y-3 card p-6 text-sm">
         <Field label="Cliente">
           <Link to={`/clientes/${encodeURIComponent(order.customer_tax_id)}`} className="font-medium text-accent-700 hover:underline">
             {order.customer_name}
@@ -261,7 +275,7 @@ function Editor({ order, onSaved }: { order: WorkOrderDetail; onSaved: (message:
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <section className="card p-5 lg:col-span-2">
+      <section className="card p-6 lg:col-span-2">
         <h2 className="mb-3 section-title">Productos</h2>
         <table className="w-full text-left text-sm">
           <thead className="text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
@@ -283,7 +297,7 @@ function Editor({ order, onSaved }: { order: WorkOrderDetail; onSaved: (message:
                     onChange={(e) => setQuantity(line.product_id, e.target.value)} />
                 </td>
                 <td className="py-2 pl-2 text-right">
-                  <Button icon="close" variant="link" disabled={lines.length === 1} onClick={() => remove(line.product_id)}>
+                  <Button variant="link" disabled={lines.length === 1} onClick={() => remove(line.product_id)}>
                     Quitar
                   </Button>
                 </td>
@@ -295,7 +309,7 @@ function Editor({ order, onSaved }: { order: WorkOrderDetail; onSaved: (message:
         <ProductPicker onPick={add} />
       </section>
 
-      <section className="space-y-4 card p-5 text-sm">
+      <section className="space-y-4 card p-6 text-sm">
         <div>
           <p className="mb-1 font-medium text-slate-700">Cliente</p>
           <CustomerLookup chosen={customer} onChoose={setCustomer} />
@@ -307,7 +321,7 @@ function Editor({ order, onSaved }: { order: WorkOrderDetail; onSaved: (message:
           <NonBusinessDayWarning date={agreed} />
         </label>
         {error && <Alert tone="danger">{error}</Alert>}
-        <Button icon="save" className="w-full" disabled={!canSave || update.isPending} onClick={save}>
+        <Button className="w-full" disabled={!canSave || update.isPending} onClick={save}>
           {update.isPending ? "Guardando…" : "Guardar cambios"}
         </Button>
       </section>
@@ -353,7 +367,7 @@ function ReconcileDialog({
         {error && <Alert tone="danger">{error}</Alert>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button icon="check-circle" disabled={!date || reconcile.isPending} onClick={confirm}>Marcar como Conciliada</Button>
+          <Button disabled={!date || reconcile.isPending} onClick={confirm}>Marcar como Conciliada</Button>
         </div>
       </div>
     </Modal>

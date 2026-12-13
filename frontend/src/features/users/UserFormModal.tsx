@@ -239,7 +239,7 @@ function FormFooter({
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" icon="save" loading={submitting}>
+        <Button type="submit" loading={submitting}>
           {submitting ? "Guardando…" : label}
         </Button>
       </div>

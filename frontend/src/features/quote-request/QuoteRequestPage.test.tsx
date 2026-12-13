@@ -108,7 +108,7 @@ describe("public quotation portal /cotizar (3 steps, no account)", () => {
     expect(await screen.findByText("$5.000.000 – $6.260.000")).toBeInTheDocument();
     expect(screen.getByText(/«Estimado con IA»/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Revisar resumen" }));
+    await user.click(screen.getByRole("button", { name: "Generar cotización" }));
     expect(await screen.findByText("Tu cotización preliminar está lista")).toBeInTheDocument();
     expect(requests[0]).toMatchObject({
       full_name: "Ana Prueba",
@@ -132,7 +132,7 @@ describe("public quotation portal /cotizar (3 steps, no account)", () => {
     expect(within(chairCard).getByRole("button", { name: "Actualizar" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Quitar" }));
     expect(screen.getByText("Aún no has agregado productos.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Revisar resumen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Generar cotización" })).toBeDisabled();
 
     await user.type(screen.getByLabelText("Buscar producto"), "mesa");
     await vi.waitFor(() => expect(screen.queryByText("Silla escolar")).not.toBeInTheDocument());
@@ -151,7 +151,7 @@ describe("public quotation portal /cotizar (3 steps, no account)", () => {
     );
     const { user } = renderPage(<QuoteRequestPage />);
     await fillContact(user);
-    const needs = await screen.findByLabelText("¿Prefieres contarnos qué necesitas? (opcional)");
+    const needs = await screen.findByLabelText("Describe lo que necesitas (opcional)");
     await user.type(needs, "sillas para 3 salones de 35 y un tablero");
     await user.click(screen.getByRole("button", { name: "Proponer productos" }));
     expect(await screen.findByText("Propuesta del asistente: revisa y confirma")).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe("public quotation portal /cotizar (3 steps, no account)", () => {
     server.use(http.post("/api/chatbot/proposal/", () => HttpResponse.json({ detail: "x", errors: {} }, { status: 429 })));
     const { user } = renderPage(<QuoteRequestPage />);
     await fillContact(user);
-    await user.type(await screen.findByLabelText(/Prefieres contarnos/), "sillas para primaria");
+    await user.type(await screen.findByLabelText(/Describe lo que necesitas/), "sillas para primaria");
     await user.click(screen.getByRole("button", { name: "Proponer productos" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Has usado el asistente muchas veces.");
   });
@@ -199,9 +199,9 @@ describe("public quotation portal /cotizar (3 steps, no account)", () => {
     const { user } = renderPage(<QuoteRequestPage />);
     await fillContact(user);
     await user.click(within((await screen.findByText("Silla escolar")).closest("li")!).getByRole("button", { name: "Agregar" }));
-    await user.click(screen.getByRole("button", { name: "Revisar resumen" }));
+    await user.click(screen.getByRole("button", { name: "Generar cotización" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Has enviado muchas solicitudes.");
-    await user.click(screen.getByRole("button", { name: "Revisar resumen" }));
+    await user.click(screen.getByRole("button", { name: "Generar cotización" }));
     expect(await screen.findByText("18 de diciembre de 2026 (sujeta a confirmación)")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Recibir por correo" }));
     expect(await screen.findByText("Enviamos la cotización a ana.prueba@example.com.")).toBeInTheDocument();

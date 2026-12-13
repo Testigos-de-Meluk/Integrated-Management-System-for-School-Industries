@@ -73,13 +73,16 @@ describe("UsersPage: accounts and permissions", () => {
     const { user } = renderPage(<UsersPage />);
     expect(await screen.findByText("Bloqueada")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Contraseña" }));
+    // Secondary actions live in the row menu (⋮).
+    await user.click(screen.getByRole("button", { name: "Más acciones de luis.operador@example.com" }));
+    await user.click(screen.getByRole("menuitem", { name: "Cambiar contraseña" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("se cerrarán las sesiones abiertas de esta cuenta");
     await user.click(within(dialog).getByRole("button", { name: "Cambiar contraseña" }));
     await expect.poll(() => sent.password).toMatchObject({ generate_password: true });
 
-    await user.click(await screen.findByRole("button", { name: "Desbloquear" }));
+    await user.click(await screen.findByRole("button", { name: "Más acciones de luis.operador@example.com" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Desbloquear" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Desbloquear" }));
     await expect.poll(() => sent.unlocked).toBe(true);
   });
@@ -87,10 +90,18 @@ describe("UsersPage: accounts and permissions", () => {
   it("nobody can deactivate their own account", async () => {
     signIn("ADMIN", { id: "u2" });
     usersApi();
-    renderPage(<UsersPage />);
-    const deactivate = await screen.findByRole("button", { name: "Desactivar" });
-    expect(deactivate).toBeDisabled();
-    expect(deactivate).toHaveAttribute("title", "No puede desactivar su propia cuenta");
+    const { user } = renderPage(<UsersPage />);
+    const menus = await screen.findAllByRole("button", { name: /^Más acciones de / });
+    for (const menu of menus) {
+      await user.click(menu);
+      const deactivate = screen.queryByRole("menuitem", { name: /Desactivar/ });
+      if (deactivate?.hasAttribute("disabled")) {
+        expect(deactivate).toHaveTextContent("No puede desactivar su propia cuenta");
+        return;
+      }
+      await user.keyboard("{Escape}");
+    }
+    throw new Error("the own account offered Desactivar");
   });
 });
 
@@ -171,7 +182,8 @@ describe("ProductsPage: catalog", () => {
       }),
     );
     const { user } = renderPage(<ProductsPage />);
-    await user.click(await screen.findByRole("button", { name: "Desactivar" }));
+    await user.click(await screen.findByRole("button", { name: "Más acciones de SIL-001" }));
+    await user.click(screen.getByRole("menuitem", { name: "Desactivar…" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("seguirá visible en el historial");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Desactivar" }));
     await expect.poll(() => deactivated).toBe(true);

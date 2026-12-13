@@ -65,6 +65,7 @@ class CustomerListCreateView(APIView):
             name=data.get("name") or None,
             commercial_contact=data.get("commercial_contact") or None,
             status=data.get("status") or None,
+            customer_type=data.get("customer_type") or None,
         )
         page = customer_use_cases().list_customers(
             get_current_actor(request),

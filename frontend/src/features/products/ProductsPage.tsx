@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router";
 
 import { ApiError } from "@/shared/api/http";
 import { hasPermission, useSession } from "@/shared/auth/session";
 import { Button } from "@/shared/ui/Button";
+import { Menu } from "@/shared/ui/Menu";
 import { Modal } from "@/shared/ui/Modal";
 
 import {
@@ -75,7 +75,7 @@ export function ProductsPage() {
     setDraftFilters(onlyThis);
     setFilters(onlyThis);
     setPage(1);
-    showToast(`Producto ${product.code} ${verb}. La lista muestra solo ese producto; pulse «Limpiar» para ver todo el catálogo.`, "info");
+    showToast(`Producto ${product.code} ${verb}.`);
   };
 
   const openEdit = (product: Product) => {
@@ -87,11 +87,7 @@ export function ProductsPage() {
     <div className="mx-auto max-w-6xl">
       <div className="page-header">
         <div>
-          <p className="page-eyebrow"><Link to="/">Inicio</Link> / Catálogo</p>
           <h1 className="page-title">Catálogo de productos</h1>
-          <p className="page-description">
-            Repositorio de productos. Los precios se definen en cada cotización.
-          </p>
         </div>
         {canEdit && <Button shortcut="new" icon="plus" onClick={openCreate}>Nuevo producto</Button>}
       </div>
@@ -133,14 +129,25 @@ export function ProductsPage() {
         </select>
         </label>
         <div className="filter-actions">
-          <Button icon="search" type="submit">
+          <Button type="submit" variant="secondary">
             Buscar
           </Button>
-          <Button icon="undo" variant="secondary" onClick={clearFilters}>
+          <Button variant="ghost" onClick={clearFilters}>
             Limpiar
           </Button>
         </div>
       </form>
+
+      {hasActiveFilters && (
+        // The list itself says it is filtered (a saved product may be shown alone), instead of a
+        // toast explaining how to see the rest.
+        <p className="mb-2 text-sm text-slate-600">
+          Lista filtrada.{" "}
+          <button type="button" className="font-medium text-accent-700 hover:underline" onClick={clearFilters}>
+            Ver todo el catálogo
+          </button>
+        </p>
+      )}
 
       <div className="table-wrap">
         <table className="w-full min-w-[640px] text-left text-sm">
@@ -150,7 +157,7 @@ export function ProductsPage() {
               <th scope="col" className="px-4 py-3">Descripción</th>
               <th scope="col" className="px-4 py-3">Unidad</th>
               <th scope="col" className="px-4 py-3">Estado</th>
-              {canEdit && <th scope="col" className="px-4 py-3 text-right">Acciones</th>}
+              {canEdit && <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Acciones</span></th>}
             </tr>
           </thead>
           <tbody className={`transition-opacity duration-(--duration-base) ${isFetching && !isPending ? "opacity-60" : ""}`}>
@@ -176,13 +183,23 @@ export function ProductsPage() {
                     <StatusBadge status={product.status} />
                   </td>
                   {canEdit && (
-                    <td className="space-x-4 px-4 py-3 text-right whitespace-nowrap">
-                      <Button icon="pencil" variant="link" onClick={() => openEdit(product)}>
-                        Editar
-                      </Button>
-                      <Button variant="link" icon={product.status === "ACTIVE" ? "ban" : "check-circle"} onClick={() => setStatusTarget(product)}>
-                        {product.status === "ACTIVE" ? "Desactivar" : "Activar"}
-                      </Button>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {/* One visible action per row; changing the status is in the row menu. */}
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="sm" variant="secondary" onClick={() => openEdit(product)}>
+                          Editar
+                        </Button>
+                        <Menu
+                          label={`Más acciones de ${product.code}`}
+                          items={[
+                            {
+                              label: product.status === "ACTIVE" ? "Desactivar…" : "Activar…",
+                              danger: product.status === "ACTIVE",
+                              onSelect: () => setStatusTarget(product),
+                            },
+                          ]}
+                        />
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -198,21 +215,23 @@ export function ProductsPage() {
             Mostrando {(data.page - 1) * data.page_size + 1}–
             {Math.min(data.page * data.page_size, data.count)} de {data.count} productos
           </span>
-          <div className="flex items-center gap-2">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              Anterior
-            </Button>
-            <span>
-              Página {data.page} de {data.total_pages}
-            </span>
-            <Button iconEnd="chevron-right" shortcut="next-page"
-              variant="secondary"
-              disabled={page >= data.total_pages}
-              onClick={() => setPage(page + 1)}
-            >
-              Siguiente
-            </Button>
-          </div>
+          {data.total_pages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                Anterior
+              </Button>
+              <span>
+                Página {data.page} de {data.total_pages}
+              </span>
+              <Button shortcut="next-page"
+                variant="secondary"
+                disabled={page >= data.total_pages}
+                onClick={() => setPage(page + 1)}
+              >
+                Siguiente
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -295,7 +314,6 @@ function ChangeStatusModal({ product, onClose }: { product: Product | null; onCl
             </Button>
             <Button
               variant={activate ? "primary" : "danger"}
-              icon={activate ? "check-circle" : "ban"}
               loading={changeStatus.isPending}
               onClick={confirm}
             >

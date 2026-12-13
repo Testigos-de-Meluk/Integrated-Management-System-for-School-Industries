@@ -96,7 +96,8 @@ export function SuggestInput({
         aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
         aria-busy={isFetching || undefined}
         autoComplete="off"
-        className={className}
+        // With minLength 0 the whole list opens on focus: an arrow says so, like a select.
+        className={minLength === 0 ? `${className} pr-9` : className}
         value={value}
         onChange={(event) => {
           onValueChange(event.target.value);
@@ -113,6 +114,12 @@ export function SuggestInput({
         }}
         onKeyDown={onKeyDown}
       />
+      {minLength === 0 && (
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
+          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500">
+          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
       <span
         id={listId}
         role="listbox"

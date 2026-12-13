@@ -91,7 +91,7 @@ def continue_invalid(page: Page, email: str) -> None:
 
 @then("they are still on the contact details")
 def still_contact(page: Page) -> None:
-    expect(page.get_by_role("heading", name="Empecemos por conocerte")).to_be_visible()
+    expect(page.get_by_role("heading", name="Tus datos de contacto")).to_be_visible()
 
 
 @when("a potential customer gives their contact details")
@@ -146,7 +146,7 @@ def request_both(page: Page, priced: dict, product: dict) -> None:
         page.get_by_label("Buscar producto").fill(item["name"])
         _card(page, item).get_by_label("Cantidad").fill("10")
         _card(page, item).get_by_role("button", name="Agregar").click()
-    page.get_by_role("button", name="Revisar resumen").click()
+    page.get_by_role("button", name="Generar cotización").click()
 
 
 def _summary_row(page: Page, product: dict):
@@ -231,15 +231,15 @@ def approve_ui(page: Page, world: dict) -> None:
 @when("they try to approve it without final prices")
 def approve_without_prices(page: Page) -> None:
     page.get_by_label("Fecha de despacho").fill(bogota_date(20))
-    page.get_by_role("button", name="Aprobar", exact=True).click()
-    confirm_dialog(page, "Aprobar y enviar")
 
 
 @then("the approval is blocked and says what is missing")
 def approval_blocked(page: Page, quotation: dict) -> None:
-    dialog = page.get_by_role("dialog")
-    expect(dialog.get_by_text("incompleto")).to_be_visible()
-    expect(dialog.get_by_role("alert")).to_be_visible()
+    # Blocked before the dialog: a formal quotation never goes out without final prices.
+    expect(page.get_by_role("button", name="Aprobar", exact=True)).to_be_disabled()
+    expect(
+        page.get_by_text(re.compile(r"Falta el precio final de \d+ producto"))
+    ).to_be_visible()
 
 
 @then(parsers.parse('the quotation shows the status "{status}"'))
@@ -532,9 +532,9 @@ def disabled_until_customer(page: Page, customer: dict) -> None:
     dialog = page.get_by_role("dialog")
     generate = dialog.get_by_role("button", name="Generar O.T.")
     expect(generate).to_be_disabled()
+    # The customer is suggested while typing: choose it from the list.
     dialog.get_by_label("NIT o documento del cliente").fill(customer["tax_id"])
-    dialog.get_by_role("button", name="Buscar").click()
-    dialog.get_by_role("button", name="Elegir").click()
+    dialog.get_by_role("button", name=re.compile(re.escape(customer["name"]))).click()
     expect(generate).to_be_enabled()
 
 
@@ -556,9 +556,9 @@ def no_past_date(page: Page) -> None:
 def generate_ui(page: Page, quotation: dict, customer: dict) -> dict:
     choose_approved(page, quotation)
     dialog = page.get_by_role("dialog")
+    # The customer is suggested while typing: choose it from the list.
     dialog.get_by_label("NIT o documento del cliente").fill(customer["tax_id"])
-    dialog.get_by_role("button", name="Buscar").click()
-    dialog.get_by_role("button", name="Elegir").click()
+    dialog.get_by_role("button", name=re.compile(re.escape(customer["name"]))).click()
     dialog.get_by_role("button", name="Generar O.T.").click()
     heading = page.get_by_role("heading", level=1)
     expect(heading).to_contain_text(re.compile(r"OT-\d{8}-\d{5}"))
@@ -611,7 +611,11 @@ def _open_queue(page: Page, order: dict | None = None) -> None:
     if "/exportacion-odoo" not in page.url:
         open_menu(page, "Exportación a Odoo")
     expect(page.get_by_role("tab", name="Pendientes de exportar")).to_be_visible()
-    if order is not None:
+    page.wait_for_load_state(
+        "networkidle"
+    )  # the queue decides between filters and its empty state
+    if order is not None and page.locator("form.filter-bar").count():
+        # An empty queue shows a plain message instead of the filters: nothing to look up then.
         # The queue grows with every run (oldest first): look the work order up by its number.
         # The selection is kept while filtering, so several orders can be checked one by one.
         page.locator("form.filter-bar").get_by_label("Número de O.T.").fill(
@@ -853,7 +857,7 @@ def _request_in_portal(page: Page, product: dict) -> None:
     page.get_by_label("Buscar producto").fill(product["name"])
     _card(page, product).get_by_label("Cantidad").fill("40")
     _card(page, product).get_by_role("button", name="Agregar").click()
-    page.get_by_role("button", name="Revisar resumen").click()
+    page.get_by_role("button", name="Generar cotización").click()
     expect(page.get_by_text("Conserva tu cotización")).to_be_visible()
 
 

@@ -42,6 +42,7 @@ class CustomerQuerySerializer(PageQuerySerializer):
     name = serializers.CharField(required=False, allow_blank=True)
     commercial_contact = serializers.CharField(required=False, allow_blank=True)
     status = serializers.ChoiceField(choices=STATUS_CHOICES, required=False)
+    customer_type = serializers.ChoiceField(choices=TYPE_CHOICES, required=False)
 
 
 class _EditableFields(serializers.Serializer):

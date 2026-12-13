@@ -42,7 +42,7 @@ async function build(): Promise<Screen[]> {
   if (backups.count === 0) await prepare("POST", "/backups/");
 
   return [
-    { name: "home", path: "/", ready: "El proceso, paso a paso" },
+    { name: "home", path: "/", ready: "Flujo de pedidos" },
     { name: "weekly-report", path: "/informe-semanal", ready: "Solicitudes recibidas" },
     { name: "catalog", path: "/catalogo" },
     { name: "customers", path: "/clientes" },
@@ -65,7 +65,8 @@ async function build(): Promise<Screen[]> {
       path: "/historial-precios",
       ready: "Mesa trapezoidal para preescolar con bandeja",
       open: async (page) => {
-        await page.getByRole("row", { name: /chat-sintetico/ }).getByRole("button").click();
+        // The review is a page of its own, opened from the row's link.
+        await page.getByRole("row", { name: /chat-sintetico/ }).getByRole("link").click();
       },
     },
     { name: "backups", path: "/respaldos" },

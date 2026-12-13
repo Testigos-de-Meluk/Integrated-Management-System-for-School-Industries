@@ -103,6 +103,7 @@ def summary_view(quotation: Quotation) -> QuotationSummaryView:
         final_total=_money(quotation.final_total),
         unpriced_items=quotation.unpriced_items,
         has_customer=quotation.customer_id is not None,
+        has_work_order=quotation.has_active_work_order,
     )
 
 

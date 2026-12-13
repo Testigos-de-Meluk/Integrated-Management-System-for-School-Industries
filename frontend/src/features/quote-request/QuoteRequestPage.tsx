@@ -50,7 +50,6 @@ export function QuoteRequestPage() {
           </div>
           <div className="text-right">
             <p className="text-sm font-medium">Cotiza tu mobiliario escolar</p>
-            <p className="text-xs text-slate-500">Sin crear una cuenta · Acompañamiento paso a paso</p>
           </div>
         </div>
       </header>
@@ -96,7 +95,7 @@ export function QuoteRequestPage() {
             }}
           />
         )}
-        {step === 2 && quotation && <SummaryStep quotation={quotation} onRestart={restart} />}
+        {step === 2 && quotation && contact && <SummaryStep quotation={quotation} contact={contact} onRestart={restart} />}
 
         <p className="mt-8 text-center text-xs text-slate-500">
           Industrias Escolares · Bogotá, Colombia · Valores en COP.{" "}
@@ -117,7 +116,9 @@ const contactSchema = z.object({
     .string()
     .trim()
     .min(1, REQUIRED)
-    .regex(/^\+?[\d\s()-]{7,30}$/, "Ingrese un teléfono válido (solo números, espacios o +)."),
+    .regex(/^\+?[\d\s()-]{7,30}$/, "Ingrese un teléfono válido (solo números, espacios o +).")
+    // A Colombian mobile: 10 digits starting with 3, optionally after +57.
+    .refine((value) => /^(57)?3\d{9}$/.test(value.replace(/\D/g, "")), "Ingrese un celular de 10 dígitos (empieza por 3)."),
   institution: z.string().trim().max(200, "Máximo 200 caracteres."),
   tax_id: z
     .string()
@@ -147,10 +148,7 @@ function ContactStep({ initial, onNext }: { initial: ContactData | null; onNext:
     <div className="grid gap-6 lg:grid-cols-3">
       <form onSubmit={handleSubmit(onNext)} noValidate className="space-y-4 card p-6 lg:col-span-2">
         <div>
-          <h1 className="page-title">Empecemos por conocerte</h1>
-          <p className="page-description">
-            Cuéntanos quién solicita la cotización. Después podrás elegir los productos y las cantidades.
-          </p>
+          <h1 className="page-title">Tus datos de contacto</h1>
         </div>
         <TextField label="Nombre completo *" autoComplete="name" error={errors.full_name?.message} {...register("full_name")} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -169,14 +167,14 @@ function ContactStep({ initial, onNext }: { initial: ContactData | null; onNext:
           </span>
         </label>
         {errors.data_consent && <p className="text-xs text-danger-700">{errors.data_consent.message}</p>}
-        <Button iconEnd="arrow-right" type="submit">Continuar a productos</Button>
+        <Button type="submit">Continuar a productos</Button>
       </form>
 
       <aside className="h-fit card p-6 text-sm">
-        <p className="text-lg font-medium">Hola, soy tu asistente</p>
+        <p className="font-medium">Cómo funciona</p>
         <p className="mt-2 text-slate-600">
-          Te ayudo a preparar tu solicitud sin crear una cuenta. Primero tus datos; luego eliges el
-          mobiliario y revisas el resumen antes de enviarlo.
+          No necesitas una cuenta. Primero tus datos, luego los productos; al generar la cotización la
+          descargas o la recibes por correo.
         </p>
         <Alert tone="warning" role="none" className="mt-4">
           La cotización preliminar es un rango estimado: la administradora revisará tu solicitud y
@@ -249,7 +247,6 @@ function ProductsStep({
       <section className="space-y-4 lg:col-span-2">
         <div>
           <h1 className="page-title">Elige el mobiliario para tu institución</h1>
-          <p className="page-description">Productos disponibles. Indica la cantidad de cada uno.</p>
         </div>
         {options.data?.free_text_enabled && <FreeTextAssistant onAdd={addProposed} />}
         <input
@@ -280,17 +277,16 @@ function ProductsStep({
         )}
         {catalog.data && catalog.data.total_pages > 1 && (
           <div className="flex items-center justify-end gap-2 text-sm">
-            <Button icon="chevron-left" shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+            <Button shortcut="prev-page" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
             <span>Página {catalog.data.page} de {catalog.data.total_pages}</span>
-            <Button iconEnd="chevron-right" shortcut="next-page" variant="secondary" disabled={page >= catalog.data.total_pages} onClick={() => setPage(page + 1)}>
+            <Button shortcut="next-page" variant="secondary" disabled={page >= catalog.data.total_pages} onClick={() => setPage(page + 1)}>
               Siguiente
             </Button>
           </div>
         )}
-        <Button icon="arrow-left" variant="secondary" onClick={onBack}>Regresar a mis datos</Button>
       </section>
 
-      <aside className="h-fit space-y-4 card p-5 text-sm lg:sticky lg:top-4">
+      <aside className="h-fit space-y-4 card p-6 text-sm lg:sticky lg:top-4">
         <h2 className="section-title">Tu selección</h2>
         {selection.size === 0 ? (
           <p className="text-slate-500">Aún no has agregado productos.</p>
@@ -319,7 +315,7 @@ function ProductsStep({
         {estimate.data && selection.size > 0 && (
           <div className="border-t border-slate-100 pt-3">
             <p className="text-xs text-slate-500">Rango estimado</p>
-            <p className="text-xl font-semibold">
+            <p className="text-lg font-semibold">
               {formatRange(estimate.data.total_min, estimate.data.total_max, "Por confirmar")}
             </p>
             {estimate.data.unpriced_items > 0 && (
@@ -335,10 +331,11 @@ function ProductsStep({
           </div>
         )}
         {error && <Alert tone="danger">{error}</Alert>}
-        <Button iconEnd="arrow-right" className="w-full" disabled={selection.size === 0 || submitting} onClick={submit}>
-          {submitting ? "Preparando…" : "Revisar resumen"}
+        <Button className="w-full" disabled={selection.size === 0 || submitting} onClick={submit}>
+          {submitting ? "Generando…" : "Generar cotización"}
         </Button>
         <p className="text-xs text-slate-500">Preliminar sujeta a aprobación.</p>
+        <Button variant="ghost" className="w-full" onClick={onBack}>Regresar a mis datos</Button>
       </aside>
     </div>
   );
@@ -401,12 +398,12 @@ function FreeTextAssistant({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-info-200 bg-info-50/50 p-4">
+    <div className="space-y-3 card p-4">
       <div>
-        <label htmlFor="needs" className="font-medium">¿Prefieres contarnos qué necesitas? (opcional)</label>
+        <label htmlFor="needs" className="font-medium">Describe lo que necesitas (opcional)</label>
         <p className="text-xs text-slate-600">
-          Descríbelo con tus palabras y el asistente te propondrá productos del catálogo. Tú decides
-          cuáles agregar. No incluyas datos personales: el texto no se guarda.
+          El asistente propone productos del catálogo y tú eliges cuáles agregar. No incluyas datos
+          personales: el texto no se guarda.
         </p>
       </div>
       <textarea
@@ -419,7 +416,7 @@ function FreeTextAssistant({
         className="field"
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button icon="sparkles" variant="secondary" disabled={text.trim().length < 10 || loading} onClick={propose}>
+        <Button variant="secondary" disabled={text.trim().length < 10 || loading} onClick={propose}>
           {loading ? "Analizando…" : "Proponer productos"}
         </Button>
         <span className="text-xs text-slate-500">{text.length}/1000</span>
@@ -467,11 +464,11 @@ function FreeTextAssistant({
           )}
           <div className="flex gap-2">
             {proposal.items.length > 0 && (
-              <Button icon="plus" disabled={Object.keys(chosen).length === 0} onClick={confirm}>
+              <Button disabled={Object.keys(chosen).length === 0} onClick={confirm}>
                 Agregar a mi selección
               </Button>
             )}
-            <Button icon="x-circle" variant="secondary" onClick={() => setProposal(null)}>Descartar</Button>
+            <Button variant="secondary" onClick={() => setProposal(null)}>Descartar</Button>
           </div>
         </div>
       )}
@@ -506,18 +503,29 @@ function ProductCard({
             className="field mt-1 w-24"
           />
         </label>
-        <Button variant={added ? "secondary" : "primary"} icon={added ? "refresh" : "plus"} disabled={!valid} onClick={() => onQuantity(Number(draft))}>
+        <Button variant={added ? "secondary" : "primary"} disabled={!valid} onClick={() => onQuantity(Number(draft))}>
           {added ? "Actualizar" : "Agregar"}
         </Button>
       </div>
       {!valid && <p className="mt-1 text-xs text-danger-700">Ingrese una cantidad entre 1 y 100.000.</p>}
+      {added && valid && (
+        <p className="mt-2 text-xs font-medium text-success-800">En tu selección: {quantity}</p>
+      )}
     </li>
   );
 }
 
 // --- Step 3: summary -----------------------------------------------------------------------------
 
-function SummaryStep({ quotation, onRestart }: { quotation: PreliminaryQuotation; onRestart: () => void }) {
+function SummaryStep({
+  quotation,
+  contact,
+  onRestart,
+}: {
+  quotation: PreliminaryQuotation;
+  contact: ContactData;
+  onRestart: () => void;
+}) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -592,7 +600,7 @@ function SummaryStep({ quotation, onRestart }: { quotation: PreliminaryQuotation
         </table>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3">
           <span className="text-sm text-slate-600">Total estimado (COP)</span>
-          <span className="text-xl font-semibold">
+          <span className="text-lg font-semibold">
             {formatRange(quotation.total_min, quotation.total_max, "Por confirmar")}
           </span>
         </div>
@@ -607,14 +615,29 @@ function SummaryStep({ quotation, onRestart }: { quotation: PreliminaryQuotation
         <Info label="Vigencia de la cotización">Hasta el {formatDateOnly(quotation.valid_until)}</Info>
       </div>
 
-      <section className="space-y-3 card p-5">
+      {/* The contact data as registered, so a mistyped email can be noticed before leaving. */}
+      <section className="card p-6 text-sm">
+        <h2 className="section-title">Tus datos de contacto</h2>
+        <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          <div><dt className="text-xs text-slate-600">Correo electrónico</dt><dd className="font-medium">{contact.email}</dd></div>
+          <div><dt className="text-xs text-slate-600">Teléfono celular</dt><dd className="font-medium">{contact.phone}</dd></div>
+          {contact.institution && (
+            <div><dt className="text-xs text-slate-600">Institución</dt><dd className="font-medium">{contact.institution}</dd></div>
+          )}
+          {contact.tax_id && (
+            <div><dt className="text-xs text-slate-600">NIT</dt><dd className="font-medium">{contact.tax_id}</dd></div>
+          )}
+        </dl>
+      </section>
+
+      <section className="space-y-3 card p-6">
         <h2 className="section-title">Conserva tu cotización</h2>
         <div className="flex flex-wrap gap-2">
           <Button icon="download" variant="primary" onClick={downloadPdf} disabled={downloading}>
             {downloading ? "Generando…" : "Descargar PDF preliminar"}
           </Button>
-          <Button icon="mail" variant="secondary" onClick={sendEmail} disabled={sending}>
-            {sending ? "Enviando…" : "Recibir por correo"}
+          <Button variant="secondary" onClick={sendEmail} disabled={sending || sentTo !== null}>
+            {sending ? "Enviando…" : sentTo ? "Enviada por correo" : "Recibir por correo"}
           </Button>
         </div>
         {sentTo && <p className="text-sm text-success-800">Enviamos la cotización a {sentTo}.</p>}
@@ -624,7 +647,7 @@ function SummaryStep({ quotation, onRestart }: { quotation: PreliminaryQuotation
         </p>
       </section>
 
-      <Button icon="plus" variant="secondary" onClick={onRestart}>Hacer otra solicitud</Button>
+      <Button variant="secondary" onClick={onRestart}>Hacer otra solicitud</Button>
     </div>
   );
 }

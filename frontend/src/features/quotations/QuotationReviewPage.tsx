@@ -1,9 +1,9 @@
+import { BackButton } from "@/shared/ui/BackButton";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
-import type { Customer } from "@/features/customers/api";
 import { ProductPicker } from "@/features/products/ProductPicker";
-import { api, ApiError } from "@/shared/api/http";
+import { ApiError } from "@/shared/api/http";
 import { formatCOP, formatDateOnly, formatRange } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
@@ -22,7 +22,7 @@ import {
   type QuotationDetail,
 } from "./api";
 import { Badge, Loading } from "@/shared/ui/Feedback";
-import { Icon } from "@/shared/ui/Icon";
+import { CustomerPicker } from "@/features/customers/CustomerPicker";
 
 const inputClass =
   "field";
@@ -82,8 +82,7 @@ export function QuotationReviewPage() {
         <p className="text-danger-700">
           {error instanceof ApiError ? error.message : "No fue posible cargar la cotización."}
         </p>
-        <Link to="/cotizaciones" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
-          <Icon name="arrow-left" />
+        <Link to="/cotizaciones" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-accent-700 hover:underline">
           Volver a cotizaciones
         </Link>
       </div>
@@ -181,6 +180,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <BackButton to="/cotizaciones" label="Volver a cotizaciones" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="page-eyebrow">
@@ -199,7 +199,11 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         </div>
         <div className="flex flex-col items-end gap-1">
           <Button icon="download" variant="secondary" onClick={download}>
-            {detail.status === "APPROVED" ? "Descargar cotización formal" : "Descargar PDF preliminar"}
+            {detail.status === "APPROVED"
+              ? "Descargar cotización formal"
+              : detail.status === "REJECTED"
+                ? "Descargar PDF"
+                : "Descargar PDF preliminar"}
           </Button>
           {downloadError && <p className="text-xs text-danger-700">{downloadError}</p>}
         </div>
@@ -219,9 +223,9 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card p-5 text-sm">
+        <section className="card p-6 text-sm">
           <h2 className="mb-3 section-title">Solicitante</h2>
-          <dl className="grid grid-cols-[8rem_1fr] gap-y-1.5">
+          <dl className="grid grid-cols-[8rem_1fr] gap-y-2">
             <dt className="text-slate-500">Nombre</dt><dd>{detail.requester_name}</dd>
             <dt className="text-slate-500">Correo</dt><dd>{detail.requester_email}</dd>
             <dt className="text-slate-500">Teléfono</dt><dd>{detail.requester_phone}</dd>
@@ -232,7 +236,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         <CustomerSection detail={detail} />
       </div>
 
-      <section className="card p-5">
+      <section className="card p-6">
         <h2 className="mb-1 section-title">Productos</h2>
         <p className="mb-4 text-sm text-slate-600">
           {editable
@@ -274,7 +278,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                         ? <span className="text-xs">Se estima al guardar</span>
                         : formatRange(line.min, line.max)}
                       {line.source === "AI" && (
-                        <span className="ml-2 rounded bg-info-50 px-1.5 py-0.5 text-xs text-info-800"
+                        <span className="ml-2 rounded bg-info-50 px-2 py-0.5 text-xs text-info-800"
                           title="Estimado por IA a partir de precios aprobados de productos similares">
                           IA
                         </span>
@@ -298,7 +302,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                     </td>
                     {editable && (
                       <td className="py-2 pl-2 text-right">
-                        <Button icon="close" variant="link" disabled={lines.length === 1}
+                        <Button variant="link" disabled={lines.length === 1}
                           title={lines.length === 1 ? "La cotización debe tener al menos un producto" : undefined}
                           onClick={() => setLines(lines.filter((l) => l.key !== line.key))}>
                           Quitar
@@ -317,10 +321,12 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
                 </td>
                 <td />
                 <td className="py-3 text-right">
-                  {finalTotal !== null ? formatCOP(finalTotal) : (
+                  {finalTotal !== null ? formatCOP(finalTotal) : editable ? (
                     <span className="text-xs font-normal text-warning-700">
                       {missingPrices} producto(s) sin precio final
                     </span>
+                  ) : (
+                    "—"
                   )}
                 </td>
                 {editable && <td />}
@@ -334,7 +340,7 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
         )}
       </section>
 
-      <section className="grid gap-6 card p-5 lg:grid-cols-[16rem_1fr]">
+      <section className="grid gap-6 card p-6 lg:grid-cols-[16rem_1fr]">
         <div>
           <label htmlFor="dispatch-date" className="mb-1 block text-sm font-medium text-slate-700">
             Fecha de despacho
@@ -345,13 +351,15 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
           ) : (
             <p className="text-sm">{detail.estimated_dispatch_date ? formatDateOnly(detail.estimated_dispatch_date) : "—"}</p>
           )}
-          <p className="mt-1 text-xs text-slate-500">
-            {detail.dispatch_date_source === "SUGGESTED"
-              ? "Sugerida según tiempos históricos."
-              : detail.estimated_dispatch_date
-                ? "Ingresada manualmente."
-                : "Sin datos históricos suficientes para estimar la fecha de despacho: ingrésela manualmente."}
-          </p>
+          {(editable || detail.estimated_dispatch_date) && (
+            <p className="mt-1 text-xs text-slate-500">
+              {detail.dispatch_date_source === "SUGGESTED"
+                ? "Sugerida según tiempos históricos."
+                : detail.estimated_dispatch_date
+                  ? "Ingresada manualmente."
+                  : "Sin datos históricos suficientes para estimar la fecha de despacho: ingrésela manualmente."}
+            </p>
+          )}
           {editable && detail.suggested_dispatch_date && detail.suggested_dispatch_date !== dispatchDate && (
             <div className="mt-2 rounded-md bg-info-50 p-2 text-xs text-info-900">
               Con el historial actual se sugiere el{" "}
@@ -380,17 +388,25 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
 
       {editable && (
         <div className="flex flex-wrap items-center justify-end gap-3 card p-4">
-          {structureChanged && (
+          {structureChanged ? (
             <p className="mr-auto text-sm text-warning-700">
               Cambió productos o cantidades: guarde los cambios antes de aprobar.
             </p>
+          ) : (
+            missingPrices > 0 && (
+              // Approving is blocked here, before the dialog: a formal quotation never goes out without prices.
+              <p className="mr-auto text-sm text-warning-800">
+                Falta el precio final de {missingPrices} producto(s) para aprobar.
+              </p>
+            )
           )}
-          <Button icon="x-circle" variant="danger" onClick={() => setDialog("reject")}>Rechazar</Button>
-          <Button icon="save" variant="secondary" disabled={!anythingChanged || quantityError}
+          {/* Neutral here; the red of danger is in its confirmation dialog, so it never looks like "Aprobar". */}
+          <Button variant="secondary" onClick={() => setDialog("reject")}>Rechazar</Button>
+          <Button variant="secondary" disabled={!anythingChanged || quantityError}
             onClick={() => setDialog("modify")}>
             Guardar cambios
           </Button>
-          <Button icon="check" disabled={structureChanged || quantityError} onClick={() => setDialog("approve")}>
+          <Button disabled={structureChanged || quantityError || missingPrices > 0} onClick={() => setDialog("approve")}>
             Aprobar
           </Button>
         </div>
@@ -440,8 +456,6 @@ function Review({ detail, onSaved }: { detail: QuotationDetail; onSaved: () => v
 
 function CustomerSection({ detail }: { detail: QuotationDetail }) {
   const link = useLinkCustomer(detail.id);
-  const [taxId, setTaxId] = useState("");
-  const [found, setFound] = useState<Customer | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const canLink = detail.is_editable || (detail.status === "APPROVED" && !detail.customer);
 
@@ -449,25 +463,13 @@ function CustomerSection({ detail }: { detail: QuotationDetail }) {
     setMessage(null);
     try {
       await link.mutateAsync(customerId);
-      setFound(null);
-      setTaxId("");
     } catch (err) {
       setMessage(err instanceof ApiError ? err.message : "No fue posible vincular el cliente.");
     }
   };
 
-  const search = async () => {
-    setMessage(null);
-    setFound(null);
-    try {
-      setFound(await api.get<Customer>(`/customers/by-tax-id/${encodeURIComponent(taxId.trim())}/`));
-    } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : "No fue posible buscar el cliente.");
-    }
-  };
-
   return (
-    <section className="card p-5 text-sm">
+    <section className="card p-6 text-sm">
       <h2 className="mb-1 section-title">Cliente registrado</h2>
       <p className="mb-3 text-slate-600">
         Opcional al revisar. Es obligatorio para generar la orden de trabajo.
@@ -481,7 +483,7 @@ function CustomerSection({ detail }: { detail: QuotationDetail }) {
             <p className="text-xs text-slate-500">{detail.customer.tax_id}</p>
           </div>
           {detail.is_editable && (
-            <Button icon="unlink" variant="link" disabled={link.isPending} onClick={() => run(null)}>Desvincular</Button>
+            <Button variant="link" disabled={link.isPending} onClick={() => run(null)}>Desvincular</Button>
           )}
         </div>
       ) : (
@@ -492,31 +494,15 @@ function CustomerSection({ detail }: { detail: QuotationDetail }) {
                 El NIT coincide con <strong>{detail.suggested_customer.name}</strong> (
                 {detail.suggested_customer.tax_id}).
               </p>
-              <Button icon="link" disabled={link.isPending} onClick={() => run(detail.suggested_customer!.id)}>
+              <Button disabled={link.isPending} onClick={() => run(detail.suggested_customer!.id)}>
                 Vincular
               </Button>
             </div>
           )}
           {canLink ? (
             <div className="space-y-2">
-              <div className="flex gap-2">
-                <input aria-label="NIT o documento del cliente" placeholder="NIT o documento"
-                  className={inputClass} value={taxId} onChange={(e) => setTaxId(e.target.value)} />
-                <Button icon="search" variant="secondary" disabled={!taxId.trim()} onClick={search}>Buscar</Button>
-              </div>
-              {found && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 p-3">
-                  <div>
-                    <p className="font-medium">{found.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {found.tax_id}{!found.is_active && " · Inactivo: no se puede vincular"}
-                    </p>
-                  </div>
-                  <Button icon="link" disabled={!found.is_active || link.isPending} onClick={() => run(found.id)}>
-                    Vincular
-                  </Button>
-                </div>
-              )}
+              {/* Choosing a customer from the list links it at once. */}
+              <CustomerPicker inactiveHint="Inactivo: no se puede vincular" onPick={(c) => run(c.id)} />
               <p className="text-xs text-slate-500">
                 ¿No está registrado? <Link to="/clientes" className="text-accent-700 hover:underline">Regístrelo en Clientes</Link>.
               </p>

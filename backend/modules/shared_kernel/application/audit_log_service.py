@@ -14,6 +14,8 @@ from modules.shared_kernel.domain.audit_labels import (
     action_label,
     entity_label,
     reference_of,
+    session_close_reason,
+    system_actor_label,
 )
 from modules.shared_kernel.domain.document_numbers import BUSINESS_TIMEZONE
 from modules.shared_kernel.domain.exceptions import NotFoundError, ValidationError
@@ -206,7 +208,11 @@ class AuditLogService(AuditLog):
             actor_name = names.get(entry.user_id) or "Usuario eliminado"
         else:
             kind = ACTOR_TYPE_LABELS.get(entry.actor_type, entry.actor_type)
-            actor_name = f"{kind} · {entry.actor_label}" if entry.actor_label else kind
+            if entry.actor_type == "SYSTEM" and entry.actor_label:
+                # "Control de sesiones", with "Sistema" shown apart as the actor type.
+                actor_name = system_actor_label(entry.actor_label)
+            else:
+                actor_name = f"{kind} · {entry.actor_label}" if entry.actor_label else kind
         return AuditEntryView(
             id=entry.id,
             occurred_at=entry.occurred_at,
@@ -221,7 +227,8 @@ class AuditLogService(AuditLog):
             entity_label=entity_label(entry.entity_type),
             entity_id=entry.entity_id,
             reference=reference_of(entry.new_values, entry.old_values),
-            reason=entry.reason,
+            reason=entry.reason
+            or (session_close_reason(entry.new_values) if entry.action == "LOGOUT" else ""),
             result=entry.result,
             result_label=RESULT_LABELS.get(entry.result, entry.result),
         )

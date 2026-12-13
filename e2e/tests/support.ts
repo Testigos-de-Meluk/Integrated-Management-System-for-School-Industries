@@ -162,8 +162,8 @@ export async function signIn(page: Page, account: Account, path = "/login"): Pro
   } else {
     // A code never works twice; the server accepts one step (30 s) of clock difference.
     account.lastStep = Math.max(currentStep(), (account.lastStep ?? 0) + 1);
+    // The sixth digit sends the code by itself.
     await code.fill(totp(account.key, account.lastStep));
-    await page.getByRole("button", { name: "Verificar y entrar" }).click();
   }
   await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
 }

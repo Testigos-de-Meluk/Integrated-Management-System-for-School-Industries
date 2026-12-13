@@ -236,14 +236,17 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   until PostgreSQL has none left. Keep it at 0: the pool of Gunicorn needs it too.
 - **Design system (December 2026; Cristofer):** `docs/design-system/README.md` (tokens, components,
   icons per action, motion, shortcuts) and the living reference `frontend/design-system.html`
-  (`npm run dev` → `/design-system.html`, development only). Colors only through the tokens of
-  `frontend/src/index.css` (tones of the Workshop 2 mockups: `brand` red `#c52d36` only for primary buttons and the company name; `accent` steel blue `#305c84` for
+  (`npm run dev` → `/design-system.html`, development only). Type scale IBM Carbon productive (12–28 px, base 14) and an 8 px spacing grid with 4 px half steps, as tokens in `index.css`. Colors only through the tokens of
+  `frontend/src/index.css` (tones of the Workshop 2 mockups: `brand` red `#c52d36` only for primary buttons and the company name; `accent` blue `#1f6fbf` (the mockup steel blue, brightened so links reach 3:1 against black text) for
   links, menu, tabs, focus and checkboxes; `danger`, `success`, `warning`, `info`, `slate`), never a raw palette;
   every text pair passes WCAG AA. Build screens with the classes `page-header`/`page-title`/…, `card`,
   `filter-bar` + `field-label` + `filter-actions`, `field` (inputs, selects and md buttons are all 40 px),
   `table-wrap`/`table-head`/`table-row`, `tab`, and the `shared/ui` components (`Button` with `icon`,
   `iconEnd`, `loading`, `shortcut`; `Modal`; `Alert`; `FieldError`; `Badge` with `*_TONES`; `Loading`;
-  `Icon`; `showToast()`). The same action always has the same icon. Filters always have visible labels; text filters use
+  `Icon`; `showToast()`; `Menu` = row menu ⋮ for secondary or risky actions; `CustomerPicker` = choose a
+  customer while typing). Icons only on the main action of each screen and on downloads; every other button is text
+  only (row actions are small secondary buttons; a row link that opens a page uses `buttonClass()`; the
+  actions column has no visible title), and help text goes where the decision is (guide: "Buttons" and "Messages"). Filters always have visible labels; text filters use
   `SuggestInput` + `listSuggestions(path, param, pick)` (live suggestions from the list's own endpoint).
   List filters, page and tab use `useRememberedState` (forgotten by `endSession()`, never in browser
   storage). Keyboard shortcuts in `app/shortcuts.ts` (`?`, `/`, `N`, `[`, `]`, `G` + letter); they never
@@ -494,7 +497,9 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   weeks). Celery Beat `send_weekly_report` Mondays 07:00 (last week's PDF to the active
   administrators). New timestamps `Quotation.rejected_at`, `WorkOrder.registered_at`,
   `WorkOrder.cancelled_at` (empty for older rows). Frontend: new `HomePage` (cards, 5 steps, next 5
-  tasks, week card, recent activity, system status as a small admin-only line) and
+  tasks, week card, recent activity by day, system status as a small line for the Superadministrador
+  only; Few's dashboard rules: color only what needs attention, the order flow is a pipeline with drawn
+  arrows and the bottleneck in amber) and
   `/informe-semanal`.
 - **Design patterns (NFR-05-01, new text in the corrections, December 2026):** Factory Method
   (`EntityCreator`), Singleton and Observer (`EventManager`), Adapter, Proxy (`CachedPriceEstimator`)
@@ -531,7 +536,7 @@ The first push/PR happens when the user decides (first release with several modu
   covers (Daniel still listed) and BPMN M2_05 / M2_06.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
-  Cristofer); 2 frontend unit/component tests (done, Carlos; 125 tests today, 86.5 %); 3 API:
+  Cristofer); 2 frontend unit/component tests (done, Carlos; 130 tests today, 87.5 %); 3 API:
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
   (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
   Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); 5 load, stress and volume (done,

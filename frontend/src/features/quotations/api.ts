@@ -35,6 +35,7 @@ export type QuotationSummary = {
   final_total: string | null;
   unpriced_items: number;
   has_customer: boolean;
+  has_work_order: boolean;
 };
 
 export type ReviewItem = {

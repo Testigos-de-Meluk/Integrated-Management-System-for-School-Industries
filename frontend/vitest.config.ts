@@ -8,6 +8,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: "jsdom",
+      // The longest tests type a whole form key by key; with coverage they pass 5 s on slower machines.
+      testTimeout: 15_000,
       setupFiles: ["./src/test/setup.ts"],
       include: ["src/**/*.test.{ts,tsx}"],
       // Dates in Bogotá, as in production (the screens format with America/Bogota).

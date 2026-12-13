@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Page, expect
 from pytest_bdd import parsers, scenarios, then, when
 
@@ -11,6 +13,7 @@ from conftest import (
     _user_id,
     api_denied,
     fill_credentials,
+    row_action,
     ui_sign_in,
 )
 from support import (
@@ -76,8 +79,10 @@ def shows_pairing(page: Page) -> None:
 
 
 def _verify(page: Page, code: str) -> None:
+    # Six digits send the code by themselves; a shorter one needs the button.
     page.get_by_label("Código de verificación").fill(code)
-    page.get_by_role("button", name="Verificar y entrar").click()
+    if len(re.sub(r"\D", "", code)) < 6:
+        page.get_by_role("button", name="Verificar y entrar").click()
 
 
 @when("they enter the current code of their authenticator app")
@@ -99,8 +104,7 @@ def wrong_code_times(page: Page, account: Account, times: int) -> None:
 
 @when(parsers.parse('they enter "{text}" as the code'))
 def code_as_text(page: Page, text: str) -> None:
-    page.get_by_label("Código de verificación").fill(text)
-    page.get_by_role("button", name="Verificar y entrar").click()
+    _verify(page, text)
 
 
 @then(parsers.parse('the code field only kept the digits "{digits}"'))
@@ -181,7 +185,7 @@ def lock_logged(prep: Preparation, account: Account) -> None:
 
 @when("they unlock it")
 def unlock(page: Page, account: Account) -> None:
-    _account_row(page, account).get_by_role("button", name="Desbloquear").click()
+    row_action(page, _account_row(page, account), "Desbloquear")
     page.get_by_role("dialog").get_by_role(
         "button", name="Desbloquear", exact=True
     ).click()

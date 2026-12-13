@@ -85,6 +85,18 @@ def test_list_filters_by_tax_id_name_contact_and_status(operator):
     assert by_contact["count"] == 1 and by_status["count"] == 0
 
 
+def test_list_filters_by_type_of_customer(operator):
+    create(operator)
+    create(operator, customer_type="NATURAL_PERSON", tax_id="1020304050", name="Andrés Pérez")
+
+    natural = operator.get(URL, {"customer_type": "NATURAL_PERSON"}).json()
+    legal = operator.get(URL, {"customer_type": "LEGAL_ENTITY"}).json()
+
+    assert [c["name"] for c in natural["results"]] == ["Andrés Pérez"]
+    assert [c["name"] for c in legal["results"]] == ["Colegio Los Robles SAS"]
+    assert operator.get(URL, {"customer_type": "OTRO"}).status_code == 400
+
+
 def test_deactivated_customer_is_read_only_and_can_be_reactivated(operator):
     customer_id = create(operator).json()["id"]
 

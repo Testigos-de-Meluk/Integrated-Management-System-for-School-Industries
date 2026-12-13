@@ -41,9 +41,17 @@ def _backup_row(page: Page, backup: dict):
 # --- inventory, verify, download --------------------------------------------------------------------
 
 
+def _row_menu(page: Page, backup: dict, item: str) -> None:
+    """Verifying and restoring live in the row menu (⋮), apart from the safe download."""
+    _backup_row(page, backup).get_by_role(
+        "button", name=re.compile("^Más acciones")
+    ).click()
+    page.get_by_role("menuitem", name=item).click()
+
+
 @when("they verify the backup")
 def verify(page: Page, backup: dict) -> None:
-    _backup_row(page, backup).get_by_role("button", name="Verificar").click()
+    _row_menu(page, backup, "Verificar integridad ahora")
 
 
 @when("they download the backup", target_fixture="download")
@@ -99,7 +107,10 @@ def _cancel_open_restorations(prep: Preparation) -> None:
 def choose_restore(page: Page, prep: Preparation, backup: dict, request) -> None:
     # Only one restoration at a time: never leave one open for the next scenario.
     request.addfinalizer(lambda: _cancel_open_restorations(prep))
-    _backup_row(page, backup).get_by_role("button", name="Restaurar").click()
+    _row_menu(page, backup, "Restaurar…")
+    # The dialog says what will happen; the test in the isolated database starts on confirming.
+    expect(page.get_by_role("dialog")).to_contain_text("entorno aislado")
+    confirm_dialog(page, "Probar el respaldo")
 
 
 @then("the backup is tested in an isolated environment")
@@ -139,7 +150,7 @@ def cancel_restoration(page: Page) -> None:
 
 @then(parsers.parse('"Restaurar" stays disabled until they type "{word}"'))
 def needs_word(page: Page, word: str) -> None:
-    panel = page.locator("section").filter(has_text="Restauración de respaldo")
+    panel = page.get_by_role("dialog", name="Restauración de respaldo")
     button = panel.get_by_role("button", name="Restaurar", exact=True)
     expect(button).to_be_disabled()
     panel.get_by_label(re.compile("Escriba RESTAURAR")).fill(word)
@@ -242,7 +253,11 @@ def home_tasks(page: Page, title: str) -> None:
     section = page.locator("section").filter(
         has=page.get_by_role("heading", name=title)
     )
-    expect(section.get_by_role("link", name=re.compile("→")).first).to_be_visible()
+    expect(
+        section.get_by_role(
+            "link", name=re.compile("^(Revisar|Generar O.T.|Ver O.T.)$")
+        ).first
+    ).to_be_visible()
 
 
 @then(parsers.re(r'the home shows "(?P<title>[^"]+)"$'))
