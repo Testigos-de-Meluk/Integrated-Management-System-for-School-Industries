@@ -10,6 +10,8 @@
 # then remove mailpit from the up list.
 
 x-backend-prod: &backend-prod
+  # Its own tag: the development stack on the same machine uses imsi-backend:dev.
+  image: imsi-backend:prod
   build:
     context: ./backend
     # Runtime dependencies only, the code inside the image (no test tools).
