@@ -248,5 +248,3 @@ e2e/node_modules/
 security/reports/
 load/reports/
 
-# Login photo: kept out of the public repository until Industrias Escolares authorizes it.
-frontend/src/assets/login-workshop.jpg
