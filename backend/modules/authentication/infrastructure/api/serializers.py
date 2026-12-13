@@ -9,6 +9,13 @@ class LoginSerializer(serializers.Serializer):
     email = serializers.CharField(max_length=254)
     password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
 
+    def validate_password(self, value: str) -> str:
+        # bcrypt reads at most 72 bytes (recent versions refuse more): no valid password is longer
+        # (the policy caps new ones), so it is refused before hashing, the same for any email.
+        if len(value.encode("utf-8")) > 72:
+            raise serializers.ValidationError("La contraseña es demasiado larga.")
+        return value
+
 
 class PreAuthSerializer(serializers.Serializer):
     pre_auth_token = serializers.CharField()

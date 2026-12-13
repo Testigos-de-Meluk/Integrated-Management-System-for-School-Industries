@@ -407,9 +407,13 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   Frontend: "Generar archivo para Odoo" (confirmation, then downloads), tab "Lotes exportados"
   (re-download with the duplicate warning, import instructions).
 - **No company server; deployment (corrections 3.5):** Industrias Escolares has no server. IMSI
-  will run on a **cloud virtual machine** with the same Docker Compose, free: tentative **Azure
-  for Students** (confirm when deploying; fallbacks Oracle Always Free or a Cloudflare Tunnel from a
-  team laptop). Priority: show it deployed to the course.
+  runs on a **cloud virtual machine** with the same Docker Compose: **Oracle Cloud** Ampere A1
+  (ARM, 2 OCPU / 12 GB, Ubuntu 24.04; Carlos, December 2026; Azure for Students failed). Production
+  = `docker-compose.prod.yml` over `docker-compose.yml`, project `imsi-prod`: Caddy (HTTPS, IP
+  certificate `shortlived` until there is a domain; HSTS) → nginx (built SPA + `/api/`) → Gunicorn
+  (Dockerfile `prod` stage, `NUM_PROXIES=2`, pool only in the backend). Secrets only in the
+  server's `.env.prod` (template `.env.prod.example`, ignored by git). Record, commands and
+  measurements: `docs/deployment-oracle.md`.
 - **Backups (6a, done; Andrés):** `backups` module, API `/api/backups/` (`BACKUP_MANAGE`): GET
   inventory (filters date range, size MB, type, integrity; newest first), POST = "Respaldar ahora"
   (US 1.24; failure returned as `BACKUP_FAILED`, not raised, so its audit is kept; 409
@@ -556,20 +560,18 @@ The first push/PR happens when the user decides (first release with several modu
 - **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
 - **Design patterns:** code and `docs/design-patterns/README.md` done (December 2026). NFR-05-01
   also asks to verify them in **code reviews**: the team must do and record them.
-- **Deployment step** (corrections open item 9): confirm Azure for Students, production Compose
-  (built frontend, reverse proxy with Let's Encrypt HTTPS + HSTS, the security headers,
-  Gunicorn with its pool: see "Production server"), real email account, plus the
-  production settings module and database roles listed below.
+- **Deployment** (corrections open item 9): running on Oracle (see "No company server"). Still
+  pending: redeploy the latest `feat/first-release` there and check `NUM_PROXIES`; real email
+  (Gmail app password of imsi4project@gmail.com in `.env.prod`); a domain or reserved IP; the
+  database roles below; port 22 open to everybody; confirm the second A1 instance is not billed.
 - **WhatsApp screenshots** (6c left them out): only if there is time, with a vision-capable model
   or OCR.
 - **AI in production**: verified in Docker with OpenCode Go (development only); switch to a
   pay-as-you-go provider (OpenCode Zen or OpenRouter) before any real deployment.
-- **Production settings module** (`config/settings/prod.py`, before any real deployment; audit
-  N-01…N-03): refuse to start without `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY` and `BACKUP_ENCRYPTION_KEY`
-  (today all three are silently derived from `SECRET_KEY`), `DEBUG=False`, `REFRESH_COOKIE_SECURE=True`, hide
-  `/api/docs/`, `/api/redoc/` and `/api/schema/`, and make the entrypoints (`manage.py`,
-  `wsgi.py`, `asgi.py`, `celery.py`) not default to `dev` there. Also cap the login password at
-  72 bytes (bcrypt limit; the policy already does it for new passwords).
+- **Production settings module:** done (`config/settings/prod.py`, audit N-01…N-03): refuses to
+  start without its own keys, `DEBUG=False`, secure cookies, HSTS, no API docs; the prod image and
+  `.env.prod` set `DJANGO_SETTINGS_MODULE=config.settings.prod`. Login passwords over 72 bytes are
+  refused (400) before hashing.
 - Security audit record: `docs/security-audits/2026-11-26.md` (Carlos Cuervo); keep its status
   table updated when an item is fixed.
 - **Database roles (before any real deployment):** today Django connects as `imsi`, owner and

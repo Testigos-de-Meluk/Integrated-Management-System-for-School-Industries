@@ -33,6 +33,8 @@ def env_list(name: str, default: str = "") -> list[str]:
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# Swagger, ReDoc and the schema; production hides them (config.settings.prod).
+API_DOCS_ENABLED = env_bool("API_DOCS_ENABLED", True)
 
 # Each business module registers its Django app from its infrastructure layer, so models and
 # migrations live in ``modules/<module>/infrastructure/``.

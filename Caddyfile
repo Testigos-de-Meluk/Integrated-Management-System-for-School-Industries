@@ -15,6 +15,8 @@
 		}
 	}
 	encode zstd gzip
+	# HSTS on every answer, also the SPA's pages (Django only adds it to the API's).
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
 	@docs path /api/docs /api/docs/* /api/redoc /api/redoc/* /api/schema /api/schema/*
 	respond @docs 404

@@ -189,7 +189,7 @@ flowchart LR
   `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY` and `BACKUP_ENCRYPTION_KEY`;
   `DEBUG=False`; secure cookies; HSTS + proxy SSL header. The API docs
   (`/api/docs/`, `/api/redoc/`, `/api/schema/`) are hidden at the proxy
-  (404), not in Django’s URLconf.
+  (404) and, since section 13, also absent from Django’s URLconf.
 - **Secrets** were generated *on the server* into
   `/home/ubuntu/imsi/.env.prod` (mode 600, never printed, never
   committed): fresh `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, Fernet
@@ -199,8 +199,7 @@ flowchart LR
 - **Compose:** `docker-compose.prod.yml` overlays the dev compose as
   project `imsi-prod` (separate volumes/network from the dev stack):
   backend/worker/beat use Gunicorn/Celery commands on the image built
-  from the Dockerfile `dev` stage (the only stage that installs
-  dependencies — there is no prod stage yet), frontend uses the `web`
+  from the Dockerfile `prod` stage (since section 13; it was `dev`), frontend uses the `web`
   stage (built SPA, security headers) with the e2e nginx config
   (SPA fallback + `/api/` proxy, same origin, no CORS), Caddy publishes
   80/443, db/redis/mailpit publish nothing.
@@ -253,3 +252,39 @@ timing, and the alpha/beta acceptance with the company. Known leftover
 from the prod checklist: cap login passwords at 72 bytes (bcrypt) in
 the authentication login path — new-password policy already caps it,
 and the prod database starts empty, so no account can hit it today.
+
+## 13. Integration into `feat/first-release` (2026-12-13)
+
+Only the deployment files of the `carlos` branch were brought (its older
+quotation email change was left out: `feat/first-release` already sends
+that PDF from its own observer). Changes made while integrating:
+
+- `prod.py` also requires `POSTGRES_PASSWORD`, `DJANGO_ALLOWED_HOSTS` and
+  `FRONTEND_URL`, refuses a short or `dev` secret key, sets
+  `CSRF_TRUSTED_ORIGINS` and `API_DOCS_ENABLED = False`.
+- Backend image: new Dockerfile `prod` stage (runtime dependencies only,
+  code inside the image, `config.settings.prod`).
+- `NUM_PROXIES=2` for the backend (Caddy + nginx). Without it every user
+  shared nginx's IP: one login rate limit for everybody and the same IP in
+  the activity log. **Check it on the server after redeploying.**
+- Gunicorn pool: `DB_POOL_MAX_SIZE=32` (= threads) for the backend only;
+  worker and beat forced to 0.
+- Caddy adds HSTS to every answer (Django only added it to the API's).
+- Login refuses passwords longer than 72 bytes before hashing (bcrypt).
+- `.env.prod.example` lists every variable, with the commands that generate
+  the secrets and the Gmail settings of the project account;
+  `.gitignore` now ignores `.env.prod` (it did not).
+
+Redeploy on the server (the instance ran `bcb9d0d`):
+
+```bash
+cd ~/imsi && git fetch && git checkout feat/first-release && git pull
+# compare .env.prod with .env.prod.example (new required variables)
+docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml \
+  -p imsi-prod up -d --build db redis backend worker beat frontend mailpit caddy
+```
+
+Still pending: real email (Gmail app password in `.env.prod`), a domain or
+a reserved IP, separate database roles, the AI provider, port 22 open to
+everybody, and the billing check (two A1 instances may exceed the free
+allowance; see section 1).

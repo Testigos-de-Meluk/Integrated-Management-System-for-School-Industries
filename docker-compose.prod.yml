@@ -12,9 +12,8 @@
 x-backend-prod: &backend-prod
   build:
     context: ./backend
-    # The Dockerfile only installs dependencies in the dev stage (there is
-    # no prod stage yet); prod overrides the command, the image is the same.
-    target: dev
+    # Runtime dependencies only, the code inside the image (no test tools).
+    target: prod
   env_file:
     - .env.prod
   volumes: !override
@@ -34,14 +33,26 @@ services:
     <<: *backend-prod
     command: sh -c "python manage.py migrate --noinput && gunicorn config.wsgi"
     ports: !override []
+    environment:
+      # Caddy and nginx sit in front: the client IP is the second-to-last X-Forwarded-For entry.
+      # With 0 every user would share nginx's IP (one login rate limit for everybody).
+      NUM_PROXIES: "2"
+      # Pool only for Gunicorn, one connection per thread (CLAUDE.md, "Production server").
+      GUNICORN_WORKERS: "2"
+      GUNICORN_THREADS: "32"
+      DB_POOL_MAX_SIZE: "32"
 
   worker:
     <<: *backend-prod
     command: celery -A config worker --loglevel=info
+    environment:
+      DB_POOL_MAX_SIZE: "0"
 
   beat:
     <<: *backend-prod
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    environment:
+      DB_POOL_MAX_SIZE: "0"
 
   frontend:
     build:
