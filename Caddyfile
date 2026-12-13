@@ -2,7 +2,11 @@
 # to the backend, as in the e2e setup. Caddy terminates TLS (automatic
 # HTTPS with a domain, or an IP certificate when SITE_ADDRESS is an IP)
 # and hides the API documentation in production.
-{$SITE_ADDRESS} {
+{
+	acme_ca https://acme-v02.api.letsencrypt.org/directory
+}
+
+https://{$SITE_ADDRESS} {
 	encode zstd gzip
 
 	@docs path /api/docs /api/docs/* /api/redoc /api/redoc/* /api/schema /api/schema/*
