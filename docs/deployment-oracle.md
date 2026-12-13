@@ -157,3 +157,99 @@ Azure-vs-this-VM decision, alpha/beta acceptance with the company,
 real-provider AI timing (~10 synthetic questions ≤ 3 s), and repeating
 the load tests on the reference preset from a suitable host. Until
 then, this instance is a test/smoke environment with synthetic data.
+
+## 11. Production mount on this instance (2026-12-13)
+
+How it works, end to end:
+
+```mermaid
+flowchart LR
+    U[Browser / team] -->|HTTPS 443| C[Caddy proxy]
+    U -->|HTTP 80| C
+    C -->|docs paths: 404| X[blocked]
+    C --> F[nginx: built SPA + /api/ proxy]
+    F --> B[Gunicorn + Django prod settings]
+    B --> DB[(PostgreSQL prod volume)]
+    B --> R[(Redis)]
+    B --> W[Celery worker / beat]
+    W --> M[Mailpit for now]
+```
+
+- **URL:** `https://<public IP>` (ephemeral; read it from the console).
+  Caddy terminates TLS. For a bare IP, Let’s Encrypt only issues
+  certificates under its `shortlived` profile (~6 days, auto-renewed by
+  Caddy); the Caddyfile sets that profile explicitly plus `default_sni`,
+  because browsers send no server name for IP addresses. HTTP redirects
+  to HTTPS (308). To move to a domain later: point DNS to the instance,
+  set `SITE_ADDRESS=<domain>` and `FRONTEND_URL=https://<domain>` in
+  `.env.prod`, recreate `caddy` and the backend/worker; nothing else
+  changes.
+- **Production settings** (`backend/config/settings/prod.py`, this
+  branch): refuses to start without independent `DJANGO_SECRET_KEY`,
+  `JWT_SIGNING_KEY`, `TOTP_ENCRYPTION_KEY` and `BACKUP_ENCRYPTION_KEY`;
+  `DEBUG=False`; secure cookies; HSTS + proxy SSL header. The API docs
+  (`/api/docs/`, `/api/redoc/`, `/api/schema/`) are hidden at the proxy
+  (404), not in Django’s URLconf.
+- **Secrets** were generated *on the server* into
+  `/home/ubuntu/imsi/.env.prod` (mode 600, never printed, never
+  committed): fresh `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, Fernet
+  `TOTP_ENCRYPTION_KEY`, base64 `BACKUP_ENCRYPTION_KEY` and a new
+  `POSTGRES_PASSWORD` for the prod project’s own database volume.
+  `.env.prod` is the file to hand to teammates out-of-band (like `.env`).
+- **Compose:** `docker-compose.prod.yml` overlays the dev compose as
+  project `imsi-prod` (separate volumes/network from the dev stack):
+  backend/worker/beat use Gunicorn/Celery commands on the image built
+  from the Dockerfile `dev` stage (the only stage that installs
+  dependencies — there is no prod stage yet), frontend uses the `web`
+  stage (built SPA, security headers) with the e2e nginx config
+  (SPA fallback + `/api/` proxy, same origin, no CORS), Caddy publishes
+  80/443, db/redis/mailpit publish nothing.
+  Up: `docker compose --env-file .env.prod -f docker-compose.yml
+  -f docker-compose.prod.yml -p imsi-prod up -d --build db redis
+  backend worker beat frontend mailpit caddy`.
+  Stop/rollback of production only:
+  `docker compose --env-file .env.prod -f docker-compose.yml
+  -f docker-compose.prod.yml -p imsi-prod down`
+  (the dev stack `imsi` keeps running untouched).
+- **Security list:** TCP/80 and TCP/443 were added to the shared VCN
+  security list (same list as section 9, source `0.0.0.0/0`). This also
+  opens 80/443 on the agent VM’s public IP (nothing listens there
+  publicly today). Restricting it is still the open decision from
+  section 9.
+- **Email — still not real.** `.env.prod` points `EMAIL_HOST=mailpit`
+  (internal capture only), because no SMTP provider account exists yet.
+  To go live, create the provider account (e.g. Resend), verify a
+  sender domain, and set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`,
+  `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL` in
+  `.env.prod`, then recreate backend/worker/beat and remove `mailpit`
+  from the `up` list. No code change is needed: Django’s SMTP backend
+  reads those variables (see `backend/config/settings/base.py`).
+- **AI provider:** `LLM_API_KEY` is empty in `.env.prod`, so AI features
+  stay off (statistics-only prices) until a production key is set there.
+
+## 12. Tests performed on this instance (2026-12-13)
+
+| Test | Where | Result |
+|---|---|---|
+| Inventory: cores/RAM/disk/uptime, Docker presence | SSH read-only | 2 OCPU ARM, 11 GiB, 58 GB free, no Docker (before setup) |
+| Dev stack smoke: build + `up`, `/api/health/`, frontend | Instance | 7/7 containers up; health ok; frontend 200 |
+| Idle resources with dev stack up | `docker stats` | Load 0.22; RAM 1.2/11 GiB; stack ~570 MB; disk 17 % |
+| Load `smoke` (`small`) | Section 8 | PASSED |
+| Load `normal` 5 min, `--enforce` | Section 8 | PASSED (aggregated p95 46 ms) |
+| Load `assistant` 3 min, `--enforce` | Section 8 | PASSED (simulated AI p95 2,036 ms vs 3,000 ms limit) |
+| Prod compose merge validation | `docker compose config -q` | OK (after fixing the backend image target to the Dockerfile `dev` stage, the only stage with dependencies) |
+| Django deploy check (prod settings) | `manage.py check --deploy` in prod backend | 0 errors; 2 warnings: CSRF middleware not enabled in base settings (pre-existing repo configuration), HSTS preload not set (not applicable to an IP) |
+| HTTPS through Caddy (IP certificate) | From operator PC | `GET /api/health/` 200 in 0.47 s, valid public certificate |
+| API docs hidden in production | Through Caddy | `/api/docs/` → 404 |
+| HTTP → HTTPS redirect | Through Caddy | 308 to `https://<IP>/` |
+| Dev stack unaffected by prod mount | Both projects on same host | Dev backend health still ok after prod came up |
+
+Not tested here: real SMTP delivery (no provider account yet), a named
+domain (only the IP URL), login flow with a real user on the prod
+database (no superadmin was created there, to avoid printing its
+one-time password), browser screens under load (`--screens`),
+`growth`/`stress`/`queries`/`restore` scenarios, real AI provider
+timing, and the alpha/beta acceptance with the company. Known leftover
+from the prod checklist: cap login passwords at 72 bytes (bcrypt) in
+the authentication login path — new-password policy already caps it,
+and the prod database starts empty, so no account can hit it today.
