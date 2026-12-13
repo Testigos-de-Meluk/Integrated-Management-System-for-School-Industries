@@ -282,9 +282,30 @@ cd ~/imsi && git fetch && git checkout feat/first-release && git pull
 # compare .env.prod with .env.prod.example (new required variables)
 docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml \
   -p imsi-prod up -d --build db redis backend worker beat frontend mailpit caddy
+docker restart imsi-prod-frontend-1   # nginx must look up the new backend
 ```
 
-Still pending: real email (Gmail app password in `.env.prod`), a domain or
+**Redeployed 2026-12-13 (Cristofer, over SSH) at `82f0411`.** Before
+updating, Carlos's loose copies of the deployment files, his local
+`load/run.py` change and a `pg_dump` of the production database were kept
+in `~/imsi-before-<date>` on the server (mode 700). Checked afterwards:
+settings `config.settings.prod`, `DEBUG False`, `NUM_PROXIES 2` (the
+activity log records the real client IP), pool 32 in the backend and 0 in
+the worker, no test tools in the image, `/api/health/` 200, HSTS and CSP on
+the SPA, `/api/docs/` and `/api/schema/` 404, HTTP → HTTPS 308, a password
+over 72 bytes answers 400, and the login page of this release.
+
+Two lessons of this redeploy:
+
+- The production backend image needs its own tag (`imsi-backend:prod`):
+  with `imsi-backend:dev` it replaced the development stack's image.
+- nginx resolves `backend` once, when it starts: after recreating the
+  backend, restart the frontend (`docker restart imsi-prod-frontend-1`),
+  or the API answers 502. Caddy, likewise, only reads a new `Caddyfile`
+  when recreated (`up -d --force-recreate caddy`).
+
+Still pending: no Superadministrador exists in the production database
+yet (`create_superadmin`), real email (Gmail app password in `.env.prod`), a domain or
 a reserved IP, separate database roles, the AI provider, port 22 open to
 everybody, and the billing check (two A1 instances may exceed the free
 allowance; see section 1).
