@@ -415,6 +415,11 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   (Dockerfile `prod` stage, `NUM_PROXIES=2`, pool only in the backend). Secrets only in the
   server's `.env.prod` (template `.env.prod.example`, ignored by git). Record, commands and
   measurements: `docs/deployment-oracle.md`.
+  **Plan B (laptop backup copy):** `docker-compose.fallback.yml` + `fallback/run.ps1` (see
+  `fallback/README.md`): same code and prod images, project `imsi-fallback`, its own secrets in
+  `.env.fallback` and synthetic demo data from `manage.py seed_demo` (reports module; refuses a
+  non-empty catalog or a real SMTP server); public HTTPS only through a Cloudflare Quick Tunnel.
+  Never copy the production database to a laptop.
 - **Backups (6a, done; Andrés):** `backups` module, API `/api/backups/` (`BACKUP_MANAGE`): GET
   inventory (filters date range, size MB, type, integrity; newest first), POST = "Respaldar ahora"
   (US 1.24; failure returned as `BACKUP_FAILED`, not raised, so its audit is kept; 409

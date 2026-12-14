@@ -153,6 +153,7 @@ activemq-data/
 .env.*
 !.env.example
 !.env.prod.example
+!.env.fallback.example
 .envrc
 .venv
 env/
