@@ -59,7 +59,7 @@ describe("WorkOrdersPage: generate an O.T. from an approved quotation (US 2.37)"
 
     await user.type(within(dialog).getByLabelText("NIT o documento del cliente"), "900123456");
     // Suggestions while typing: choose the customer from the list.
-    await user.click(await within(dialog).findByRole("button", { name: new RegExp(customer.name) }));
+    await user.click(await within(dialog).findByRole("option", { name: new RegExp(customer.name) }));
     await user.click(generate);
 
     expect(await screen.findByTestId("location")).toHaveTextContent("/ordenes-trabajo/w1");

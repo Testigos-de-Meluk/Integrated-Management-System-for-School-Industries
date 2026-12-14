@@ -189,6 +189,17 @@ def test_unknown_email_and_wrong_password_get_the_same_message(create_account):
     assert unknown["detail"] == wrong["detail"] == "Correo electrónico o contraseña incorrectos"
 
 
+def test_a_password_longer_than_72_bytes_is_refused_before_hashing(create_account):
+    # bcrypt reads at most 72 bytes: 40 "ñ" are 80 bytes but only 40 characters.
+    create_account()
+    client = APIClient()
+
+    for email in (EMAIL, "nadie@empresa.com"):
+        response = login(client, email=email, password="ñ" * 40)
+        assert response.status_code == 400
+        assert response.json()["errors"]["password"] == ["La contraseña es demasiado larga."]
+
+
 def test_three_wrong_passwords_lock_the_account_and_failures_are_persisted(create_account):
     create_account()
     client = APIClient()

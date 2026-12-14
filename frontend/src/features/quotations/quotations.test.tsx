@@ -169,9 +169,9 @@ describe("QuotationReviewPage (4b)", () => {
     expect(await screen.findByText("No hay clientes que coincidan.")).toBeInTheDocument();
     await user.clear(taxId);
     await user.type(taxId, "8001");
-    const option = await screen.findByRole("button", { name: /Cliente Inactivo/ });
+    const option = await screen.findByRole("option", { name: /Cliente Inactivo/ });
     expect(option).toHaveTextContent("Inactivo: no se puede vincular");
-    expect(option).toBeDisabled();
+    expect(option).toHaveAttribute("aria-disabled", "true");
   });
 
   it("an approved quotation is read-only", async () => {

@@ -1,52 +1,50 @@
-import { useId, useState } from "react";
+import { api, type Paginated } from "@/shared/api/http";
+import { Highlighted, SearchPicker } from "@/shared/ui/SearchPicker";
 
-import { useProducts } from "./api";
-
-const inputClass =
-  "field";
+import type { Product } from "./api";
 
 export type PickedProduct = { id: string; code: string; name: string; unit_of_measure: string };
 
-/** Search box over ACTIVE catalog products (quotation review, work orders). */
+/** ACTIVE products whose name or code contains the text (name matches first). */
+async function searchProducts(text: string): Promise<Product[]> {
+  const ask = (field: "name" | "code") =>
+    api.get<Paginated<Product>>("/products/", { [field]: text, status: "ACTIVE", page: 1, page_size: 8 });
+  const [byName, byCode] = await Promise.all([ask("name"), ask("code")]);
+  const seen = new Set<string>();
+  return [...byName.results, ...byCode.results]
+    .filter((product) => !seen.has(product.id) && seen.add(product.id))
+    .slice(0, 8);
+}
+
+/** Chooses an ACTIVE catalog product while typing (quotation review, work orders, WhatsApp review). */
 export function ProductPicker({
   onPick,
   label = "Agregar producto del catálogo",
   compact = false,
 }: {
-  onPick: (product: { id: string; code: string; name: string; unit_of_measure: string }) => void;
+  onPick: (product: PickedProduct) => void;
   label?: string;
   compact?: boolean;
 }) {
-  const inputId = useId();
-  const [text, setText] = useState("");
-  const query = text.trim();
-  // No request until there are 2 letters to search for.
-  const { data } = useProducts({ name: query, status: "ACTIVE" }, 1, 8, query.length >= 2);
-  const results = query.length >= 2 ? (data?.results ?? []) : [];
-
   return (
-    <div className={compact ? "relative" : "relative mt-4 max-w-md"}>
-      <label htmlFor={inputId} className={compact ? "sr-only" : "mb-1 block text-sm font-medium text-slate-700"}>
-        {label}
-      </label>
-      <input id={inputId} placeholder="Escriba al menos 2 letras del nombre" className={inputClass}
-        value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
-      {results.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
-          {results.map((product) => (
-            <li key={product.id}>
-              <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
-                onClick={() => { onPick(product); setText(""); }}>
-                <span className="font-medium">{product.name}</span>{" "}
-                <span className="text-xs text-slate-500">{product.code}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+    <SearchPicker<Product>
+      label={label}
+      showLabel={!compact}
+      className={compact ? "" : "mt-4 max-w-md"}
+      placeholder="Escriba el nombre o el código del producto"
+      source="products"
+      search={searchProducts}
+      keyOf={(product) => product.id}
+      emptyText="No hay productos activos que coincidan."
+      onPick={onPick}
+      renderOption={(product, text) => (
+        <>
+          <Highlighted value={product.name} text={text} />{" "}
+          <span className="font-mono text-xs text-slate-600">
+            <Highlighted value={product.code} text={text} />
+          </span>
+        </>
       )}
-      {query.length >= 2 && data && data.results.length === 0 && (
-        <p className="mt-1 text-xs text-slate-500">No hay productos activos con ese nombre.</p>
-      )}
-    </div>
+    />
   );
 }

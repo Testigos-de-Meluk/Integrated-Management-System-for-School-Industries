@@ -30,3 +30,17 @@ COPY . .
 USER appuser
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+
+# --- Production target: runtime dependencies only, the code inside the image ---------------------
+# Used by docker-compose.prod.yml (the API with Gunicorn, the Celery worker and Celery Beat).
+FROM base AS prod
+
+COPY requirements/base.txt requirements/base.txt
+RUN pip install -r requirements/base.txt
+
+COPY --chown=appuser:appuser . .
+
+USER appuser
+ENV DJANGO_SETTINGS_MODULE=config.settings.prod
+EXPOSE 8000
+CMD ["gunicorn", "config.wsgi"]

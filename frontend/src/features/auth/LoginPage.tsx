@@ -15,8 +15,8 @@ import { SUPPORT_EMAIL } from "@/shared/support";
 
 import { CodeInput } from "./CodeInput";
 
-// The workshop photo is not in the repository until the company authorizes it (the repository is
-// public): when the file is missing the panel shows only the company name.
+// Workshop photo (Industrias Escolares authorized it, December 2026). The panel still works without
+// the file: it then shows only the company name.
 const workshopPhoto = Object.values(
   import.meta.glob<string>("../../assets/login-workshop.jpg", { eager: true, import: "default" }),
 )[0];

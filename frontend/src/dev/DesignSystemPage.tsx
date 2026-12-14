@@ -7,6 +7,7 @@ import { Alert, Badge, FieldError, Loading, type Tone } from "@/shared/ui/Feedba
 import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Modal } from "@/shared/ui/Modal";
 import { TextField } from "@/shared/ui/TextField";
+import { Highlighted, SearchPicker } from "@/shared/ui/SearchPicker";
 import { SuggestInput } from "@/shared/ui/SuggestInput";
 import { showToast } from "@/shared/ui/toast";
 import { Toaster } from "@/shared/ui/Toaster";
@@ -35,6 +36,15 @@ const ICONS: { name: IconName; action: string }[] = [
 
 /** Synthetic names, for the suggestions example only. */
 const NAMES = ["Ana Prueba Gómez", "Andrés Ejemplo", "Luis Operador", "Laura Demo", "Colegio Ejemplo", "Institución Prueba"];
+type GalleryCustomer = { id: string; name: string; taxId: string; active: boolean };
+const GALLERY_CUSTOMERS: GalleryCustomer[] = [
+  { id: "1", name: "Colegio San José", taxId: "900123456-8", active: true },
+  { id: "2", name: "Institución Educativa La Paz", taxId: "800111222-1", active: false },
+  { id: "3", name: "Colegio Santa María", taxId: "901555444-2", active: true },
+];
+const searchGalleryCustomers = async (text: string) =>
+  GALLERY_CUSTOMERS.filter((c) => `${c.name} ${c.taxId}`.toLowerCase().includes(text.toLowerCase()));
+
 const suggestNames = async (text: string) =>
   NAMES.filter((name) => name.toLocaleLowerCase("es").includes(text.toLocaleLowerCase("es")));
 
@@ -106,6 +116,29 @@ export function DesignSystemPage() {
           </Button>
           <Button size="sm" variant="secondary">Anterior</Button>
           <Button disabled>Deshabilitado</Button>
+        </div>
+      </Section>
+
+      <Section title="Elegir un registro al escribir" description="SearchPicker (base de CustomerPicker y ProductPicker): resultados desde la primera letra, flechas, Enter y Esc; la lista ocupa su lugar en la página, así ningún diálogo ni tabla la corta. Los inactivos se ven pero no se eligen.">
+        <div className="max-w-md">
+          <SearchPicker<GalleryCustomer>
+            label="Cliente"
+            showLabel
+            placeholder="Escriba el NIT, documento o nombre del cliente"
+            source="gallery.customers"
+            search={searchGalleryCustomers}
+            keyOf={(c) => c.id}
+            isDisabled={(c) => !c.active}
+            emptyText="No hay clientes que coincidan."
+            onPick={(c) => showToast(`Elegido: ${c.name}`)}
+            renderOption={(c, text) => (
+              <>
+                <Highlighted value={c.name} text={text} />{" "}
+                <span className="font-mono text-xs text-slate-600"><Highlighted value={c.taxId} text={text} /></span>
+                {!c.active && <span className="block text-xs text-slate-600">Inactivo: reactívelo en Clientes para usarlo</span>}
+              </>
+            )}
+          />
         </div>
       </Section>
 

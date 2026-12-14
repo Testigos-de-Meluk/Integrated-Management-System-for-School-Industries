@@ -355,8 +355,8 @@ def cannot_choose(page: Page) -> None:
         dialog.get_by_text("Inactivo: reactívelo en Clientes para usarlo")
     ).to_be_visible()
     expect(
-        dialog.get_by_role("button", name=re.compile("Inactivo: reactívelo"))
-    ).to_be_disabled()
+        dialog.get_by_role("option", name=re.compile("Inactivo: reactívelo"))
+    ).to_have_attribute("aria-disabled", "true")
 
 
 # --- catalog: consult, filter, modify, reactivate (US 2.1, 2.2, 2.4, 2.6) ------------------------------------
