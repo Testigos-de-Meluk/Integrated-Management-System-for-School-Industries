@@ -231,8 +231,13 @@ demand" (the cards are the overview; each one opens its list).
   and the dialog is closed, a banner offers "Continuar restauración".
 - **A work table** (reviewing WhatsApp samples) is a page of its own with its breadcrumb
   (Historial de precios / archivo), like a quotation or a work order.
-- **Choosing a customer** (linking it to a quotation, generating an O.T.) uses `CustomerPicker`:
-  matches by NIT, document or name appear while typing, inactive ones listed but not selectable.
+- **Choosing a record while typing** uses `SearchPicker` (`shared/ui`), the base of
+  `CustomerPicker` (NIT, document or name: linking a customer to a quotation, generating or
+  editing an O.T.) and `ProductPicker` (name or code: quotation review, O.T., WhatsApp review). It
+  behaves like the filters' suggestions: results from the first character, arrows, Enter (alone
+  it takes the only match), Esc. Its list sits in the page flow, never floating, so no dialog or
+  scrolling table cuts it. Inactive records are listed but cannot be chosen. Never ask the user
+  to type a full identifier and press "Buscar".
 - **Approving needs every final price**: the button stays disabled and says what is missing, so
   a formal quotation never goes out incomplete. "Rechazar" is neutral; its dialog carries the red.
 - Every detail page (quotation, O.T., customer profile, WhatsApp review) starts with `BackButton`

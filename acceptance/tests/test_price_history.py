@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -68,7 +70,7 @@ def sample_status(page: Page, text: str, status: str) -> None:
 def confirm_sample(page: Page, product: dict, text: str) -> None:
     row = _sample(page, text)
     row.get_by_label("Producto del catálogo").fill(product["name"])
-    row.get_by_role("button", name=product["name"]).first.click()
+    row.get_by_role("option", name=re.compile(re.escape(product["name"]))).first.click()
     row.get_by_role("button", name="Confirmar").click()
     expect(_sample(page, text)).to_have_count(0)
 

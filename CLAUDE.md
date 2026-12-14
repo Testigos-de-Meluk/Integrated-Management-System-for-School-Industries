@@ -243,8 +243,8 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `filter-bar` + `field-label` + `filter-actions`, `field` (inputs, selects and md buttons are all 40 px),
   `table-wrap`/`table-head`/`table-row`, `tab`, and the `shared/ui` components (`Button` with `icon`,
   `iconEnd`, `loading`, `shortcut`; `Modal`; `Alert`; `FieldError`; `Badge` with `*_TONES`; `Loading`;
-  `Icon`; `showToast()`; `Menu` = row menu ⋮ for secondary or risky actions; `CustomerPicker` = choose a
-  customer while typing). Icons only on the main action of each screen and on downloads; every other button is text
+  `Icon`; `showToast()`; `Menu` = row menu ⋮ for secondary or risky actions; `SearchPicker` = choose a record
+  while typing, base of `CustomerPicker` and `ProductPicker`). Icons only on the main action of each screen and on downloads; every other button is text
   only (row actions are small secondary buttons; a row link that opens a page uses `buttonClass()`; the
   actions column has no visible title), and help text goes where the decision is (guide: "Buttons" and "Messages"). Filters always have visible labels; text filters use
   `SuggestInput` + `listSuggestions(path, param, pick)` (live suggestions from the list's own endpoint).

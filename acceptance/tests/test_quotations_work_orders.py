@@ -328,7 +328,7 @@ def look_inactive(page: Page, inactive: dict) -> None:
 
 @then("the inactive product is not offered")
 def inactive_not_offered(page: Page, inactive: dict) -> None:
-    expect(page.get_by_text("No hay productos activos con ese nombre.")).to_be_visible()
+    expect(page.get_by_text("No hay productos activos que coincidan.")).to_be_visible()
 
 
 @when("they choose to reject it")
@@ -534,7 +534,7 @@ def disabled_until_customer(page: Page, customer: dict) -> None:
     expect(generate).to_be_disabled()
     # The customer is suggested while typing: choose it from the list.
     dialog.get_by_label("NIT o documento del cliente").fill(customer["tax_id"])
-    dialog.get_by_role("button", name=re.compile(re.escape(customer["name"]))).click()
+    dialog.get_by_role("option", name=re.compile(re.escape(customer["name"]))).click()
     expect(generate).to_be_enabled()
 
 
@@ -558,7 +558,7 @@ def generate_ui(page: Page, quotation: dict, customer: dict) -> dict:
     dialog = page.get_by_role("dialog")
     # The customer is suggested while typing: choose it from the list.
     dialog.get_by_label("NIT o documento del cliente").fill(customer["tax_id"])
-    dialog.get_by_role("button", name=re.compile(re.escape(customer["name"]))).click()
+    dialog.get_by_role("option", name=re.compile(re.escape(customer["name"]))).click()
     dialog.get_by_role("button", name="Generar O.T.").click()
     heading = page.get_by_role("heading", level=1)
     expect(heading).to_contain_text(re.compile(r"OT-\d{8}-\d{5}"))
