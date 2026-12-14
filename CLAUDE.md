@@ -409,8 +409,9 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
 - **No company server; deployment (corrections 3.5):** Industrias Escolares has no server. IMSI
   runs on a **cloud virtual machine** with the same Docker Compose: **Oracle Cloud** Ampere A1
   (ARM, 2 OCPU / 12 GB, Ubuntu 24.04; Carlos, December 2026; Azure for Students failed). Production
-  = `docker-compose.prod.yml` over `docker-compose.yml`, project `imsi-prod`: Caddy (HTTPS, IP
-  certificate `shortlived` until there is a domain; HSTS) → nginx (built SPA + `/api/`) → Gunicorn
+  = `docker-compose.prod.yml` over `docker-compose.yml`, project `imsi-prod`, at
+  **https://imsi-escolares.duckdns.org** (free DuckDNS name, December 2026): Caddy (Let's Encrypt,
+  `ACME_PROFILE` classic for a domain, shortlived only for a bare IP; HSTS) → nginx (built SPA + `/api/`) → Gunicorn
   (Dockerfile `prod` stage, `NUM_PROXIES=2`, pool only in the backend). Secrets only in the
   server's `.env.prod` (template `.env.prod.example`, ignored by git). Record, commands and
   measurements: `docs/deployment-oracle.md`.
@@ -561,9 +562,10 @@ The first push/PR happens when the user decides (first release with several modu
 - **Design patterns:** code and `docs/design-patterns/README.md` done (December 2026). NFR-05-01
   also asks to verify them in **code reviews**: the team must do and record them.
 - **Deployment** (corrections open item 9): running on Oracle (see "No company server"). Still
-  pending: redeploy the latest `feat/first-release` there and check `NUM_PROXIES`; real email
-  (Gmail app password of imsi4project@gmail.com in `.env.prod`); a domain or reserved IP; the
-  database roles below; port 22 open to everybody; confirm the second A1 instance is not billed.
+  pending: reserve the public IP (DuckDNS points to it; if it changes, update DuckDNS); the
+  database roles below; port 22 open to everybody; confirm the second A1 instance is not billed;
+  automated agents must never test against production (one paired its own authenticator on the
+  Superadministrador account in December 2026).
 - **WhatsApp screenshots** (6c left them out): only if there is time, with a vision-capable model
   or OCR.
 - **AI in production**: verified in Docker with OpenCode Go (development only); switch to a

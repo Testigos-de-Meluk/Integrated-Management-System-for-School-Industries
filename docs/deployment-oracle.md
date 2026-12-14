@@ -309,3 +309,19 @@ yet (`create_superadmin`), real email (Gmail app password in `.env.prod`), a dom
 a reserved IP, separate database roles, the AI provider, port 22 open to
 everybody, and the billing check (two A1 instances may exceed the free
 allowance; see section 1).
+
+## 14. Real email and domain (2026-12-13)
+
+- **Email:** Gmail SMTP of the project account `imsi4project@gmail.com`
+  (app password, 2-Step Verification on), set on the server by
+  `~/imsi-set-email.sh`, which asks for the password without showing it and
+  sends a test email. Mailpit still runs but receives nothing.
+- **Domain:** `imsi-escolares.duckdns.org` (DuckDNS, free) → the public
+  IP. `.env.prod`: `SITE_ADDRESS`, `FRONTEND_URL=https://<domain>`,
+  `DJANGO_ALLOWED_HOSTS=<domain>,backend`, `ACME_PROFILE=classic` (90-day
+  certificate; `shortlived` is only for a bare IP). The IP is still
+  ephemeral: reserve it, or update DuckDNS if it changes.
+- **Incident:** an automated agent with SSH access logged in as the
+  Superadministrador and paired its own authenticator several times,
+  deleting the pairing directly in the database (not audited). Resolved by
+  the team; agents must test in the disposable stacks, never in production.

@@ -68,6 +68,7 @@ services:
     image: caddy:2-alpine
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env.prod}
+      ACME_PROFILE: ${ACME_PROFILE:-shortlived}
     ports:
       - "80:80"
       - "443:443"

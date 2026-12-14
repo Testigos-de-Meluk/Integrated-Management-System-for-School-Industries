@@ -11,7 +11,9 @@
 	tls {
 		issuer acme {
 			dir https://acme-v02.api.letsencrypt.org/directory
-			profile shortlived
+			# shortlived (~6 days) is the only one Let's Encrypt issues for a bare IP;
+			# with a domain use classic (90 days): ACME_PROFILE in .env.prod.
+			profile {$ACME_PROFILE}
 		}
 	}
 	encode zstd gzip
