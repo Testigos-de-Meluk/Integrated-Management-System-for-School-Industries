@@ -240,7 +240,7 @@ demand" (the cards are the overview; each one opens its list).
   to type a full identifier and press "Buscar".
 - **Approving needs every final price**: the button stays disabled and says what is missing, so
   a formal quotation never goes out incomplete. "Rechazar" is neutral; its dialog carries the red.
-- Every detail page (quotation, O.T., customer profile, WhatsApp review) starts with `BackButton`
+- Every detail page (quotation, O.T., customer profile, WhatsApp review, weekly report) starts with `BackButton`
   ("← Volver a …"): it returns to where the user came from, or to the list when opened directly.
   The arrow is the one icon allowed on a secondary button.
 - The menu is grouped (Operación, Datos maestros, Sistema) with dark bold headers over indented

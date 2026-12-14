@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 
 import { ApiError } from "@/shared/api/http";
 import { formatCOP, formatDateOnly } from "@/shared/format";
+import { BackButton } from "@/shared/ui/BackButton";
 import { Button } from "@/shared/ui/Button";
 
 import { downloadWeeklyReport, useWeeklyReport } from "./api";
@@ -40,6 +41,7 @@ export function WeeklyReportPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
+      <BackButton to="/" label="Volver al inicio" />
       <div className="page-header">
         <div>
           <h1 className="page-title">Informe semanal</h1>
