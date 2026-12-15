@@ -20,7 +20,8 @@ Sources of truth, in order of precedence:
    screens and their permissions, conventions, tests.
 
 Documentation lives in `docs/`: `workshops/` (course deliverables, already corrected), `design-patterns/`,
-`design-system/`, `testing/` and `security-audits/` (one file per audit date).
+`design-system/`, `testing/` (`README.md` = every test by category; `test-plan.md` = plan and log),
+`docker/` (images and Compose files), `deployment-oracle.md` and `security-audits/` (one file per audit date).
 
 ## Conventions
 
@@ -546,10 +547,10 @@ The first push/PR happens when the user decides (first release with several modu
   covers (Daniel still listed) and BPMN M2_05 / M2_06.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
-  Cristofer); 2 frontend unit/component tests (done, Carlos; 130 tests today, 87.5 %); 3 API:
+  Cristofer); 2 frontend unit/component tests (done, Carlos; 132 tests today, 87.1 % of lines); 3 API:
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
   (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
-  Cristofer; HTTPS/HSTS, NFR-01-01, are checked in the deployment); 5 load, stress and volume (done,
+  Cristofer; HTTPS/HSTS, NFR-01-01, checked on the deployed system in December 2026); 5 load, stress and volume (done,
   Cristofer); 6 acceptance (**in progress**, Cristofer): **automated part done**
   (December 2026): `acceptance/` (see its README) + `docker-compose.acceptance.yml` on top of the e2e
   system, Gherkin in **English** (team decision) run by **pytest-bdd** + Playwright for Python in a real
@@ -559,10 +560,12 @@ The first push/PR happens when the user decides (first release with several modu
   corrected with the team (a "Conciliada" O.T. can still be annulled, as 2.39.1 and Step 5 say;
   corrections README, US 2.40). The e2e/acceptance system shares a `backups` volume between API and worker
   (the restore test needs it). Next: alpha/beta sessions with the company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
-  users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 498 tests, 94 % line + branch coverage.
+  users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 504 tests, 95 % line + branch coverage.
 - **Real AI time (NFR-02-02):** the load tests simulate it. With the user's permission, send about 10
   synthetic questions to the production provider and check that each answer takes ≤ 3 s.
-- **Repeat the load tests on the real server** when deploying (today's results are an estimate).
+- **Repeat the load tests on the real server:** Carlos ran `smoke`, `normal` and `assistant` with the
+  `small` preset on Oracle (passed, December 2026); the reference preset, `stress` and the real AI are
+  still to be measured there.
 - **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
 - **Design patterns:** code and `docs/design-patterns/README.md` done (December 2026). NFR-05-01
   also asks to verify them in **code reviews**: the team must do and record them.

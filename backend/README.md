@@ -8,7 +8,7 @@ follows the hexagonal architecture** (ports and adapters).
 ```
 backend/
 ├── config/                     # Django project: settings, root URLs, WSGI/ASGI, Celery app
-│   └── settings/               # base.py (shared), dev.py (Docker Compose), test.py (pytest)
+│   └── settings/               # base.py (shared), dev.py (Docker Compose), test.py (pytest), prod.py (server)
 ├── modules/                    # One package per business module
 │   └── <module>/
 │       ├── domain/             # Entities, value objects, domain services, events. Pure Python.
@@ -24,6 +24,8 @@ backend/
 │           └── persistence/    # Outbound adapters: repositories and entity <-> model mappers
 ├── tests/                      # pytest suite (synthetic data only, NFR-05-02)
 ├── requirements/               # base.txt (runtime), dev.txt (tests and linters)
+├── gunicorn.conf.py            # Production web server (threads, timeouts)
+├── Dockerfile                  # Targets: dev (code mounted, test tools) and prod (code inside, runtime only)
 └── pyproject.toml              # ruff, pytest, coverage and import-linter configuration
 ```
 
@@ -38,11 +40,11 @@ backend/
 | `customers` | `/api/customers/` | Natural persons / legal entities, 360° profile, commercial notes | Done |
 | `chatbot` | `/api/chatbot/` | Hybrid virtual assistant (guided steps + free-text proposals) | Done |
 | `quotations` | `/api/quotations/` | Price-range estimation, PDF, review, approval, rejection | Done |
-| `work_orders` | `/api/work-orders/` | O.T. generation from approved quotations and status lifecycle | Done (5a) |
+| `work_orders` | `/api/work-orders/` | O.T. generation from approved quotations and status lifecycle | Done (5a, 5b) |
 | `accounting_export` | `/api/accounting-export/` | Export queue of work orders and Odoo export batches (sale order import `.xlsx`) | Done (5c queue, 5d batches) |
 | `backups` | `/api/backups/` | Daily encrypted full/differential backups, inventory, verification, download | Done (6a backups, 6b restore with sandbox) |
 | `price_history` | `/api/price-history/` | WhatsApp chat import and review of price samples | Done (6c) |
-| `reports` | `/api/reports/` | Home dashboard and weekly report (read-only, no tables) | Done |
+| `reports` | `/api/reports/` | Home dashboard and weekly report (read-only, no tables); `seed_demo` command | Done |
 
 A *Skeleton* module only has its package layout, permission and empty `urlpatterns`: it has no
 endpoint yet. `chatbot` exposes the public side of the assistant; the admin review of quotations
@@ -119,9 +121,20 @@ Failed logins must be **saved** (lockout counter and audit) even though the requ
 use cases return an `Outcome` with the error instead of raising it (raising would roll back the
 request's transaction). In Swagger UI, use **Authorize** with the access token.
 
-**Production keys** (never commit them): `JWT_SIGNING_KEY` (long random string) and
+**Production keys** (never commit them): `JWT_SIGNING_KEY` (long random string),
 `TOTP_ENCRYPTION_KEY` (Fernet key: `python -c "from cryptography.fernet import Fernet;
-print(Fernet.generate_key().decode())"`). Empty values are only acceptable in development.
+print(Fernet.generate_key().decode())"`) and `BACKUP_ENCRYPTION_KEY`. Empty values are only
+acceptable in development: `config.settings.prod` refuses to start without them.
+
+### Production
+
+`config.settings.prod` (selected by the `prod` image and `.env.prod`): `DEBUG=False`, its own JWT,
+TOTP and backup keys, secure cookies, HSTS, HTTPS redirect behind the proxy
+(`SECURE_PROXY_SSL_HEADER`), no API documentation, and it also requires `POSTGRES_PASSWORD`,
+`DJANGO_ALLOWED_HOSTS` and `FRONTEND_URL`. The web server is Gunicorn (`gunicorn.conf.py`: 2 processes
+× 32 threads), with a pool of 32 database connections only there and two trusted proxies in front
+(Caddy and nginx, setting `NUM_PROXIES` in `docker-compose.prod.yml`).
+Deployment record: `docs/deployment-oracle.md`.
 
 ### First Superadministrador
 
@@ -156,4 +169,6 @@ docker compose exec backend lint-imports              # architecture rules
 docker compose exec backend python manage.py makemigrations --check --dry-run   # as in CI
 docker compose exec backend python manage.py makemigrations
 docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py sync_export_queue   # repair the Odoo export queue (safe to repeat)
+docker compose exec backend python manage.py seed_demo           # demo data: empty system + Mailpit only
 ```

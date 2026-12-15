@@ -70,6 +70,7 @@ Everyday commands:
 | Browser tests (Playwright and axe, disposable environment) | See [`e2e/README.md`](e2e/README.md) |
 | Security checks (gitleaks, Bandit, pip-audit, npm audit, ZAP) | See [`security/README.md`](security/README.md) |
 | Load, stress and volume tests (Locust) | See [`load/README.md`](load/README.md) |
+| Acceptance tests (Gherkin + Playwright, all 70 user stories) | See [`acceptance/README.md`](acceptance/README.md) |
 
 Every push runs the same checks in GitHub Actions; the test plan is in
 [`docs/testing/test-plan.md`](docs/testing/test-plan.md).
@@ -77,7 +78,28 @@ Every push runs the same checks in GitHub Actions; the test plan is in
 Code changes are picked up automatically (Django and Vite reload). The Celery worker does **not**
 reload: restart it with `docker compose restart worker beat` after changing tasks.
 
-More details: [`backend/README.md`](backend/README.md) (architecture rules and commands).
+More details: [`backend/README.md`](backend/README.md) (architecture rules and commands) and
+[`frontend/README.md`](frontend/README.md) (screens, conventions and tests).
+
+## Deployment
+
+IMSI runs at **https://imsi-escolares.duckdns.org** on an Oracle Cloud virtual machine (ARM, Ubuntu
+24.04) with the same Docker Compose files: `docker-compose.yml` + `docker-compose.prod.yml`, project
+`imsi-prod`.
+
+```
+Browser ──HTTPS──▶ Caddy (Let's Encrypt, HSTS) ──▶ nginx (built SPA + /api/) ──▶ Gunicorn (Django, prod settings)
+                                                                                   ├─ PostgreSQL 16
+                                                                                   ├─ Redis ── Celery worker + beat
+                                                                                   └─ Gmail SMTP (emails)
+```
+
+- Secrets live only in the server's `.env.prod` (template [`.env.prod.example`](.env.prod.example));
+  `config.settings.prod` refuses to start without them.
+- How to deploy, every command, decision and measurement:
+  [`docs/deployment-oracle.md`](docs/deployment-oracle.md).
+- **Plan B:** the same system on a team laptop, with its own secrets and demo data, in one command:
+  [`fallback/README.md`](fallback/README.md).
 
 ## API overview
 
@@ -92,9 +114,18 @@ All routes live under `/api/`. Swagger UI at `/api/docs/`, ReDoc at `/api/redoc/
 | `/api/customers/` | Customers, `by-tax-id/<tax_id>/`, 360° history, commercial notes |
 | `/api/chatbot/` | Public assistant: `catalog/`, `assistant/`, `proposal/`, `estimate/`, `quotations/`, quotation `pdf/` and `email/` |
 | `/api/quotations/` | Admin review: list, detail, `modify/`, `approve/`, `reject/`, `customer/`, `pdf/` |
+| `/api/work-orders/` | Work orders: list, `available-quotations/`, generate, edit, `cancel/`, `reconcile/` |
+| `/api/accounting-export/` | Odoo export: `queue/`, `batches/` (create, list, `file/` re-download) |
+| `/api/backups/` | Backups: inventory, back up now, `verify/`, `file/`; `restores/` (test, confirm, cancel) |
+| `/api/price-history/` | WhatsApp chats: `imports/`, price `samples/` (correct, confirm, discard) |
+| `/api/audit-log/` | Activity log: list, `options/`, `export/` (Excel), entry detail |
+| `/api/reports/` | `dashboard/` (home) and `weekly/` (+ `weekly/pdf/`) |
+| `/api/calendar/holidays/` | Colombian holidays of a year (business days) |
 
-`auth/me/` returns the current user and permissions; `auth/activity/` records activity so the
-15-minute inactivity timeout counts real use.
+`auth/me/` returns the current user and permissions (used by the API, security and acceptance
+tests; the SPA gets the same data from `login`/`refresh`); `auth/activity/` records activity so the
+15-minute inactivity timeout counts real use. In production `/api/docs/`, `/api/redoc/` and
+`/api/schema/` do not exist.
 
 ## Repository Structure
 
@@ -111,6 +142,8 @@ Integrated-Management-System-for-School-Industries/
 ├── security/                   # Security checks (secrets, code, dependencies, OWASP ZAP)
 ├── load/                       # Locust: load, stress and volume tests
 ├── acceptance/                 # Acceptance: Gherkin scenarios (pytest-bdd) in a real browser
+├── fallback/                   # Plan B: run.ps1 to start IMSI on a team laptop
+├── .github/workflows/ci.yml    # CI: backend, frontend, API, browser, load and security jobs
 ├── frontend/                   # React + TypeScript + Vite (SPA, client-side rendering)
 │   ├── src/
 │   │   ├── app/                # Providers and router
@@ -121,12 +154,20 @@ Integrated-Management-System-for-School-Industries/
 │   └── README.md
 ├── CLAUDE.md                   # Working guide: conventions, architecture rules, roadmap
 ├── docker-compose.yml          # Local development environment
+├── docker-compose.prod.yml     # Production override (Gunicorn, built SPA, Caddy)
+├── docker-compose.fallback.yml # Plan B on a laptop
+├── docker-compose.*.yml        # Disposable test environments (api-tests, e2e, acceptance, security, load)
+├── Caddyfile                   # HTTPS reverse proxy of production
 ├── .env.example                # Environment variables template (copy to .env)
+├── .env.prod.example           # Production variables (the real .env.prod only on the server)
+├── .env.fallback.example       # Plan B variables (fallback/run.ps1 creates .env.fallback)
 ├── docs/
+│   ├── deployment-oracle.md    # Production deployment record
+│   ├── docker/                 # How Docker and Compose are used (development, production, tests)
 │   ├── design-patterns/        # Where each design pattern lives in the code (NFR-05-01)
 │   ├── design-system/          # Interface design system (tokens, components, shortcuts)
 │   ├── security-audits/        # Security audit records (one file per audit date)
-│   ├── testing/                # Test plan and results log
+│   ├── testing/                # Testing overview (README), test plan and results log
 │   └── workshops/              # Course deliverables (Workshop 1 and 2, already corrected)
 │       ├── Corrections/
 │       │   └── README.md
@@ -172,9 +213,12 @@ Integrated-Management-System-for-School-Industries/
 
 | Path | Description |
 | --- | --- |
+| [`deployment-oracle.md`](docs/deployment-oracle.md) | Production deployment on Oracle Cloud: server, commands, decisions, checks and incidents. |
+| [`docker/README.md`](docs/docker/README.md) | Docker in IMSI: the images, every Compose file, production, plan B and the test environments. |
 | [`design-patterns/README.md`](docs/design-patterns/README.md) | Each design pattern (NFR-05-01) with the files and lines where it lives. |
 | [`design-system/README.md`](docs/design-system/README.md) | Design system of the interface: color, typography, sizes, motion, components, icons and keyboard shortcuts. |
 | [`security-audits/`](docs/security-audits/) | Security audit records, one file per audit date (today [`2026-11-26.md`](docs/security-audits/2026-11-26.md)). |
+| [`testing/README.md`](docs/testing/README.md) | Every test of IMSI by category: how many, coverage, how to run them and what is not tested. |
 | [`testing/test-plan.md`](docs/testing/test-plan.md) | Test plan and results log. |
 | [`workshops/`](docs/workshops/) | Course deliverables, described below. |
 
