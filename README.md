@@ -168,9 +168,7 @@ Integrated-Management-System-for-School-Industries/
 │   ├── design-system/          # Interface design system (tokens, components, shortcuts)
 │   ├── security-audits/        # Security audit records (one file per audit date)
 │   ├── testing/                # Testing overview (README), test plan and results log
-│   └── workshops/              # Course deliverables (Workshop 1 and 2, already corrected)
-│       ├── Corrections/
-│       │   └── README.md
+│   └── workshops/              # Course deliverables (Workshop 1 and 2)
 │       ├── Workshop-1/
 │       │   ├── Analysis.pdf
 │       │   ├── User_Story_Map_Testigos_De_Meluk.drawio
@@ -221,12 +219,6 @@ Integrated-Management-System-for-School-Industries/
 | [`testing/README.md`](docs/testing/README.md) | Every test of IMSI by category: how many, coverage, how to run them and what is not tested. |
 | [`testing/test-plan.md`](docs/testing/test-plan.md) | Test plan and results log. |
 | [`workshops/`](docs/workshops/) | Course deliverables, described below. |
-
-### Corrections (`docs/workshops/Corrections/`)
-
-| Path | Description |
-| --- | --- |
-| `README.md` | Corrections to Workshops 1 and 2: what changed and what is kept. The Workshop files are already corrected (December 2026), except the PNG mockups. |
 
 ### Workshop 1: Analysis (`docs/workshops/Workshop-1/`)
 
