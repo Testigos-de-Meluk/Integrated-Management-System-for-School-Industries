@@ -20,7 +20,8 @@ Sources of truth, in order of precedence:
    screens and their permissions, conventions, tests.
 
 Documentation lives in `docs/`: `workshops/` (course deliverables, already corrected), `design-patterns/`,
-`design-system/`, `testing/` and `security-audits/` (one file per audit date).
+`design-system/`, `testing/` (`README.md` = every test by category; `test-plan.md` = plan and log),
+`docker/` (images and Compose files), `deployment-oracle.md` and `security-audits/` (one file per audit date).
 
 ## Conventions
 

@@ -163,10 +163,11 @@ Integrated-Management-System-for-School-Industries/
 ├── .env.fallback.example       # Plan B variables (fallback/run.ps1 creates .env.fallback)
 ├── docs/
 │   ├── deployment-oracle.md    # Production deployment record
+│   ├── docker/                 # How Docker and Compose are used (development, production, tests)
 │   ├── design-patterns/        # Where each design pattern lives in the code (NFR-05-01)
 │   ├── design-system/          # Interface design system (tokens, components, shortcuts)
 │   ├── security-audits/        # Security audit records (one file per audit date)
-│   ├── testing/                # Test plan and results log
+│   ├── testing/                # Testing overview (README), test plan and results log
 │   └── workshops/              # Course deliverables (Workshop 1 and 2, already corrected)
 │       ├── Corrections/
 │       │   └── README.md
@@ -213,9 +214,11 @@ Integrated-Management-System-for-School-Industries/
 | Path | Description |
 | --- | --- |
 | [`deployment-oracle.md`](docs/deployment-oracle.md) | Production deployment on Oracle Cloud: server, commands, decisions, checks and incidents. |
+| [`docker/README.md`](docs/docker/README.md) | Docker in IMSI: the images, every Compose file, production, plan B and the test environments. |
 | [`design-patterns/README.md`](docs/design-patterns/README.md) | Each design pattern (NFR-05-01) with the files and lines where it lives. |
 | [`design-system/README.md`](docs/design-system/README.md) | Design system of the interface: color, typography, sizes, motion, components, icons and keyboard shortcuts. |
 | [`security-audits/`](docs/security-audits/) | Security audit records, one file per audit date (today [`2026-11-26.md`](docs/security-audits/2026-11-26.md)). |
+| [`testing/README.md`](docs/testing/README.md) | Every test of IMSI by category: how many, coverage, how to run them and what is not tested. |
 | [`testing/test-plan.md`](docs/testing/test-plan.md) | Test plan and results log. |
 | [`workshops/`](docs/workshops/) | Course deliverables, described below. |
 
