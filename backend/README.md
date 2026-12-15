@@ -131,8 +131,9 @@ acceptable in development: `config.settings.prod` refuses to start without them.
 `config.settings.prod` (selected by the `prod` image and `.env.prod`): `DEBUG=False`, its own JWT,
 TOTP and backup keys, secure cookies, HSTS, HTTPS redirect behind the proxy
 (`SECURE_PROXY_SSL_HEADER`), no API documentation, and it also requires `POSTGRES_PASSWORD`,
-`DJANGO_ALLOWED_HOSTS` and `FRONTEND_URL`. The API runs with Gunicorn (`gunicorn.conf.py`: 2 processes
-× 32 threads, a connection pool of 32 only in the API, `NUM_PROXIES=2` behind Caddy and nginx).
+`DJANGO_ALLOWED_HOSTS` and `FRONTEND_URL`. The web server is Gunicorn (`gunicorn.conf.py`: 2 processes
+× 32 threads), with a pool of 32 database connections only there and two trusted proxies in front
+(Caddy and nginx, setting `NUM_PROXIES` in `docker-compose.prod.yml`).
 Deployment record: `docs/deployment-oracle.md`.
 
 ### First Superadministrador
