@@ -2,7 +2,7 @@
 
 The work orders module reads them to generate an O.T. and links a customer when the quotation has
 none (the only change allowed after approval, FR-02-15). It does not grant ``QUOTATION_MANAGE``:
-the read access is part of ``WORK_ORDER_MANAGE`` (corrections README, 4.4), which is checked here.
+the read access is part of ``WORK_ORDER_MANAGE`` (role-permission matrix), which is checked here.
 No prices cross this port: work orders have none.
 """
 

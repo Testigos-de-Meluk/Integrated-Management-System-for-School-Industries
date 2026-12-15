@@ -1,7 +1,7 @@
 """Approved quotations for the work orders module (implements ``ApprovedQuotations``, FR-02-20).
 
 Requires ``WORK_ORDER_MANAGE``: the Operador generates O.T.s without being able to review
-quotations (corrections README, 4.4).
+quotations (role-permission matrix, ``shared_kernel.domain.security``).
 """
 
 from uuid import UUID

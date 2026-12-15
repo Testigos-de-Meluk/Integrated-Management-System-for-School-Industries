@@ -1,6 +1,6 @@
 """Work order (O.T.) aggregate: FR-02-19 … FR-02-23 as corrected in step 5.
 
-Cycle (corrections README, summary item 17):
+Cycle (step 5 decision):
 
     PENDING ──export file──▶ REGISTERED_IN_ACCOUNTING ──real dispatch date──▶ RECONCILED
        │                            │                                        │

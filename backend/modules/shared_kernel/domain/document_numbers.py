@@ -1,6 +1,6 @@
 """Human references of business documents: ``COT-20261127-00042``, ``OT-20261127-00007``.
 
-Format (step 5 decision, corrections README, summary item 16): prefix, the **local** creation date
+Format (step 5 decision): prefix, the **local** creation date
 (Colombia, so an order generated at 8 p.m. does not carry tomorrow's date) and a **global**
 consecutive per document type that never restarts. Five digits are padded; past 99 999 the number
 simply grows.

@@ -10,7 +10,7 @@ section, the status table and the results log in the same commit.
 
 | Quality attribute | Requirement | Measured by |
 |---|---|---|
-| Functionality | Functional requirements and user stories (Workshop 1, corrections README) | Unit, integration, API, system and acceptance tests |
+| Functionality | Functional requirements and user stories (Workshop 1) | Unit, integration, API, system and acceptance tests |
 | Reliability | NFR-05-02: 100 % of the tests pass on every integration | CI (GitHub Actions) on every push |
 | Maintainability | NFR-05-01 (patterns), hexagonal architecture | Static analysis, import-linter contracts, coverage gate |
 | Performance and scalability | NFR-02-01 (95 % ≤ 2 s with 20 users), NFR-02-02 (50 assistant users), NFR-07-01 (1,000 sessions) and NFR-07-02 (millions of rows) | Load, stress and volume tests (phase 5) |
@@ -343,7 +343,7 @@ The responsible person of each phase is chosen when the phase starts.
    2.16, 2.18, 2.27, 2.28, 2.29, 2.30, 2.34, 2.37, 2.39, 2.40. Result: **115 passed and 2 manual (skipped)**. The
    first run failed one scenario: criterion 2.40.4 ("a Conciliada O.T. cannot change") contradicted 2.39.1 and the
    Step 5 decision ("annul from any status except Anulada"). The team decided that a Conciliada O.T.
-   can still be annulled (recorded in the corrections README, US 2.40); its two scenarios now say so. The two `@manual` scenarios (1.22.3, waiting 15 real minutes; 2.34.4,
+   can still be annulled (recorded in the Workshop 1 analysis, US 2.40); its two scenarios now say so. The two `@manual` scenarios (1.22.3, waiting 15 real minutes; 2.34.4,
    checking Odoo) are checked by people in the alpha session. Reports: `acceptance-junit.xml` and
    `acceptance-cucumber.json`.
 

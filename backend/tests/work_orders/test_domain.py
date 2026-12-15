@@ -1,4 +1,4 @@
-"""Work order rules without a database (corrections README, summary item 17)."""
+"""Work order rules without a database (step 5 decision)."""
 
 from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4

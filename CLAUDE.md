@@ -12,11 +12,12 @@ Team *Testigos de Meluk*: Cristofer Ordoñez, Andrés Franco, Carlos Cuervo, Jua
 
 Sources of truth, in order of precedence:
 
-1. `docs/workshops/Corrections/README.md` — corrections to the Workshop 1/2 deliverables (what changes and
-   what is kept). **It overrides the PDFs, mockups and diagrams** wherever they conflict.
-2. `docs/workshops/Workshop-1/` (analysis: requirements, user stories) and `docs/workshops/Workshop-2/`
-   (design: BPMN, class diagram, mockups, DB model, architecture).
-3. `backend/README.md` — architecture rules, module template, commands; `frontend/README.md` — layout,
+1. `docs/workshops/Workshop-1/` (analysis: requirements, user stories) and `docs/workshops/Workshop-2/`
+   (design: BPMN, class diagram, mockups, DB model, architecture), already corrected, and the team
+   decisions recorded in this file. Where a PNG mockup disagrees with them, the mockup is outdated.
+   (The former corrections README was removed from the repository in December 2026; it stays in the
+   Git history.)
+2. `backend/README.md` — architecture rules, module template, commands; `frontend/README.md` — layout,
    screens and their permissions, conventions, tests.
 
 Documentation lives in `docs/`: `workshops/` (course deliverables, already corrected), `design-patterns/`,
@@ -125,7 +126,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   triggers do not stop the table owner (see pending items). Never include passwords/hashes.
   `actor_type` USER / SYSTEM / ANONYMOUS: a failed login on an **existing** account records that
   account as actor (USER = "the account involved", not proof that its owner acted); only an
-  unknown email is ANONYMOUS (as in the corrections README).
+  unknown email is ANONYMOUS (team decision).
 - **Text rules:** names use `shared_kernel.domain.text.clean_text` (collapses spaces, collects
   errors); free text with line breaks (terms, reasons) uses quotations' `clean_multiline_text`.
 - **Events (Observer + Singleton):** services call `EventPublisher.notify(event)`; the observers are classes
@@ -327,7 +328,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   Each item stores `price_source` (HISTORY / AI), shown to the requester ("Estimado con IA") and
   in the review. Personal data is never sent to the AI.
 - **Accounting system: Odoo Community 20 replaces Siigo Pyme 10.1** (decision of Industrias
-  Escolares with the team, November 2026; corrections README section 3.4, NFR-06-02). In the
+  Escolares with the team, November 2026; NFR-06-02). In the
   deliverables: "they use Siigo Pyme 10.1 and are migrating to Odoo Community". Version: Odoo 20
   Community for Windows, installer `odoo_setup_20.0.20261128.exe` (same build for everybody),
   database with country Colombia and the Ventas app. Integration **by file** (no API), imported
@@ -337,8 +338,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   Docker). Code uses neutral names (`REGISTERED_IN_ACCOUNTING`, shown
   "Registrada en Odoo"; `mark_registered_in_accounting()`). Old migrations and the historical
   Workshop files keep the word Siigo. Evaluated and rejected: ERPNext, Alegra (paid), Nubicta.
-- **Step 5 decisions (work orders and export, November 2026; recorded in the corrections
-  README):** quotation cycle PENDING_REVIEW ("Pendiente de revisión") → MODIFIED ("Modificada",
+- **Step 5 decisions (work orders and export, November 2026; team decisions):** quotation cycle PENDING_REVIEW ("Pendiente de revisión") → MODIFIED ("Modificada",
   optional, repeatable) → APPROVED ("Aprobada") or REJECTED ("Rechazada"); the last two are final.
   O.T. cycle PENDING ("Pendiente") → REGISTERED_IN_ACCOUNTING ("Registrada en Odoo", **only** set by
   generating the export file) → RECONCILED ("Conciliada", manual, requires `actual_dispatch_date`
@@ -407,7 +407,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   `order_line/product_uom_qty`; one row per item, order fields only on its first row; no prices.
   Frontend: "Generar archivo para Odoo" (confirmation, then downloads), tab "Lotes exportados"
   (re-download with the duplicate warning, import instructions).
-- **No company server; deployment (corrections 3.5):** Industrias Escolares has no server. IMSI
+- **No company server; deployment:** Industrias Escolares has no server. IMSI
   runs on a **cloud virtual machine** with the same Docker Compose: **Oracle Cloud** Ampere A1
   (ARM, 2 OCPU / 12 GB, Ubuntu 24.04; Carlos, December 2026; Azure for Students failed). Production
   = `docker-compose.prod.yml` over `docker-compose.yml`, project `imsi-prod`, at
@@ -512,7 +512,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   only; Few's dashboard rules: color only what needs attention, the order flow is a pipeline with drawn
   arrows and the bottleneck in amber) and
   `/informe-semanal`.
-- **Design patterns (NFR-05-01, new text in the corrections, December 2026):** Factory Method
+- **Design patterns (NFR-05-01, December 2026):** Factory Method
   (`EntityCreator`), Singleton and Observer (`EventManager`), Adapter, Proxy (`CachedPriceEstimator`)
   and Facade (`ReportsService`), each with the structure of the course material or Refactoring Guru.
   Documentation with every file and line: `docs/design-patterns/README.md` (**update it in the same
@@ -543,7 +543,7 @@ The first push/PR happens when the user decides (first release with several modu
   Design PDFs exported again from the Google Docs, user story map, architecture and class diagrams,
   relational model, BPMN M1_05, M2_01, M2_02 renamed Odoo Export, M2_03; no M2_07). When a class changes,
   update its page of the class diagram (16 pages: 0 overview with methods, 12-14 new modules, 15 design
-  patterns). Not corrected (team decisions): the PNG mockups (corrections 5.4 lists what to ignore), the
+  patterns). Not corrected (team decisions): the PNG mockups (outdated where they disagree), the
   covers (Daniel still listed) and BPMN M2_05 / M2_06.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
@@ -558,7 +558,7 @@ The first push/PR happens when the user decides (first release with several modu
   317 pass, 44 `@manual`** (clock, AI, forced failures, real restore, empty system), traceability matrix
   `acceptance/TRACEABILITY.md` (regenerate with `python acceptance/traceability.py`); criterion 2.40.4 was
   corrected with the team (a "Conciliada" O.T. can still be annulled, as 2.39.1 and Step 5 say;
-  corrections README, US 2.40). The e2e/acceptance system shares a `backups` volume between API and worker
+  US 2.40). The e2e/acceptance system shares a `backups` volume between API and worker
   (the restore test needs it). Next: alpha/beta sessions with the company (also the NFR-03-02 usability test) and a signed record; whether the company can lend
   users is still to confirm; include a short check in Safari on the company's Mac, with downloads (one unexplained WebKit failure). Backend today: 504 tests, 95 % line + branch coverage.
 - **Real AI time (NFR-02-02):** the load tests simulate it. With the user's permission, send about 10
@@ -569,7 +569,7 @@ The first push/PR happens when the user decides (first release with several modu
 - **Newman's vulnerable dependencies** (test tool, reported only): review when there is a new version.
 - **Design patterns:** code and `docs/design-patterns/README.md` done (December 2026). NFR-05-01
   also asks to verify them in **code reviews**: the team must do and record them.
-- **Deployment** (corrections open item 9): running on Oracle (see "No company server"). Still
+- **Deployment:** running on Oracle (see "No company server"). Still
   pending: reserve the public IP (DuckDNS points to it; if it changes, update DuckDNS); the
   database roles below; port 22 open to everybody; confirm the second A1 instance is not billed;
   automated agents must never test against production (one paired its own authenticator on the
@@ -591,7 +591,7 @@ The first push/PR happens when the user decides (first release with several modu
   creates, renames and drops databases: run it with the owner role (e.g. a separate worker). Migration `0003`
   (`REVOKE … FROM PUBLIC`) is harmless but does not provide this.
 - Frontend bundle > 500 kB: split by route later.
-- **Dispatch-date estimation options** (later; corrections open item 8): let the user choose the
+- **Dispatch-date estimation options** (later): let the user choose the
   history window (fixed at 365 days today) and evaluate estimators besides the median.
 
 ## Environment notes
