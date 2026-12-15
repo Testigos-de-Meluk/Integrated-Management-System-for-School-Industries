@@ -77,10 +77,11 @@ Every exception needs its reason, and covers as little as possible.
 
 ## Known findings below the failing level
 
-- **`/api/docs/`** (medium and low: no CSP, scripts from another server). It is a development tool; the
-  production settings will hide it.
-- **HTTP Only Site** (medium): there is no certificate here. HTTPS and HSTS (NFR-01-01) are checked in the
-  deployment.
+- **`/api/docs/`** (medium and low: no CSP, scripts from another server). It is a development tool;
+  `config.settings.prod` removes it (and Caddy answers 404), checked on the server in December 2026.
+- **HTTP Only Site** (medium): there is no certificate here. HTTPS and HSTS (NFR-01-01) were checked on the
+  deployed system (December 2026): valid Let's Encrypt certificate, HTTP → HTTPS 308 and
+  `Strict-Transport-Security` on every answer (`docs/deployment-oracle.md`). ZAP is never pointed at it.
 - **"XSS weakness" in JSON answers** (low): the API returns the text as it was saved. React shows it as text;
   `e2e/tests/security.spec.ts` proves it, and the CSP would block it anyway.
 - **Filters in the URL** (informational): the administrators' filters (for example, the user) travel in the URL.

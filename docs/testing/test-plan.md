@@ -32,7 +32,7 @@ and never use the company's real chats or workset.
 | API | Every endpoint with real sessions: status codes, permissions, error body, pagination | pytest (DRF client); Postman/Newman; Schemathesis | **Phase 3 — done** (functional, regression; response time only as a warning) |
 | System — functional | Whole flows in the browser (access, quote → review → O.T. → export → reconcile, permissions, administration, backups) | Playwright | **Phase 4a — done** |
 | System — accessibility and screens | WCAG 2.1 AA, keyboard, 1366 × 768 and 1920 × 1080 (NFR-03-01) | axe, Playwright | **Phase 4a — done** |
-| System — security | SAST, dependencies, secrets, DAST | Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP | **Phase 4b — done** |
+| System — security | SAST, dependencies, secrets, DAST; HTTPS and HSTS on the deployed system | Bandit, pip-audit, npm audit, gitleaks, OWASP ZAP; curl on the server | **Phase 4b — done**; HTTPS/HSTS checked on the deployment (December 2026) |
 | System — regression | The whole automated suite on every change | GitHub Actions | **Phase 1 — done** |
 | Stress (load, performance, scalability, volume) | NFR-02-01, NFR-02-02, NFR-07-01 and NFR-07-02; the breaking point, the recovery and that no data is lost | Locust, Playwright | **Phase 5 — done** (on a laptop, as an estimate; repeated on the real server) |
 | Acceptance (user, alpha, beta) | User story criteria from the user's point of view; usability with the company | pytest-bdd (Gherkin) + Playwright, then sessions with the company | Phase 6 — **in progress**, see section 7 |
@@ -50,16 +50,16 @@ out, and each layer is integrated only after the layer below passed.
 4. **REST API** with real sessions (`logged_in_client(RoleType.X)` in `tests/conftest.py`), which
    also exercises the modules talking to each other through their inbound ports.
 
-### Backend suite today (1 December 2026, after the design patterns)
+### Backend suite today (15 December 2026)
 
 | Kind | Tests | Files |
 |---|---:|---|
-| Unit — domain (no database) | 113 | `test_domain.py`, `test_review_domain.py`, `test_chat.py`, `test_dispatch_estimator.py`, `test_business_days.py`, … |
-| Unit — use cases with fakes | 101 | `test_service.py`, `test_review_service.py`, `test_ai.py`, `test_design_patterns.py` (Singleton with 32 threads, Observer and Factory Method; one of its 24 tests uses the database) |
-| Integration and API (PostgreSQL, real tools) | 283 | `test_api.py`, `test_connection_pool.py`, `test_refused_requests.py` and `test_volume.py` (phase 5; one of its tests uses no database), `test_api_contract.py` (phases 3 and 4b), `test_sql_injection.py`, `test_spreadsheet_security.py`, `test_llm_security.py` (phase 4b), `test_public_api.py`, `test_review_api.py`, `test_restore.py`, `test_export.py`, `test_queue.py`, … |
-| **Total** | **497** | Coverage 94 % (line + branch) |
+| Unit — domain (no database) | 115 | `test_domain.py`, `test_review_domain.py`, `test_chat.py`, `test_dispatch_estimator.py`, `test_business_days.py`, `test_document_numbers.py`, … |
+| Unit — use cases with fakes | 102 | `test_service.py`, `test_review_service.py`, `test_ai.py`, `test_design_patterns.py` (Singleton with 32 threads, Observer and Factory Method; one of its 24 tests uses the database) |
+| Integration and API (PostgreSQL, real tools) | 287 | `test_sql_injection.py` (92, every filter), `test_api.py` of each module, `test_api_contract.py`, `test_llm_security.py`, `test_restore.py`, `test_volume.py`, `test_export.py`, `test_queue.py`, `test_spreadsheet_security.py`, `test_audit_log.py`, `test_connection_pool.py`, `test_refused_requests.py`, `test_seed_demo.py`, … |
+| **Total** | **504** | Coverage **95 %** (line + branch: 9,993 statements, 1,138 branches) |
 
-### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo)
+### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo; numbers of 15 December 2026)
 
 Vitest 5 + React Testing Library + MSW 3 (`frontend/src/**/*.test.ts(x)`, helpers in
 `frontend/src/test/`: `renderPage`, `signIn` with synthetic users, `page()` envelope; any request
@@ -68,10 +68,10 @@ without an MSW handler fails the test, so nothing reaches a real server).
 | Area | Tests | What they check |
 |---|---:|---|
 | HTTP client and session (`http.ts`, `session.ts`) | 19 | Bearer token, one shared refresh on 401, `REFRESH_CONFLICT` retry, a 429 is never a logout, page-load countdown and give-up, error bodies, file downloads, token only in memory |
-| Guards and shared components | 21 | `RequireAuth`, `RequirePermission`, `SessionBootstrap`, `ReasonDialog`, `ConfirmDialog`, `TextField`, business-day warning, `ProductPicker` |
-| Formats and validation rules | 20 | COP, ranges, dates in Bogotá, password policy (same as the backend), server field errors |
-| Screens | 46 | Login with TOTP (verify, enrollment, expired QR, lockout); `/cotizar` (validation, consent, live estimate, AI proposal, rate limits, email); home per role and weekly report; quotation review (approve, modify with reason, reject, link customer, read-only); work orders (generate, edit, annul with the Odoo warning, reconcile); Odoo export (batch, 409, re-download warning); customers (NIT error, 360°, notes, deactivate); users and products |
-| **Total** | **106** | Coverage 82.6 % of lines of the gated scope (gate 70 %) |
+| Guards, shortcuts and shared components | 37 | `RequireAuth`, `RequirePermission`, `SessionBootstrap`, dialogs, feedback (`Alert`, `Badge`, toasts), `Menu` ⋮, `SuggestInput`, `ProductPicker`/`SearchPicker`, keyboard shortcuts, business-day warning |
+| Formats and validation rules | 27 | COP, ranges, dates in Bogotá, "Atrasada N días", password policy (same as the backend), server field errors, activity log texts |
+| Screens | 49 | Login with TOTP (auto-send at the sixth digit, enrollment, expired QR, lockout); `/cotizar`; home per role and weekly report; quotation review (approve only with every price, modify, reject, choose a customer while typing, read-only); work orders (generate, edit, annul, reconcile); Odoo export; customers; users and products |
+| **Total** | **132** | Coverage **87.1 % of lines** of the gated scope (gate 70 %); branches 85.2 % |
 
 Coverage scope (team decision, option A): `src/shared/**`, `src/app/guards.tsx`,
 `src/features/**/api.ts`, `src/features/**/format.ts` and the password rules. Screens are measured
@@ -268,6 +268,12 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | 2026-12-01 | Design patterns, local (Docker) | Backend | 497 passed; coverage 94.44 %. Each pattern was broken on purpose (5 cases) and the tests noticed all of them |
 | 2026-12-01 | Design patterns, local (Docker) | Real Celery worker and test mailbox | Rejection: one email, and none if it is rolled back. Failed scheduled backup: 3 attempts and only one alert |
 | 2026-12-01 | Design patterns, local (Docker) | Other suites again | Browser 21 of 21 (Chromium); Newman 176 of 176; Schemathesis 4,205 of 4,205; 1-minute load test and real restore passed; Bandit and pip-audit without findings |
+| 2026-12-11 | Phase 6, local (Docker) | Acceptance, all 70 stories | 317 passed, 44 manual (skipped) | Section 7, `acceptance/TRACEABILITY.md` |
+| 2026-12-13 | Usability round, local (Docker) | All suites | Backend 501; frontend 132 (87.3 %); browser 21 of 21; acceptance 317 + 44 manual | This plan |
+| 2026-12-13 | Deployment (Oracle, `82f0411`) | HTTPS, headers, settings, client IP | Valid certificate, HTTP → HTTPS 308, HSTS and CSP, no API docs (404), `DEBUG False`, real client IP in the activity log, 72-byte password cap (400) | `docs/deployment-oracle.md` |
+| 2026-12-13 | Deployment (Oracle), Carlos | Load `smoke`, `normal`, `assistant` with the `small` preset | All passed; `normal` p95 46 ms | `docs/deployment-oracle.md`, section 8 |
+| 2026-12-14 | Search pickers, local (Docker) | Browser + acceptance of the affected screens | 21 of 21; 171 passed (first run: 10 failed because the result list repeated the field's name; fixed) | Section 2 |
+| 2026-12-15 | Before the second pull request, local (Docker) | Backend + frontend | Backend 504 passed, 95 %; frontend 132 passed, 87.1 % of lines | This plan |
 
 Defects found by the tests (fixed in the same phase, each with a regression test):
 
@@ -304,6 +310,11 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 2026-11-30 | 5 | Quotation number 10,000,000 did not fit in its column (200 days at 50,000 a day) | Columns of 30 characters; same visible format | `test_api.py` (work orders) |
 | 2026-11-30 | 5 | The first version of the migration had not finished after 9 minutes with 1 million quotations (found before releasing it) | The new column is filled before creating the indexes (6.6 minutes in total) | Comment in the migration (measured by hand) |
 | 2026-11-30 | 5 | Test, not IMSI: an access test failed once in Firefox, because the person's name is also in the recent activity of Home | It looks for the exact text | `access.spec.ts` |
+| 2026-12-11 | 6 | Two first pairings of the same account at the same time answered **500** | Savepoint in `DjangoEnrollmentRepository.save`; the last pairing wins | `tests/authentication/test_api.py` |
+| 2026-12-13 | Deployment | Behind Caddy + nginx every user shared nginx's IP: one login rate limit for everybody and the same IP in the activity log | `NUM_PROXIES=2` for the API in `docker-compose.prod.yml` | Checked on the server (activity log) |
+| 2026-12-13 | Deployment | A login password over 72 bytes reached bcrypt (recent versions refuse it: 500) | Refused with 400 before hashing | `tests/authentication/test_api.py` |
+| 2026-12-13 | Deployment | `.env.prod` was not ignored by git: on the server it could be committed with every secret | `.gitignore` ignores `.env.*` except the examples | — |
+| 2026-12-14 | 6 | Choosing a customer required the exact NIT, and the floating lists of customers and products were cut inside dialogs and tables | `SearchPicker`: results from the first character, keyboard, list in the page flow | `ProductPicker.test.tsx`, `quotations.test.tsx`, acceptance steps |
 
 ## 6. Phases
 

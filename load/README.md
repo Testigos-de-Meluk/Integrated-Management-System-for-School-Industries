@@ -63,7 +63,10 @@ every screen must take at least that long.
 
 On the laptop of the team (Windows, Docker Desktop), limited to the size of each server. **They are an
 estimate:** cloud CPUs and disks are usually slower, and the internet adds its own time. The final
-measurement is done on the real server.
+measurement is done on the real server. A first run on the Oracle server (December 2026, the `small`
+preset, a 2-core machine that also ran the generator) passed `smoke`, `normal` (p95 46 ms) and
+`assistant`: see `docs/deployment-oracle.md`, section 8. The reference preset, `stress` and the real AI
+are still to be measured there.
 
 | Run | Within the limit | p95 (longest) | CPU |
 |---|---|---|---:|

@@ -58,7 +58,9 @@ src/
 ├── app/
 │   ├── router.tsx        # All routes and the permission each one needs
 │   ├── guards.tsx        # SessionBootstrap (restores the session on load), RequireAuth, RequirePermission
-│   ├── AppLayout.tsx     # Menu (each entry shown only with its permission) and page frame
+│   ├── AppLayout.tsx     # Menu in groups (Operación, Datos maestros, Sistema; each entry only with its
+│   │                     # permission), user and logout at its foot, page frame
+│   ├── shortcuts.ts      # Keyboard shortcuts (?, /, N, [, ], G + letter)
 │   ├── providers.tsx     # TanStack Query client
 │   └── useActivityTracker.ts  # Reports real use so the 15-minute inactivity timeout is fair
 ├── pages/                # HomePage (Inicio) and NotFoundPage
@@ -68,7 +70,8 @@ src/
 │   ├── auth/session.ts   # Session state in memory, roles, permissions, useSession()
 │   ├── forms/            # applyServerErrors: puts the API's field errors on the form
 │   ├── calendar/         # Colombian business days and NonBusinessDayWarning
-│   ├── ui/               # Button, TextField, Modal, ConfirmDialog, ReasonDialog
+│   ├── ui/               # Button, TextField, Modal, ConfirmDialog, ReasonDialog, Menu (row ⋮), Badge,
+│   │                     # Alert, SuggestInput (filters), SearchPicker (choose a record), BackButton
 │   ├── format.ts         # Money (COP), dates and times in Bogotá
 │   └── zodConfig.ts
 └── test/                 # Test helpers (render.tsx, server.ts, setup.ts)
@@ -89,7 +92,7 @@ call them through `shared/api/http.ts`; the pages use them with TanStack Query.
 | `/cotizaciones`, `/cotizaciones/:quotationId` | Cotizaciones | `QUOTATION_MANAGE` | `quotations` |
 | `/ordenes-trabajo`, `/ordenes-trabajo/:workOrderId` | Órdenes de trabajo | `WORK_ORDER_MANAGE` | `work-orders` |
 | `/exportacion-odoo` | Exportación a Odoo | `EXPORT_QUEUE_MANAGE` | `export-queue` |
-| `/historial-precios` | Historial de precios | `PRICE_HISTORY_IMPORT` | `price-history` |
+| `/historial-precios`, `/historial-precios/:importId` | Historial de precios | `PRICE_HISTORY_IMPORT` | `price-history` |
 | `/respaldos` | Respaldos | `BACKUP_MANAGE` (the API also requires `BACKUP_RESTORE` to restore) | `backups` |
 | `/informe-semanal` | (card on Inicio) | `REPORT_VIEW` | `reports` |
 | `/bitacora` | Bitácora | `AUDIT_LOG_VIEW` | `audit-log` |
@@ -97,7 +100,8 @@ call them through `shared/api/http.ts`; the pages use them with TanStack Query.
 
 The role → permission matrix is the backend's (`backend/modules/shared_kernel/domain/security.py`).
 In the frontend, permissions **only hide** menu entries, routes and buttons; the backend enforces them
-on every request.
+on every request. Every detail page (quotation, O.T., customer, WhatsApp review, weekly report) starts
+with `BackButton`. The second login step sends the code at its sixth digit.
 
 ## Conventions
 
@@ -130,7 +134,9 @@ on every request.
   `showToast()` (a short confirmation after an action). Inputs use the `field` class. Animations are
   short and stop with `prefers-reduced-motion`. Buttons take an `icon` (or `iconEnd` for moving
   forward); reuse the icon the same action already has elsewhere. List filters and page use
-  `useRememberedState`, so they survive opening a detail and coming back.
+  `useRememberedState`, so they survive opening a detail and coming back. Choosing a customer or a
+  product while typing uses `SearchPicker` (`CustomerPicker`, `ProductPicker`): never ask for a full
+  identifier and a "Buscar" button.
 - **Texts:** Spanish for the user (labels, messages, status names such as "Conciliada"), English for
   everything else.
 
@@ -153,12 +159,15 @@ on every request.
 - Tests run with `TZ=America/Bogota`, as in production.
 - The 70 % line gate covers the shared code and the client logic (`src/shared`, `guards.tsx`, every
   `api.ts` and `format.ts`, the password rules). Screens are also tested end to end with Playwright
-  (`e2e/`, including accessibility and the 1366 × 768 layout).
+  (`e2e/`, including accessibility and the 1366 × 768 layout) and by the acceptance tests.
+- Today (December 2026): **132 tests** in 24 files, **87.1 % of lines** of the gated scope (gate 70 %).
+  The per-test timeout is 15 s: with coverage, the tests that type a whole form pass 5 s on slower
+  machines.
 - Reports: `reports/junit.xml` and `reports/coverage/` (git-ignored; published by the CI).
 
 ## Docker image
 
 `Dockerfile` has three targets: `dev` (Vite dev server, used by `docker-compose.yml`), `build` (runs
 `npm run build`) and `web` (nginx with the built `dist/` and the security headers, used by the browser,
-security and load test environments and by production). The nginx configuration that proxies `/api/`
+security and load test environments, by production and by the laptop plan B). The nginx configuration that proxies `/api/`
 is mounted by each Compose file.
