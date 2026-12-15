@@ -1,7 +1,7 @@
 """Fixed roles, permissions and the acting user (FR-01-04, RN-M1-01).
 
-Permissions belong to roles, never to individual users. The role-permission matrix is the one in
-``docs/workshops/Corrections/README.md`` section 4.4.
+Permissions belong to roles, never to individual users. The role-permission matrix below is the
+one the team agreed for the deliverables (Workshop 1 and 2).
 """
 
 from collections.abc import Mapping

@@ -1,6 +1,6 @@
 # Acceptance tests (phase 6)
 
-The acceptance criteria of the user stories (Workshop 1, Analysis, with the corrections) written as
+The acceptance criteria of the user stories (Workshop 1, Analysis) written as
 **Gherkin scenarios** and run by **pytest-bdd** in a **real browser** (Playwright for Python), on the
 same disposable system as the browser tests (`docker-compose.e2e.yml`). They check the system the way
 the company will use it: through the screens, with the real two-step login.

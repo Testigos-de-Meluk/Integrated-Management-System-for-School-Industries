@@ -1,4 +1,4 @@
-"""Document numbers (summary item 16 of the corrections) and the quotation renumbering."""
+"""Document numbers (step 5 decision) and the quotation renumbering."""
 
 import importlib
 from datetime import UTC, date, datetime, timedelta

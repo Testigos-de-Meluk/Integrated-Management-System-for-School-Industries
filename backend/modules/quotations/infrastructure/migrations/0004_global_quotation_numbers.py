@@ -1,5 +1,5 @@
 """Quotation numbers change from ``COT-2026-0001`` (per year) to ``COT-20261127-00001`` (local
-issue date + global consecutive that never restarts; corrections README, summary item 16).
+issue date + global consecutive that never restarts; step 5 decision).
 
 Existing quotations are renumbered in issue order and the counter is left at the last number used,
 so the next quotation never repeats one. On an empty database (a new environment) there is nothing

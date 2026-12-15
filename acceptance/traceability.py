@@ -65,7 +65,7 @@ rows.sort()
 lines = [
     "# Traceability matrix: user stories → tests",
     "",
-    "One row per user story of Workshop 1 (70; corrected numbering of `docs/workshops/Corrections/README.md`).",
+    "One row per user story of Workshop 1 (70).",
     "*Acceptance* counts the scenarios of its `.feature` (one per acceptance criterion): **auto** run by",
     "pytest-bdd + Playwright in a real browser, **manual** (`@manual`) checked by people in the alpha",
     "session because they depend on the clock, on the AI or on an empty system. *Backend* is the folder",

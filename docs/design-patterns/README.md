@@ -1,7 +1,7 @@
 # Design patterns of IMSI
 
-This document is the formal documentation that **NFR-05-01** asks for (new text in the
-[corrections](../workshops/Corrections/README.md#42-non-functional-requirements)): for each pattern, its
+This document is the formal documentation that **NFR-05-01** asks for (Workshop 1, non-functional
+requirements): for each pattern, its
 purpose, why IMSI needs it, its class diagram, how it is implemented and the **exact place** of each of
 its parts. The structure of every pattern follows the course material (*Design Patterns*, Software
 Engineering II) or [Refactoring Guru](https://refactoring.guru/design-patterns); where IMSI differs, this
@@ -536,7 +536,7 @@ class EventObserver[Event: DomainEvent](ABC):
     def update(self, event: Event) -> None: ...
 ```
 
-**A publisher** ([`quotation_review_service.py:229`](../../backend/modules/quotations/application/quotation_review_service.py#L229)):
+**A publisher** ([`quotation_review_service.py:229`](../../backend/modules/quotations/application/quotation_review_service.py#L230)):
 the service rejects the quotation and announces it. It does not know that an email will be sent.
 
 ```python
@@ -585,8 +585,8 @@ events.subscribe(QuotationRejected, send_rejection_email())
 | `WorkOrderCancelled` ([`work_orders/domain/events.py:19`](../../backend/modules/work_orders/domain/events.py#L19)) | `WorkOrderService.cancel` ([`work_order_service.py:209`](../../backend/modules/work_orders/application/work_order_service.py#L209)) | `WithdrawWorkOrder` ([`observers.py:18`](../../backend/modules/accounting_export/infrastructure/observers.py#L18)) | [`accounting_export/infrastructure/apps.py:18`](../../backend/modules/accounting_export/infrastructure/apps.py#L18) | Takes it out of the queue if it was not exported yet |
 | `UserDeactivated` ([`user_accounts/domain/events.py:10`](../../backend/modules/user_accounts/domain/events.py#L10)) | `UserAccountService.deactivate_user` ([`user_account_service.py:185`](../../backend/modules/user_accounts/application/user_account_service.py#L185)) | `CloseUserSessions` ([`authentication/infrastructure/observers.py:10`](../../backend/modules/authentication/infrastructure/observers.py#L10)) | [`authentication/infrastructure/apps.py:20`](../../backend/modules/authentication/infrastructure/apps.py#L20) | Closes the account's sessions (FR-01-13) |
 | `UserPasswordChanged` ([`user_accounts/domain/events.py:17`](../../backend/modules/user_accounts/domain/events.py#L17)) | `UserAccountService.change_password` ([`user_account_service.py:165`](../../backend/modules/user_accounts/application/user_account_service.py#L165)) and `reset_password` ([`reset_password.py:85`](../../backend/modules/user_accounts/infrastructure/management/commands/reset_password.py#L85)) | `CloseUserSessions` | [`authentication/infrastructure/apps.py:21`](../../backend/modules/authentication/infrastructure/apps.py#L21) | Closes its sessions, with another reason |
-| `QuotationApproved` ([`quotations/domain/events.py:11`](../../backend/modules/quotations/domain/events.py#L11)) | `QuotationReviewService.approve_quotation` ([`quotation_review_service.py:208`](../../backend/modules/quotations/application/quotation_review_service.py#L208)) | `SendApprovedQuotation` ([`quotations/application/observers.py:28`](../../backend/modules/quotations/application/observers.py#L28)) | [`quotations/infrastructure/apps.py:17`](../../backend/modules/quotations/infrastructure/apps.py#L17) | Emails the formal quotation as a PDF (US 2.27.3) |
-| `QuotationRejected` ([`quotations/domain/events.py:22`](../../backend/modules/quotations/domain/events.py#L22)) | `QuotationReviewService.reject_quotation` ([`quotation_review_service.py:229`](../../backend/modules/quotations/application/quotation_review_service.py#L229)) | `SendRejectionEmail` ([`observers.py:54`](../../backend/modules/quotations/application/observers.py#L54)) | [`quotations/infrastructure/apps.py:18`](../../backend/modules/quotations/infrastructure/apps.py#L18) | Emails the reason (US 2.29.5) |
+| `QuotationApproved` ([`quotations/domain/events.py:11`](../../backend/modules/quotations/domain/events.py#L11)) | `QuotationReviewService.approve_quotation` ([`quotation_review_service.py:208`](../../backend/modules/quotations/application/quotation_review_service.py#L209)) | `SendApprovedQuotation` ([`quotations/application/observers.py:28`](../../backend/modules/quotations/application/observers.py#L28)) | [`quotations/infrastructure/apps.py:17`](../../backend/modules/quotations/infrastructure/apps.py#L17) | Emails the formal quotation as a PDF (US 2.27.3) |
+| `QuotationRejected` ([`quotations/domain/events.py:22`](../../backend/modules/quotations/domain/events.py#L22)) | `QuotationReviewService.reject_quotation` ([`quotation_review_service.py:229`](../../backend/modules/quotations/application/quotation_review_service.py#L230)) | `SendRejectionEmail` ([`observers.py:54`](../../backend/modules/quotations/application/observers.py#L54)) | [`quotations/infrastructure/apps.py:18`](../../backend/modules/quotations/infrastructure/apps.py#L18) | Emails the reason (US 2.29.5) |
 | `ScheduledBackupFailed` ([`backups/domain/events.py:10`](../../backend/modules/backups/domain/events.py#L10)) | `BackupService.run_if_due`, only the first failure of each 18:00 ([`backup_service.py:178`](../../backend/modules/backups/application/backup_service.py#L178)) | `AlertAdministrators` ([`backups/application/observers.py:19`](../../backend/modules/backups/application/observers.py#L19)) | [`backups/infrastructure/apps.py:17`](../../backend/modules/backups/infrastructure/apps.py#L17) | Emails the Administradores (FR-01-07) |
 
 The observers that only need the ports of their own module are in `application`
