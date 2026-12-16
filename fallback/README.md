@@ -18,7 +18,8 @@ Requirements: Docker Desktop running, this repository, and port 8080 and 8026 fr
 | `.\fallback\run.ps1 reset` | Deletes the copy's data (asks to type BORRAR). Never touches the server |
 
 - IMSI: <http://localhost:8080>. Emails (quotation PDFs, new accounts): <http://localhost:8026>.
-- AI: write the OpenCode Go key in `LLM_API_KEY` of `.env.fallback` and run `start` again.
+- AI: write the OpenCode Go key in `LLM_API_KEY` of `.env.fallback` and run `start` again. It is
+  Carlos Cuervo's personal plan (development and course demo only): keep its use low.
 - If the laptop's Windows blocks the script: `powershell -ExecutionPolicy Bypass -File .\fallback\run.ps1 start`.
 
 ## Decisions
