@@ -160,7 +160,7 @@ with `BackButton`. The second login step sends the code at its sixth digit.
 - The 70 % line gate covers the shared code and the client logic (`src/shared`, `guards.tsx`, every
   `api.ts` and `format.ts`, the password rules). Screens are also tested end to end with Playwright
   (`e2e/`, including accessibility and the 1366 × 768 layout) and by the acceptance tests.
-- Today (December 2026): **132 tests** in 24 files, **87.1 % of lines** of the gated scope (gate 70 %).
+- Today (December 2026): **133 tests** in 24 files, **87.1 % of lines** of the gated scope (gate 70 %).
   The per-test timeout is 15 s: with coverage, the tests that type a whole form pass 5 s on slower
   machines.
 - Reports: `reports/junit.xml` and `reports/coverage/` (git-ignored; published by the CI).

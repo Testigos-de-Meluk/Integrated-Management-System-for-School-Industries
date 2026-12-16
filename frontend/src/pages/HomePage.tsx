@@ -102,9 +102,18 @@ export function HomePage() {
                   {formatDateOnly(data.week.first_day)} – {formatDateOnly(data.week.last_day)} · Cotizaciones
                 </p>
                 <p className="mt-3 text-3xl font-semibold">{data.week.received} <span className="text-base font-normal">{data.week.received === 1 ? "solicitud" : "solicitudes"}</span></p>
-                <Bar label="Aprobadas" value={data.week.approved} total={data.week.received} />
-                <Bar label="Pendientes" value={data.week.pending} total={data.week.received} />
-                <Bar label="Rechazadas" value={data.week.rejected} total={data.week.received} />
+                {/* Decisions of the week include requests received in earlier weeks, so a bar can
+                    exceed the week's requests: scale them all against the largest number shown. */}
+                {(() => {
+                  const scale = Math.max(data.week.received, data.week.approved, data.week.pending, data.week.rejected);
+                  return (
+                    <>
+                      <Bar label="Aprobadas" value={data.week.approved} total={scale} />
+                      <Bar label="Pendientes" value={data.week.pending} total={scale} />
+                      <Bar label="Rechazadas" value={data.week.rejected} total={scale} />
+                    </>
+                  );
+                })()}
                 <Link to="/informe-semanal" className="mt-4 inline-block rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">
                   Ver informe
                 </Link>
@@ -264,11 +273,11 @@ function Connector() {
 }
 
 function Bar({ label, value, total }: { label: string; value: number; total: number }): ReactNode {
-  const percent = total ? Math.round((value / total) * 100) : 0;
+  const percent = total ? Math.min(100, Math.round((value / total) * 100)) : 0;
   return (
     <div className="mt-2 text-xs">
       <div className="flex justify-between"><span>{label}</span><span>{value}</span></div>
-      <div className="mt-1 h-2 rounded bg-slate-100"><div className="h-2 rounded bg-slate-700" style={{ width: `${percent}%` }} /></div>
+      <div className="mt-1 h-2 rounded bg-slate-100"><div data-testid={`week-bar-${label}`} className="h-2 rounded bg-slate-700" style={{ width: `${percent}%` }} /></div>
     </div>
   );
 }

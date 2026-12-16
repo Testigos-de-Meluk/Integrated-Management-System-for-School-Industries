@@ -547,7 +547,7 @@ The first push/PR happens when the user decides (first release with several modu
   covers (Daniel still listed) and BPMN M2_05 / M2_06.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
-  Cristofer); 2 frontend unit/component tests (done, Carlos; 132 tests today, 87.1 % of lines); 3 API:
+  Cristofer); 2 frontend unit/component tests (done, Carlos; 133 tests today, 87.1 % of lines); 3 API:
   Newman + Schemathesis (done, Andrés); 4a browser: **Playwright**
   (user choice over Selenium), axe, 1366 × 768 (done, Juan Sebastián); 4b security (done,
   Cristofer; HTTPS/HSTS, NFR-01-01, checked on the deployed system in December 2026); 5 load, stress and volume (done,
