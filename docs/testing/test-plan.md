@@ -271,7 +271,7 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | 2026-12-11 | Phase 6, local (Docker) | Acceptance, all 70 stories | 317 passed, 44 manual (skipped) | Section 7, `acceptance/TRACEABILITY.md` |
 | 2026-12-13 | Usability round, local (Docker) | All suites | Backend 501; frontend 132 (87.3 %); browser 21 of 21; acceptance 317 + 44 manual | This plan |
 | 2026-12-13 | Deployment (Oracle, `82f0411`) | HTTPS, headers, settings, client IP | Valid certificate, HTTP → HTTPS 308, HSTS and CSP, no API docs (404), `DEBUG False`, real client IP in the activity log, 72-byte password cap (400) | `docs/deployment-oracle.md` |
-| 2026-12-13 | Deployment (Oracle), Carlos | Load `smoke`, `normal`, `assistant` with the `small` preset | All passed; `normal` p95 46 ms | `docs/deployment-oracle.md`, section 8 |
+| 2026-12-13 | Deployment (Oracle), Carlos | Load `smoke`, `normal`, `assistant` with the `small` preset | All passed; `normal` p95 46 ms | `docs/deployment-oracle.md`, section 5 |
 | 2026-12-14 | Search pickers, local (Docker) | Browser + acceptance of the affected screens | 21 of 21; 171 passed (first run: 10 failed because the result list repeated the field's name; fixed) | Section 2 |
 | 2026-12-15 | Before the second pull request, local (Docker) | Backend + frontend | Backend 504 passed, 95 %; frontend 132 passed, 87.1 % of lines | This plan |
 
