@@ -211,7 +211,7 @@ Integrated-Management-System-for-School-Industries/
 
 | Path | Description |
 | --- | --- |
-| [`deployment-oracle.md`](docs/deployment-oracle.md) | Production deployment on Oracle Cloud: server, commands, decisions, checks and incidents. |
+| [`deployment-oracle.md`](docs/deployment-oracle.md) | Production deployment on Oracle Cloud: current state, configuration, commands, checks and pending items. |
 | [`docker/README.md`](docs/docker/README.md) | Docker in IMSI: the images, every Compose file, production, plan B and the test environments. |
 | [`design-patterns/README.md`](docs/design-patterns/README.md) | Each design pattern (NFR-05-01) with the files and lines where it lives. |
 | [`design-system/README.md`](docs/design-system/README.md) | Design system of the interface: color, typography, sizes, motion, components, icons and keyboard shortcuts. |

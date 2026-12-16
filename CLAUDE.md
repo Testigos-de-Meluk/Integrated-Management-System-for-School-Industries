@@ -309,7 +309,7 @@ case: `actor.require(Permission.X)` → domain → repository → `AuditLogger` 
   follows redirects (the key would go to the other server) and requires HTTPS, except for a model on
   the same computer; with any other address the AI is off.
   `LLM_SESSION_HEADER` (optional) sends a new `ses_<random>` id per call for providers that
-  require it. **OpenCode Go** (team subscription, owned by Carlos Cuervo): base URL
+  require it. **OpenCode Go** (personal plan of Carlos Cuervo; keep its use low): base URL
   `https://opencode.ai/inference/go/openai/v1`, model `deepseek-v4.1-flash`,
   `LLM_SESSION_HEADER=x-opencode-session`; **development and course demo only**: Go is designed
   for coding agents and the OpenCode Terms limit the services to internal use, not for the benefit
@@ -576,8 +576,10 @@ The first push/PR happens when the user decides (first release with several modu
   Superadministrador account in December 2026).
 - **WhatsApp screenshots** (6c left them out): only if there is time, with a vision-capable model
   or OCR.
-- **AI in production**: verified in Docker with OpenCode Go (development only); switch to a
-  pay-as-you-go provider (OpenCode Zen or OpenRouter) before any real deployment.
+- **AI in production**: the deployed instance uses Carlos Cuervo's personal OpenCode Go plan
+  (development and course demo only; the professor was asked to use it sparingly, and the real-AI
+  load measurement was skipped for that reason); switch to a pay-as-you-go provider (OpenCode Zen
+  or OpenRouter) before any real deployment. Current state: `docs/deployment-oracle.md`.
 - **Production settings module:** done (`config/settings/prod.py`, audit N-01…N-03): refuses to
   start without its own keys, `DEBUG=False`, secure cookies, HSTS, no API docs; the prod image and
   `.env.prod` set `DJANGO_SETTINGS_MODULE=config.settings.prod`. Login passwords over 72 bytes are
