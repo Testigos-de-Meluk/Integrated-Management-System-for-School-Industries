@@ -1,7 +1,7 @@
 # Testing IMSI
 
 Everything that checks IMSI, in one place: what each kind of test proves, how many there are, the
-coverage, how to run them, and what is **not** tested. Numbers of **15 December 2026**.
+coverage, how to run them, and what is **not** tested. Numbers of **16 December 2026**.
 
 - The plan, the levels of the course material, entry and exit criteria, the results log and every
   defect found: [`test-plan.md`](test-plan.md).

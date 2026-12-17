@@ -194,7 +194,7 @@ Integrated-Management-System-for-School-Industries/
 │           ├── Mockups/
 │           │   ├── Backups.png
 │           │   ├── Catalog.png
-│           │   ├── Export Siigo.png
+│           │   ├── Export Odoo.png
 │           │   ├── Login.png
 │           │   ├── Other views.png
 │           │   ├── Quotation.png
@@ -238,7 +238,7 @@ Integrated-Management-System-for-School-Industries/
 | `Business Model Processes/Big ones/` | BPMN models of the larger business processes: Quote Request and Approval, Work Order Management, and Customer Management. |
 | `Business Model Processes/Small ones/` | BPMN models of the smaller processes: Session Control, Role-Based Access Control, Automated Backup, Odoo Export, Product Catalog Management, and Customer Notes. |
 | `Class Diagram/UML_Class_Diagrams_Testigos_de_Meluk.drawio` | Editable UML class diagrams (draw.io). |
-| `Mockups/` | Interface mockups: Backups, Catalog, Export Siigo, Login, Other views, Quotation, and Work orders. |
+| `Mockups/` | Interface mockups: Backups, Catalog, Export Odoo, Login, Other views, Quotation, and Work orders. |
 | `Relational Database Model/Relational Database Model.mmd` | Editable relational database model (Mermaid). |
 | `Relational Database Model/Relational Database Model.pdf` | Relational database model in PDF format. |
 

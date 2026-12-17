@@ -1,7 +1,7 @@
 %% Relational model of IMSI, generated from the real PostgreSQL database (December 2026).
 %% Solid line (--): foreign key in PostgreSQL. Dashed line (..): the id of a row of another
 %% module, stored without a foreign key on purpose (modules never read another module's tables)
-%% or, inside a module, kept on purpose without one (see the corrections README, section 5.5).
+%% or, inside a module, kept on purpose without one.
 %% Types: varchar_N = varchar(N), decimal_P_S = numeric(P, S).
 erDiagram
     APP_USER |o..o{ AUDIT_ENTRY : "user_id"
