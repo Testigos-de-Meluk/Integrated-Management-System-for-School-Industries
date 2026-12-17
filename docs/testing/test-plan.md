@@ -59,7 +59,7 @@ out, and each layer is integrated only after the layer below passed.
 | Integration and API (PostgreSQL, real tools) | 287 | `test_sql_injection.py` (92, every filter), `test_api.py` of each module, `test_api_contract.py`, `test_llm_security.py`, `test_restore.py`, `test_volume.py`, `test_export.py`, `test_queue.py`, `test_spreadsheet_security.py`, `test_audit_log.py`, `test_connection_pool.py`, `test_refused_requests.py`, `test_seed_demo.py`, … |
 | **Total** | **504** | Coverage **95 %** (line + branch: 9,993 statements, 1,138 branches) |
 
-### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo; numbers of 15 December 2026)
+### Frontend suite (phase 2, 29 November 2026; Carlos Cuervo; numbers of 16 December 2026)
 
 Vitest 5 + React Testing Library + MSW 3 (`frontend/src/**/*.test.ts(x)`, helpers in
 `frontend/src/test/`: `renderPage`, `signIn` with synthetic users, `page()` envelope; any request
@@ -117,7 +117,6 @@ with the real login and synthetic data.
 | Accessibility | 2 | axe with WCAG 2.1 A and AA in 31 views. Critical and serious problems fail; the others are only reported (today there are none of any level) |
 | Keyboard | 3 | Requesting and approving a quotation with the keyboard only; contrast of the focus border (at least 3:1, also with an error); Esc and the return of the focus. In the approval, the date is set directly after reaching its field, because typing it depends on the browser |
 | Screens (NFR-03-01) | 6 | 17 screens with long texts at both sizes: no horizontal scrolling, nothing cut off, controls inside the screen and their box. Public pages, resizing without reloading (3 screens), long dialogs, and one test that proves the check finds each kind of problem |
-
 | Security (phase 4b) | 3 | Security headers; the Content-Security-Policy blocks an injected script and no screen breaks it; saved HTML is shown as text |
 
 - **Browsers:** Chromium (Chrome and Edge) on every push; also Firefox and WebKit by hand. The company uses
@@ -198,7 +197,7 @@ data is visible.
   - 100 % of the backend tests pass (NFR-05-02);
   - backend **coverage ≥ 90 %, line + branch** (`fail_under` in `backend/pyproject.toml`). This is
     a team decision (November 2026): NFR-05-02 asks for 70 %; the higher gate keeps today's level
-    (94 %) from eroding. It is not a correction to the documents, since the requirement is met;
+    (95 %) from eroding. It is not a correction to the documents, since the requirement is met;
   - frontend: ESLint with zero warnings, 100 % of the Vitest tests pass, **coverage ≥ 70 % of lines**
     of the gated scope (`thresholds` in `frontend/vitest.config.ts`; team decision, phase 2),
     TypeScript type check and production build;
@@ -274,6 +273,7 @@ Results log of milestone runs (add a row for each delivery or presentation):
 | 2026-12-13 | Deployment (Oracle), Carlos | Load `smoke`, `normal`, `assistant` with the `small` preset | All passed; `normal` p95 46 ms | `docs/deployment-oracle.md`, section 5 |
 | 2026-12-14 | Search pickers, local (Docker) | Browser + acceptance of the affected screens | 21 of 21; 171 passed (first run: 10 failed because the result list repeated the field's name; fixed) | Section 2 |
 | 2026-12-15 | Before the second pull request, local (Docker) | Backend + frontend | Backend 504 passed, 95 %; frontend 132 passed, 87.1 % of lines | This plan |
+| 2026-12-16 | Deployment (Oracle, `c919965`, PR #8) | Frontend, CI, deployed system | Frontend 133 passed; CI 12 of 12 jobs; `/api/health/` 200, HTTP → HTTPS 308, HSTS and CSP, API docs 404 | `docs/deployment-oracle.md` |
 
 Defects found by the tests (fixed in the same phase, each with a regression test):
 
