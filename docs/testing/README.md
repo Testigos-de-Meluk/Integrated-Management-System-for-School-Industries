@@ -15,7 +15,7 @@ coverage, how to run them, and what is **not** tested. Numbers of **15 December 
 | Static analysis (frontend) | ESLint (0 warnings), TypeScript, production build | — | 0 problems | yes |
 | Unit — backend | pytest | 217 | backend total **95 %** line + branch (gate 90 %) | yes |
 | Integration — backend | pytest + PostgreSQL, Redis, pg_dump, xdelta3 | 287 | (same) | yes |
-| Unit and component — frontend | Vitest + React Testing Library + MSW | 132 | **87.1 %** of lines of the gated scope (gate 70 %) | yes |
+| Unit and component — frontend | Vitest + React Testing Library + MSW | 133 | **87.1 %** of lines of the gated scope (gate 70 %) | yes |
 | API | Newman (Postman), Schemathesis | 57 requests / 176 checks; ~4,200 generated cases | all pass | yes |
 | System — browser | Playwright (Chromium; Firefox and WebKit by hand) | 21 | all pass | yes |
 | System — accessibility | axe (WCAG 2.1 AA) inside Playwright | 31 views | 0 findings | yes |
@@ -23,7 +23,7 @@ coverage, how to run them, and what is **not** tested. Numbers of **15 December 
 | Performance — load, stress, volume | Locust + Playwright | 7 scenarios | requirements met (estimate) | `smoke` only |
 | Acceptance | pytest-bdd (Gherkin) + Playwright | 361 scenarios (70 stories) | 317 pass, 44 manual | by hand |
 
-**Total automated checks in CI on every push:** 504 backend + 132 frontend + 176 Newman checks +
+**Total automated checks in CI on every push:** 504 backend + 133 frontend + 176 Newman checks +
 ~4,200 Schemathesis cases + 21 browser tests + security + 1 minute of load. **100 % must pass**
 (NFR-05-02); one failure blocks the change.
 
@@ -58,20 +58,20 @@ cd frontend && npm run lint && npm run build
 Files: `tests/<module>/test_domain.py`, `test_service.py`, `test_review_*.py`, `test_ai.py`,
 `test_business_days.py`, `test_document_numbers.py`, `test_design_patterns.py`.
 
-### Frontend (132, also component tests)
+### Frontend (133, also component tests)
 
 | Area | Tests | What they prove |
 |---|---:|---|
 | Client logic | 46 | HTTP client (Bearer token, one shared refresh on 401, `REFRESH_CONFLICT` retry, a 429 is never a logout, downloads), session in memory, COP and Bogotá dates, "Atrasada N días", password rules (same as the backend), server field errors, activity log texts |
 | Shared components | 37 | Route guards by permission, dialogs, alerts and badges, the row menu ⋮, filter suggestions, `SearchPicker`, keyboard shortcuts, business-day warning |
-| Screens (component tests) | 49 | Login with TOTP (sixth digit sends the code, enrollment, expired QR, lockout), public `/cotizar`, home per role and weekly report, quotation review (approve only with every price, choose a customer while typing), work orders, Odoo export, customers, users and products |
+| Screens (component tests) | 50 | Login with TOTP (sixth digit sends the code, enrollment, expired QR, lockout), public `/cotizar`, home per role and weekly report, quotation review (approve only with every price, choose a customer while typing), work orders, Odoo export, customers, users and products |
 
 Every request goes to MSW (a fake API); a request without a handler fails the test, so nothing
 reaches a real server.
 
 ```bash
 docker compose exec backend pytest --cov        # backend: 504 tests, gate 90 %
-cd frontend && npm run test:coverage            # frontend: 132 tests, gate 70 %
+cd frontend && npm run test:coverage            # frontend: 133 tests, gate 70 %
 ```
 
 ## 4. Integration tests (backend, 287)

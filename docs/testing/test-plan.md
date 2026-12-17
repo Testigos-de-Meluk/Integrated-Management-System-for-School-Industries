@@ -70,8 +70,8 @@ without an MSW handler fails the test, so nothing reaches a real server).
 | HTTP client and session (`http.ts`, `session.ts`) | 19 | Bearer token, one shared refresh on 401, `REFRESH_CONFLICT` retry, a 429 is never a logout, page-load countdown and give-up, error bodies, file downloads, token only in memory |
 | Guards, shortcuts and shared components | 37 | `RequireAuth`, `RequirePermission`, `SessionBootstrap`, dialogs, feedback (`Alert`, `Badge`, toasts), `Menu` ⋮, `SuggestInput`, `ProductPicker`/`SearchPicker`, keyboard shortcuts, business-day warning |
 | Formats and validation rules | 27 | COP, ranges, dates in Bogotá, "Atrasada N días", password policy (same as the backend), server field errors, activity log texts |
-| Screens | 49 | Login with TOTP (auto-send at the sixth digit, enrollment, expired QR, lockout); `/cotizar`; home per role and weekly report; quotation review (approve only with every price, modify, reject, choose a customer while typing, read-only); work orders (generate, edit, annul, reconcile); Odoo export; customers; users and products |
-| **Total** | **132** | Coverage **87.1 % of lines** of the gated scope (gate 70 %); branches 85.2 % |
+| Screens | 50 | Login with TOTP (auto-send at the sixth digit, enrollment, expired QR, lockout); `/cotizar`; home per role and weekly report; quotation review (approve only with every price, modify, reject, choose a customer while typing, read-only); work orders (generate, edit, annul, reconcile); Odoo export; customers; users and products |
+| **Total** | **133** | Coverage **87.1 % of lines** of the gated scope (gate 70 %); branches 85.2 % |
 
 Coverage scope (team decision, option A): `src/shared/**`, `src/app/guards.tsx`,
 `src/features/**/api.ts`, `src/features/**/format.ts` and the password rules. Screens are measured
@@ -315,6 +315,7 @@ Defects found by the tests (fixed in the same phase, each with a regression test
 | 2026-12-13 | Deployment | A login password over 72 bytes reached bcrypt (recent versions refuse it: 500) | Refused with 400 before hashing | `tests/authentication/test_api.py` |
 | 2026-12-13 | Deployment | `.env.prod` was not ignored by git: on the server it could be committed with every secret | `.gitignore` ignores `.env.*` except the examples | — |
 | 2026-12-14 | 6 | Choosing a customer required the exact NIT, and the floating lists of customers and products were cut inside dialogs and tables | `SearchPicker`: results from the first character, keyboard, list in the page flow | `ProductPicker.test.tsx`, `quotations.test.tsx`, acceptance steps |
+| 2026-12-16 | Deployment (Oracle) | Home: the "Aprobadas" bar of the week card went past the card (4 approved of 3 received: approvals include older requests) | The bars are scaled against the largest number of the card, never over 100 % | `HomePage.test.tsx` |
 
 ## 6. Phases
 

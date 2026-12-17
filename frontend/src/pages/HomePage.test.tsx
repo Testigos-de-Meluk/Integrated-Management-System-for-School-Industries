@@ -63,6 +63,17 @@ describe("HomePage: what is pending today, per role", () => {
     expect(await screen.findByText(/Ana Prueba: aprobó · Cotización/)).toBeInTheDocument();
   });
 
+  it("keeps the week's bars inside the card when more requests were decided than received", async () => {
+    // Regression: 4 approvals of older requests against 3 received drew a bar of 133 %.
+    signIn("ADMIN");
+    dashboard({ ...adminDashboard, week: { ...adminDashboard.week, received: 3, approved: 4, pending: 0, rejected: 1 } });
+    renderPage(<HomePage />);
+    expect(await screen.findByText("Reporte de la semana")).toBeInTheDocument();
+    expect(screen.getByTestId("week-bar-Aprobadas").style.width).toBe("100%");
+    expect(screen.getByTestId("week-bar-Pendientes").style.width).toBe("0%");
+    expect(screen.getByTestId("week-bar-Rechazadas").style.width).toBe("25%");
+  });
+
   it("only the Superadministrador sees the server status; the flow marks where work piles up", async () => {
     signIn("ADMIN");
     dashboard(adminDashboard);
