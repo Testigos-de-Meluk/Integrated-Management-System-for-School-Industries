@@ -46,8 +46,7 @@ backend/
 | `price_history` | `/api/price-history/` | WhatsApp chat import and review of price samples | Done (6c) |
 | `reports` | `/api/reports/` | Home dashboard and weekly report (read-only, no tables); `seed_demo` command | Done |
 
-A *Skeleton* module only has its package layout, permission and empty `urlpatterns`: it has no
-endpoint yet. `chatbot` exposes the public side of the assistant; the admin review of quotations
+`chatbot` exposes the public side of the assistant; the admin review of quotations
 lives in `quotations`.
 
 ## Architecture rules
@@ -90,8 +89,8 @@ in-memory fakes (`fakes.py`, no database), and API tests marked `django_db`.
 - `shared_kernel.domain.security`: `Actor`, `RoleType`, `Permission` and the fixed role-permission matrix.
 - `shared_kernel.domain.pagination`: `PageRequest` (max 50) and `Page`.
 - `shared_kernel.domain.audit` + `ports.outbound.audit_logger`: audit records and the `AuditLogger`
-  port, implemented by `DatabaseAuditLogger` on the insert-only `audit_entry` table (a PostgreSQL
-  trigger rejects every UPDATE and DELETE, NFR-08-01).
+  port, implemented by `DatabaseAuditLogger` on the insert-only `audit_entry` table (PostgreSQL
+  triggers reject every UPDATE, DELETE and TRUNCATE, NFR-08-01).
 - `shared_kernel.domain.events` + `ports.outbound.event_publisher`: domain events. Modules
   subscribe their observers (`ports.inbound.event_observer`, **Observer** pattern) in `AppConfig.ready()` to
   `EventManager.get_instance()` (**Singleton** pattern).
@@ -99,7 +98,7 @@ in-memory fakes (`fakes.py`, no database), and API tests marked `django_db`.
   (`CeleryEmailNotifier`). In development they arrive in Mailpit.
 - `shared_kernel.ports.outbound.password_hasher`: bcrypt, cost 12 (`BcryptPasswordHasher`).
 - `shared_kernel.infrastructure.api`: `get_current_actor`, the error handler (single error format
-  `{"detail", "errors"}`) and pagination helpers.
+  `{"detail", "errors", "code"?}`) and pagination helpers.
 
 Every API request runs inside one database transaction (`ATOMIC_REQUESTS`, NFR-04-02): if any step
 fails — a business rule, the audit entry — nothing is saved.
