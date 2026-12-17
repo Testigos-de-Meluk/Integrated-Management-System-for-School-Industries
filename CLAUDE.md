@@ -14,7 +14,7 @@ Sources of truth, in order of precedence:
 
 1. `docs/workshops/Workshop-1/` (analysis: requirements, user stories) and `docs/workshops/Workshop-2/`
    (design: BPMN, class diagram, mockups, DB model, architecture), already corrected, and the team
-   decisions recorded in this file. Where a PNG mockup disagrees with them, the mockup is outdated.
+   decisions recorded in this file.
    (The former corrections README was removed from the repository in December 2026; it stays in the
    Git history.)
 2. `backend/README.md` — architecture rules, module template, commands; `frontend/README.md` — layout,
@@ -543,8 +543,10 @@ The first push/PR happens when the user decides (first release with several modu
   Design PDFs exported again from the Google Docs, user story map, architecture and class diagrams,
   relational model, BPMN M1_05, M2_01, M2_02 renamed Odoo Export, M2_03; no M2_07). When a class changes,
   update its page of the class diagram (16 pages: 0 overview with methods, 12-14 new modules, 15 design
-  patterns). Not corrected (team decisions): the PNG mockups (outdated where they disagree), the
-  covers (Daniel still listed) and BPMN M2_05 / M2_06.
+  patterns). The 7 PNG mockups were redrawn in December 2026 from the corrected Design and Analysis
+  text (same style; `Export Siigo.png` became `Export Odoo.png`), not from the running app; the Design
+  Google Doc shows one screen of each. The workshop files never say they were corrected (user
+  decision). Not corrected (team decisions): the covers (Daniel still listed) and BPMN M2_05 / M2_06.
 - **Before deployment — test phases** (user request, November 2026; `docs/testing/test-plan.md`
   section 6; ask who is in charge at the start of each phase): 1 CI + coverage gate + ESLint (done,
   Cristofer); 2 frontend unit/component tests (done, Carlos; 133 tests today, 87.1 % of lines); 3 API:
